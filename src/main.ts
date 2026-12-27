@@ -35,13 +35,24 @@ async function bootstrap() {
       #trick-banner.show { opacity: 1; transform: translateX(-50%) scale(1.06); }
       .actions { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
       button.btn { border: none; border-radius: 10px; padding: 7px 9px; font-weight: 800; font-size: 10px; cursor: pointer; color: #fff; }
+      #btn-stance { background: #0284c7; }
       #btn-park { background: #f59e0b; color: #0f172a; }
       #btn-spot { background: #8b5cf6; }
       #btn-deck { background: #10b981; }
       #btn-bail { background: #ef4444; }
       #btn-reset { background: #3b82f6; }
 
-      /* Триггеры LT / RT и кнопка ноги FOOT (как на Xbox) */
+      /* Шкала баланса EA Skate (для грайндов и мануалов) */
+      #balance-meter {
+        display: none; position: fixed; bottom: 138px; left: 50%; transform: translateX(-50%);
+        width: 140px; height: 10px; border-radius: 6px; background: rgba(15, 23, 42, 0.72);
+        border: 1.5px solid rgba(255,255,255,0.45); z-index: 12; pointer-events: none;
+      }
+      #balance-needle {
+        position: absolute; top: -2px; left: 50%; width: 6px; height: 11px;
+        background: #fde047; border-radius: 3px; transform: translateX(-50%);
+      }
+
       .trig-btn {
         position: fixed; z-index: 8; width: 48px; height: 34px; border-radius: 12px;
         border: 1.5px solid rgba(255,255,255,0.38); background: rgba(15, 23, 42, 0.52);
@@ -99,9 +110,10 @@ async function bootstrap() {
       <div class="pill">
         <div>SCORE: <span id="score-val">0</span></div>
         <div id="combo-line"></div>
-        <div id="state-val">READY</div>
+        <div id="state-val">READY • REGULAR</div>
       </div>
       <div class="actions">
+        <button class="btn" id="btn-stance">REG</button>
         <button class="btn" id="btn-park">ПАРК .GLB</button>
         <button class="btn" id="btn-spot">СПОТ</button>
         <button class="btn" id="btn-deck">ДЕКА</button>
@@ -110,6 +122,7 @@ async function bootstrap() {
       </div>
     </div>
     <div id="trick-banner">KICKFLIP</div>
+    <div id="balance-meter"><div id="balance-needle"></div></div>
     <div class="trig-btn" id="btn-lt">LT</div>
     <div class="trig-btn" id="btn-rt">RT</div>
     <div id="btn-foot">FOOT</div>
@@ -128,6 +141,8 @@ async function bootstrap() {
   const comboEl = document.getElementById('combo-line')!;
   const stateEl = document.getElementById('state-val')!;
   const bannerEl = document.getElementById('trick-banner')!;
+  const balanceMeter = document.getElementById('balance-meter')!;
+  const balanceNeedle = document.getElementById('balance-needle')!;
   let totalScore = 0;
   let linePoints = 0;
   let lineMultiplier = 1;
@@ -243,46 +258,75 @@ async function bootstrap() {
     });
   });
 
+  // Скелет скейтера с разделением верхнего корпуса (плечи) и ног (SkeletonDriveData)
   const skaterGroup = new THREE.Group();
   boardGroup.add(skaterGroup);
+
+  const upperBodyGroup = new THREE.Group();
+  upperBodyGroup.position.set(0, 0.72, 0);
+  skaterGroup.add(upperBodyGroup);
+
   const hoodieMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
   const skinMat = new THREE.MeshLambertMaterial({ color: 0xfdba74 });
   const jeansMat = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
   const capMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+  const shoeMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
 
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.44, 4, 8), hoodieMat);
-  torso.position.set(0, 1.04, 0);
+  torso.position.set(0, 0.32, 0);
   torso.castShadow = true;
-  skaterGroup.add(torso);
+  upperBodyGroup.add(torso);
 
   const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.38, 4, 6), hoodieMat);
-  armL.position.set(-0.22, 1.02, 0.04);
+  armL.position.set(-0.22, 0.30, 0.04);
   armL.rotation.z = 0.28;
-  skaterGroup.add(armL);
+  upperBodyGroup.add(armL);
 
   const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.38, 4, 6), hoodieMat);
-  armR.position.set(0.22, 1.02, -0.04);
+  armR.position.set(0.22, 0.30, -0.04);
   armR.rotation.z = -0.28;
-  skaterGroup.add(armR);
+  upperBodyGroup.add(armR);
 
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), skinMat);
-  head.position.set(0, 1.5, 0);
+  head.position.set(0, 0.78, 0);
   head.castShadow = true;
-  skaterGroup.add(head);
+  upperBodyGroup.add(head);
 
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.08, 10), capMat);
-  cap.position.set(0, 1.56, 0);
-  skaterGroup.add(cap);
+  cap.position.set(0, 0.84, 0);
+  upperBodyGroup.add(cap);
 
-  const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.46, 4, 6), jeansMat);
-  legL.position.set(0, 0.42, 0.16);
-  legL.castShadow = true;
-  skaterGroup.add(legL);
+  // Ноги и кеды на деке
+  const legFrontGroup = new THREE.Group();
+  legFrontGroup.position.set(0, 0.72, -0.16);
+  skaterGroup.add(legFrontGroup);
+  const legFront = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.46, 4, 6), jeansMat);
+  legFront.position.set(0, -0.30, 0);
+  legFront.castShadow = true;
+  legFrontGroup.add(legFront);
+  const shoeFront = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.22), shoeMat);
+  shoeFront.position.set(0, -0.64, -0.02);
+  legFrontGroup.add(shoeFront);
 
-  const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.46, 4, 6), jeansMat);
-  legR.position.set(0, 0.42, -0.16);
-  legR.castShadow = true;
-  skaterGroup.add(legR);
+  const legBackGroup = new THREE.Group();
+  legBackGroup.position.set(0, 0.72, 0.18);
+  skaterGroup.add(legBackGroup);
+  const legBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.46, 4, 6), jeansMat);
+  legBack.position.set(0, -0.30, 0);
+  legBack.castShadow = true;
+  legBackGroup.add(legBack);
+  const shoeBack = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.22), shoeMat);
+  shoeBack.position.set(0, -0.64, -0.02);
+  legBackGroup.add(shoeBack);
+
+  // Переключение родной стойки REGULAR / GOOFY
+  const btnStance = document.getElementById('btn-stance')!;
+  btnStance.addEventListener('click', () => {
+    skate.isGoofy = !skate.isGoofy;
+    btnStance.textContent = skate.isGoofy ? 'GFY' : 'REG';
+    showBanner(skate.isGoofy ? 'STANCE: GOOFY' : 'STANCE: REGULAR', '#38bdf8');
+    hapticImpact('light');
+  });
 
   const parkInput = document.getElementById('park-input') as HTMLInputElement;
   document.getElementById('btn-park')!.addEventListener('click', () => parkInput.click());
@@ -352,6 +396,7 @@ async function bootstrap() {
     if (crashSystem.active) return;
     skate.activeRail = null;
     manualState = 'NONE';
+    balanceMeter.style.display = 'none';
     skaterGroup.visible = false;
     stateEl.textContent = 'CRASH LAB!';
     failLine();
@@ -363,18 +408,18 @@ async function bootstrap() {
     skaterGroup.visible = true;
     manualState = 'NONE';
     crouchInput = 0;
+    balanceMeter.style.display = 'none';
     linePoints = 0;
     lineMultiplier = 1;
     lineNames = [];
     comboEl.textContent = '';
     skate.reset();
-    stateEl.textContent = 'READY';
+    stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
   }
 
   document.getElementById('btn-bail')!.addEventListener('click', triggerBail);
   document.getElementById('btn-reset')!.addEventListener('click', resetSkater);
 
-  // Левый стик (движение и вращение корпуса)
   let stickX = 0;
   let stickY = 0;
   let leftTouchId: number | null = null;
@@ -437,7 +482,6 @@ async function bootstrap() {
   steerZone.addEventListener('touchend', onLeftTouchEnd);
   steerZone.addEventListener('touchcancel', onLeftTouchEnd);
 
-  // Правый стик Flick-It + триггеры LT/RT + кнопка ноги FOOT
   const flick = new FlickController(
     document.getElementById('flick-zone')!,
     document.getElementById('stick-dot')!,
@@ -493,7 +537,6 @@ async function bootstrap() {
     }
   );
 
-  // Привязка сенсорных триггеров LT и RT + Coffin (LT + RT)
   const btnLt = document.getElementById('btn-lt')!;
   const btnRt = document.getElementById('btn-rt')!;
   const updateTriggerState = (side: 'LT' | 'RT', pressed: boolean) => {
@@ -524,7 +567,6 @@ async function bootstrap() {
   btnRt.addEventListener('mousedown', () => updateTriggerState('RT', true));
   btnRt.addEventListener('mouseup', () => updateTriggerState('RT', false));
 
-  // Кнопка ноги FOOT (No Comply / Boneless / Fastplant / Footplant / Hippie Jump)
   const triggerFoot = () => {
     if (crashSystem.active) return;
     skate.triggerFootAction(stickX, stickY, rails, (tr) => {
@@ -605,46 +647,87 @@ async function bootstrap() {
             showBanner('WALLRIDE!', '#fbbf24');
           }
           hapticImpact('medium');
+        },
+        onPushStep: () => {
+          hapticImpact('light');
         }
       });
 
-      // Позы скейтера: присед, грабы с Tweak, Coffin, Wallride
+      // Шкала баланса на грайндах и мануалах
+      if (skate.activeRail || (skate.isGrounded && manualState !== 'NONE')) {
+        balanceMeter.style.display = 'block';
+        const bal = skate.activeRail ? skate.grindBalance : skate.manualBalance;
+        const pct = 50 + THREE.MathUtils.clamp(bal, -1, 1) * 44;
+        balanceNeedle.style.left = `${pct}%`;
+        balanceNeedle.style.background = Math.abs(bal) > 0.72 ? '#f87171' : '#fde047';
+      } else {
+        balanceMeter.style.display = 'none';
+      }
+
+      // Кинематика тела скейтера: цикл толчка, предзакрутка плеч, грабы, Coffin
       const grabPose = skate.activeGrab?.grabPose;
       const tweakMult = skate.isGrabTweaked ? 1.35 : 1.0;
+      const pushKneeBend = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI) * 0.14 : 0;
       const squat = grabPose
         ? grabPose.legTuck * tweakMult
-        : Math.max(crouchInput * 0.24, skate.landingCompress * 0.22);
+        : Math.max(crouchInput * 0.24, skate.landingCompress * 0.22, pushKneeBend);
+
+      const effectiveGoofy = skate.isGoofy !== skate.switchStance;
+      const stanceYaw = effectiveGoofy ? Math.PI : 0;
 
       if (isCoffin) {
-        // Поза Coffin (лежа на спине на доске)
         skaterGroup.position.set(0, -0.58, 0.08);
-        skaterGroup.rotation.set(-Math.PI / 2.15, skate.switchStance ? Math.PI : 0, 0);
-        armL.rotation.z = 0.08;
-        armR.rotation.z = -0.08;
+        skaterGroup.rotation.set(-Math.PI / 2.15, stanceYaw, 0);
+        upperBodyGroup.rotation.set(0, 0, 0);
+        legBackGroup.rotation.x = 0;
+        legBackGroup.position.set(0, 0.72, 0.18);
       } else {
         skaterGroup.position.set(0, -squat, 0);
         skaterGroup.rotation.set(
           grabPose ? grabPose.pitch * 0.45 * tweakMult : 0,
-          skate.switchStance ? Math.PI : 0,
+          stanceYaw,
           skate.boardRoll * 0.65
         );
-        torso.rotation.x = squat * 1.4;
+
+        // Верхний корпус: предзакрутка плеч + наклон вперед при толчке/приседе
+        upperBodyGroup.rotation.set(
+          squat * 1.35 + (skate.isPushing ? 0.22 : 0),
+          skate.upperBodyYaw,
+          0
+        );
+
+        // Анимация толчковой ноги при разгоне (Push Cycle)
+        if (skate.isPushing) {
+          const swing = Math.sin(skate.pushPhase * Math.PI * 2);
+          legBackGroup.rotation.x = swing * 0.78;
+          legBackGroup.position.set(effectiveGoofy ? -0.24 : 0.24, 0.72 - Math.max(0, -swing) * 0.12, 0.18 - swing * 0.16);
+          legFrontGroup.rotation.x = -squat * 0.4;
+        } else {
+          legBackGroup.rotation.x = -squat * 0.35;
+          legBackGroup.position.set(0, 0.72, 0.18);
+          legFrontGroup.rotation.x = squat * 0.35;
+        }
+
         const armLift = grabPose ? grabPose.armLift * tweakMult : (skate.activeRail ? 0.65 : 0);
+        const pushArmSwing = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI * 2) * 0.45 : 0;
         armL.rotation.z = 0.28 + squat * 1.4 + armLift;
         armR.rotation.z = -0.28 - squat * 1.4 - armLift;
+        armL.rotation.x = pushArmSwing;
+        armR.rotation.x = -pushArmSwing;
       }
 
+      const stanceLabel = effectiveGoofy ? 'GOOFY' : 'REGULAR';
       if (skate.activeRail) {
-        stateEl.textContent = skate.activeGrind.name.toUpperCase();
+        stateEl.textContent = `${skate.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
         visualPivot.rotation.set(skate.activeGrind.pitchX, skate.activeGrind.yawY, skate.activeGrind.rollZ + skate.boardRoll);
       } else {
-        if (isCoffin) stateEl.textContent = 'COFFIN';
-        else if (skate.isWallriding) stateEl.textContent = 'WALLRIDE!';
-        else if (skate.activeGrab) stateEl.textContent = skate.isGrabTweaked ? `TWEAKED ${skate.activeGrab.name.toUpperCase()}` : skate.activeGrab.name.toUpperCase();
-        else if (skate.isPowersliding) stateEl.textContent = 'POWERSLIDE!';
-        else if (!skate.isGrounded) stateEl.textContent = 'AIR';
-        else if (manualState !== 'NONE') stateEl.textContent = manualState;
-        else stateEl.textContent = skate.vel.length() > 0.6 ? 'RIDING' : 'READY';
+        if (isCoffin) stateEl.textContent = `COFFIN • ${stanceLabel}`;
+        else if (skate.isWallriding) stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
+        else if (skate.activeGrab) stateEl.textContent = `${skate.isGrabTweaked ? 'TWEAKED ' : ''}${skate.activeGrab.name.toUpperCase()}`;
+        else if (skate.isPowersliding) stateEl.textContent = `POWERSLIDE! • ${stanceLabel}`;
+        else if (!skate.isGrounded) stateEl.textContent = `AIR • ${stanceLabel}`;
+        else if (manualState !== 'NONE') stateEl.textContent = `${manualState} • ${stanceLabel}`;
+        else stateEl.textContent = `${skate.isPushing ? 'PUSHING' : skate.vel.length() > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
 
         const gPitch = grabPose ? grabPose.pitch * tweakMult : 0;
         const gRoll = grabPose ? grabPose.roll * tweakMult : 0;
