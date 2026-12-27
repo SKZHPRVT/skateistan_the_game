@@ -9,6 +9,7 @@ import { scanSpotFromPhoto } from './spotScanner';
 import { buildCityEnvironment, RailSegment } from './citySpot';
 import { SkatePhysicsEngine } from './skatePhysics';
 import { loadGlbSkatepark } from './parkLoader';
+import { SkaterRig } from './skaterRig';
 
 async function bootstrap() {
   initTelegram();
@@ -35,6 +36,7 @@ async function bootstrap() {
       #trick-banner.show { opacity: 1; transform: translateX(-50%) scale(1.06); }
       .actions { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
       button.btn { border: none; border-radius: 10px; padding: 7px 9px; font-weight: 800; font-size: 10px; cursor: pointer; color: #fff; }
+      #btn-cam { background: #6366f1; }
       #btn-stance { background: #0284c7; }
       #btn-park { background: #f59e0b; color: #0f172a; }
       #btn-spot { background: #8b5cf6; }
@@ -112,6 +114,7 @@ async function bootstrap() {
         <div id="state-val">READY • REGULAR</div>
       </div>
       <div class="actions">
+        <button class="btn" id="btn-cam">LOW CAM</button>
         <button class="btn" id="btn-stance">REG</button>
         <button class="btn" id="btn-park">ПАРК .GLB</button>
         <button class="btn" id="btn-spot">СПОТ</button>
@@ -194,7 +197,7 @@ async function bootstrap() {
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
 
-  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 200);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -257,65 +260,20 @@ async function bootstrap() {
     });
   });
 
-  // Скелет скейтера (SkaterBodyPres + SkaterLeftHand / SkaterRightHand, кеды жестко на шкурке)
-  const skaterGroup = new THREE.Group();
-  boardGroup.add(skaterGroup);
+  // Новый 2-костный IK скелет скейтера (боковая стойка, естественные колени, живой цикл толчка)
+  const skaterRig = new SkaterRig();
+  boardGroup.add(skaterRig.root);
 
-  const pelvisGroup = new THREE.Group();
-  pelvisGroup.position.set(0, 0.72, 0);
-  skaterGroup.add(pelvisGroup);
-
-  const upperBodyGroup = new THREE.Group();
-  pelvisGroup.add(upperBodyGroup);
-
-  const hoodieMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-  const skinMat = new THREE.MeshLambertMaterial({ color: 0xfdba74 });
-  const jeansMat = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
-  const capMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
-  const shoeMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.44, 4, 8), hoodieMat);
-  torso.position.set(0, 0.32, 0);
-  torso.castShadow = true;
-  upperBodyGroup.add(torso);
-
-  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.38, 4, 6), hoodieMat);
-  armL.position.set(-0.22, 0.30, 0.04);
-  armL.rotation.z = 0.28;
-  upperBodyGroup.add(armL);
-
-  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.38, 4, 6), hoodieMat);
-  armR.position.set(0.22, 0.30, -0.04);
-  armR.rotation.z = -0.28;
-  upperBodyGroup.add(armR);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), skinMat);
-  head.position.set(0, 0.78, 0);
-  head.castShadow = true;
-  upperBodyGroup.add(head);
-
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.08, 10), capMat);
-  cap.position.set(0, 0.84, 0);
-  upperBodyGroup.add(cap);
-
-  // Бедра от таза + кеды, привязанные к деке (чтобы ноги не проваливались под доску при приседе)
-  const legFront = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.48, 4, 6), jeansMat);
-  legFront.position.set(0, -0.32, -0.17);
-  legFront.castShadow = true;
-  pelvisGroup.add(legFront);
-
-  const legBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.48, 4, 6), jeansMat);
-  legBack.position.set(0, -0.32, 0.19);
-  legBack.castShadow = true;
-  pelvisGroup.add(legBack);
-
-  const shoeFront = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.22), shoeMat);
-  shoeFront.position.set(0, 0.05, -0.19);
-  skaterGroup.add(shoeFront);
-
-  const shoeBack = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.22), shoeMat);
-  shoeBack.position.set(0, 0.05, 0.21);
-  skaterGroup.add(shoeBack);
+  // Переключение камеры: LOW CAM (фирменная низкая скейт-камера Skate 3) / HIGH CAM
+  let lowCamMode = true;
+  const btnCam = document.getElementById('btn-cam')!;
+  btnCam.addEventListener('click', () => {
+    lowCamMode = !lowCamMode;
+    btnCam.textContent = lowCamMode ? 'LOW CAM' : 'HIGH CAM';
+    camera.fov = lowCamMode ? 76 : 64;
+    camera.updateProjectionMatrix();
+    hapticImpact('light');
+  });
 
   // Переключение родной стойки REGULAR / GOOFY
   const btnStance = document.getElementById('btn-stance')!;
@@ -395,7 +353,7 @@ async function bootstrap() {
     skate.activeRail = null;
     manualState = 'NONE';
     balanceMeter.style.display = 'none';
-    skaterGroup.visible = false;
+    skaterRig.root.visible = false;
     boardGroup.visible = false;
     stateEl.textContent = 'CRASH LAB!';
     failLine();
@@ -404,7 +362,7 @@ async function bootstrap() {
 
   function recoverFromBail(recoverPos: THREE.Vector3) {
     crashSystem.clear(world, scene);
-    skaterGroup.visible = true;
+    skaterRig.root.visible = true;
     boardGroup.visible = true;
     manualState = 'NONE';
     crouchInput = 0;
@@ -415,7 +373,7 @@ async function bootstrap() {
 
   function resetSkater() {
     crashSystem.clear(world, scene);
-    skaterGroup.visible = true;
+    skaterRig.root.visible = true;
     boardGroup.visible = true;
     manualState = 'NONE';
     crouchInput = 0;
@@ -605,6 +563,7 @@ async function bootstrap() {
 
   const clock = new THREE.Clock();
   let grindTick = 0;
+  let camSteerLag = 0;
 
   function animate() {
     requestAnimationFrame(animate);
@@ -685,73 +644,43 @@ async function bootstrap() {
         balanceMeter.style.display = 'none';
       }
 
-      // Стабильная кинематика скелета от таза (pelvisGroup): ноги не разматываются, кеды на деке!
       const grabPose = skate.activeGrab?.grabPose;
       const tweakMult = skate.isGrabTweaked ? 1.25 : 1.0;
-      const pushKneeBend = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI) * 0.12 : 0;
-      const squat = grabPose
-        ? Math.min(0.28, grabPose.legTuck * 0.7 * tweakMult)
-        : Math.min(0.26, Math.max(crouchInput * 0.22, skate.landingCompress * 0.2, pushKneeBend));
-
       const effectiveGoofy = skate.isGoofy !== skate.switchStance;
-      const stanceYaw = effectiveGoofy ? Math.PI : 0;
+      const grabSide = !grabPose
+        ? 'NONE'
+        : flick.ltPressed && flick.rtPressed
+          ? 'BOTH'
+          : flick.rtPressed
+            ? 'RT'
+            : 'LT';
 
-      if (isCoffin) {
-        skaterGroup.position.set(0, 0.16, 0.05);
-        skaterGroup.rotation.set(-Math.PI / 2.1, stanceYaw, 0);
-        pelvisGroup.position.set(0, 0.72, 0);
-        upperBodyGroup.rotation.set(0, 0, 0);
-        legBack.rotation.x = 0;
-        legBack.position.set(0, -0.32, 0.19);
-        shoeBack.position.set(0, 0.05, 0.21);
-      } else {
-        skaterGroup.position.set(0, 0, 0);
-        skaterGroup.rotation.set(0, stanceYaw, skate.boardRoll * 0.65);
-
-        // При приседе опускается только таз, а бедра чуть сгибаются, кеды остаются на деке
-        pelvisGroup.position.set(0, 0.72 - squat, 0);
-        legFront.rotation.x = squat * 1.1;
-        legFront.position.set(0, -0.32 + squat * 0.45, -0.17 - squat * 0.18);
-
-        upperBodyGroup.rotation.set(
-          squat * 1.3 + (skate.isPushing ? 0.2 : 0) + (grabPose ? grabPose.pitch * 0.35 : 0),
-          skate.upperBodyYaw,
-          0
-        );
-
-        // Цикл толчка ногой (Push Cycle)
-        if (skate.isPushing) {
-          const swing = Math.sin(skate.pushPhase * Math.PI * 2);
-          const sideX = effectiveGoofy ? -0.22 : 0.22;
-          legBack.rotation.x = swing * 0.68;
-          legBack.position.set(sideX, -0.32 + squat * 0.4, 0.19 - swing * 0.16);
-          shoeBack.position.set(sideX, 0.03 + Math.max(0, swing) * 0.08, 0.21 - swing * 0.34);
-        } else {
-          legBack.rotation.x = -squat * 1.1;
-          legBack.position.set(0, -0.32 + squat * 0.45, 0.19 + squat * 0.18);
-          shoeBack.position.set(0, 0.05, 0.21);
-        }
-
-        // IK-логика рук (SkaterLeftHand / SkaterRightHand) при грэбах
-        if (grabPose) {
-          // Одна рука тянется вниз к деке, вторая уходит в стиль-противовес
-          const grabWithRight = flick.rtPressed;
-          if (grabWithRight) {
-            armR.rotation.set(-0.65, 0, -0.35);
-            armL.rotation.set(0.25, 0, 0.45 + grabPose.armLift * 0.7);
-          } else {
-            armL.rotation.set(-0.65, 0, 0.35);
-            armR.rotation.set(0.25, 0, -0.45 - grabPose.armLift * 0.7);
-          }
-        } else {
-          const armLift = skate.activeRail ? 0.55 : 0;
-          const pushArmSwing = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI * 2) * 0.42 : 0;
-          armL.rotation.set(pushArmSwing, 0, 0.28 + squat * 1.2 + armLift);
-          armR.rotation.set(-pushArmSwing, 0, -0.28 - squat * 1.2 - armLift);
-        }
-      }
+      // Обновляем 2-костный IK скелет скейтера
+      skaterRig.update({
+        speed: skate.vel.length(),
+        steer,
+        crouch: crouchInput,
+        landingCompress: skate.landingCompress,
+        isGrounded: skate.isGrounded,
+        isPushing: skate.isPushing,
+        pushPhase: skate.pushPhase,
+        isGoofy: effectiveGoofy,
+        upperBodyYaw: skate.upperBodyYaw,
+        boardRoll: skate.boardRoll,
+        boardPitch: skate.boardPitch,
+        airProgress: skate.airProgress,
+        grabSide,
+        grabPitch: grabPose ? grabPose.pitch * tweakMult : 0,
+        grabRoll: grabPose ? grabPose.roll * tweakMult : 0,
+        armLift: grabPose ? grabPose.armLift * tweakMult : 0,
+        isCoffin,
+        isGrinding: skate.activeRail !== null,
+        isPowersliding: skate.isPowersliding
+      });
 
       const stanceLabel = effectiveGoofy ? 'GOOFY' : 'REGULAR';
+      const airLiftDeck = !skate.isGrounded && !skate.activeRail ? Math.sin(skate.airProgress * Math.PI) * 0.16 : 0;
+
       if (skate.activeRail) {
         stateEl.textContent = `${skate.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
         visualPivot.position.set(0, 0, 0);
@@ -770,8 +699,8 @@ async function bootstrap() {
         const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
         const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
 
-        // При грэбе дека чуть подтягивается к рукам скейтера
-        visualPivot.position.y = grabPose ? 0.14 * tweakMult : 0;
+        // Доска подтягивается вместе с поджатыми ногами скейтера!
+        visualPivot.position.y = airLiftDeck + (grabPose ? 0.12 * tweakMult : 0);
         visualPivot.rotation.set(
           skate.boardPitch + gPitch,
           skate.spinY + skate.boardYawOffset + gYaw,
@@ -781,17 +710,27 @@ async function bootstrap() {
 
       boardGroup.position.copy(skate.pos);
       boardGroup.rotation.y = skate.yaw;
+      camSteerLag = THREE.MathUtils.lerp(camSteerLag, steer * 0.22, dt * 5);
     }
 
+    // Фирменная низкая камера оператора на скейте (Skate Low-Cam)
     const camTarget = boardGroup.position;
-    const speedZoom = Math.min(0.65, skate.vel.length() * 0.032);
+    const speedRatio = Math.min(1, skate.vel.length() / SK8_PHYSICS_TUNING.maxSpeed);
+    const camYaw = skate.yaw + camSteerLag;
+
+    const camDist = lowCamMode ? 2.45 + speedRatio * 0.45 : 3.4 + speedRatio * 0.65;
+    const camHeight = lowCamMode
+      ? 0.92 + speedRatio * 0.12 - skate.landingCompress * 0.14
+      : 1.65 - skate.landingCompress * 0.14;
+    const lookHeight = lowCamMode ? 0.72 : 0.88;
+
     const camOffset = new THREE.Vector3(
-      Math.sin(skate.yaw) * (3.2 + speedZoom),
-      1.52 - skate.landingCompress * 0.14,
-      Math.cos(skate.yaw) * (3.2 + speedZoom)
+      Math.sin(camYaw) * camDist,
+      camHeight,
+      Math.cos(camYaw) * camDist
     );
-    camera.position.lerp(camTarget.clone().add(camOffset), 0.18);
-    camera.lookAt(camTarget.x, camTarget.y + 0.85, camTarget.z);
+    camera.position.lerp(camTarget.clone().add(camOffset), lowCamMode ? 0.22 : 0.16);
+    camera.lookAt(camTarget.x, camTarget.y + lookHeight, camTarget.z);
 
     renderer.render(scene, camera);
   }

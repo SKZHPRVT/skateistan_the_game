@@ -29,6 +29,8 @@ export class SkatePhysicsEngine {
   public shoulderPreWind = 0;
   public upperBodyYaw = 0;
   public manualBalance = 0;
+  public airProgress = 0;
+  private airElapsed = 0;
 
   public isGrounded = true;
   public isVertAir = false;
@@ -37,7 +39,6 @@ export class SkatePhysicsEngine {
   public wallSide = 0;
   public landingCompress = 0;
 
-  // Revert (LeftAnalogQuick)
   private lastSteerDir = 0;
   private lastSteerTapTime = 0;
   private revertAnimTimer = 0;
@@ -69,7 +70,6 @@ export class SkatePhysicsEngine {
     this.clearTransientState();
   }
 
-  // Вставание на скейт в точке падения после Bail (как в оригинале Skate 3)
   public recoverAt(world: RAPIER.World, p: THREE.Vector3) {
     const safeX = THREE.MathUtils.clamp(p.x, -19.5, 19.5);
     const safeZ = THREE.MathUtils.clamp(p.z, -40.0, 32.0);
@@ -77,7 +77,7 @@ export class SkatePhysicsEngine {
     this.pos.set(safeX, ground.y, safeZ);
     this.vel.set(0, 0, 0);
     this.clearTransientState();
-    this.landingCompress = 0.45;
+    this.landingCompress = 0.4;
   }
 
   private clearTransientState() {
@@ -89,6 +89,8 @@ export class SkatePhysicsEngine {
     this.shoulderPreWind = 0;
     this.upperBodyYaw = 0;
     this.manualBalance = 0;
+    this.airProgress = 0;
+    this.airElapsed = 0;
     this.isGrounded = true;
     this.isVertAir = false;
     this.isPowersliding = false;
@@ -128,6 +130,8 @@ export class SkatePhysicsEngine {
     this.targetSpinY = trick.spinY;
     this.bodyAirSpin = 0;
     this.manualBalance = 0;
+    this.airElapsed = 0;
+    this.airProgress = 0.05;
 
     if (Math.abs(this.shoulderPreWind) > 0.12) {
       const windImpulse = this.shoulderPreWind * 2.1;
@@ -227,6 +231,7 @@ export class SkatePhysicsEngine {
 
     // 1. Грайнд / Слайд
     if (this.activeRail) {
+      this.airProgress = 0;
       const r = this.activeRail;
       const zMin = Math.min(r.zStart, r.zEnd);
       const zMax = Math.max(r.zStart, r.zEnd);
@@ -270,10 +275,13 @@ export class SkatePhysicsEngine {
 
     if (this.isGrounded && ground) {
       this.isVertAir = false;
+      this.airProgress = 0;
+      this.airElapsed = 0;
+
       let forwardSpeed = this.vel.dot(forward);
       let lateralSpeed = this.vel.dot(right);
 
-      // Проверка Revert 180° (быстрый двойной рывок стика влево или вправо на скорости)
+      // Revert 180°
       const steerDir = Math.abs(input.steer) > 0.78 ? Math.sign(input.steer) : 0;
       if (steerDir !== 0 && this.lastSteerDir === 0) {
         if (now - this.lastSteerTapTime < 280 && Math.abs(forwardSpeed) > 4.2 && this.revertAnimTimer <= 0) {
@@ -292,10 +300,8 @@ export class SkatePhysicsEngine {
         this.boardYawOffset = Math.sin((this.revertAnimTimer / 0.28) * Math.PI) * 0.85;
       }
 
-      // Гравитация вдоль уклона квотерпайпа / фанбокса
       forwardSpeed += Math.sin(ground.slopePitch) * 18.5 * dt;
 
-      // Памп на радиусах квотерпайпов (8 Pump Force)
       if (Math.abs(ground.slopePitch) > 0.08 && input.crouch > 0.25 && Math.abs(forwardSpeed) > 2.2) {
         forwardSpeed += Math.sign(forwardSpeed || 1) * SK8_PHYSICS_TUNING.pumpForce * 1.25 * dt;
         events.onPump();
@@ -313,20 +319,28 @@ export class SkatePhysicsEngine {
           this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, 0, dt * 12);
         }
 
+        // Мгновенный отзывчивый старт + импульсы цикла толчка ногой
         if (input.throttle > 0.14 && input.crouch < 0.25 && input.manual === 'NONE') {
-          this.isPushing = true;
-          const prevPhase = this.pushPhase;
-          this.pushPhase = (this.pushPhase + dt * 1.85) % 1.0;
-          if (this.pushPhase >= 0.30 && this.pushPhase <= 0.72) {
-            const contactPower = Math.sin(((this.pushPhase - 0.30) / 0.42) * Math.PI);
-            forwardSpeed = Math.min(
-              SK8_PHYSICS_TUNING.maxSpeed,
-              forwardSpeed + input.throttle * SK8_PHYSICS_TUNING.pushForce * (0.45 + 1.15 * contactPower) * dt
-            );
-          }
-          if (prevPhase < 0.32 && this.pushPhase >= 0.32) {
+          if (!this.isPushing) {
+            this.isPushing = true;
+            this.pushPhase = 0.32; // Сразу стартуем с фазы толчка, без мертвой задержки!
             events.onPushStep();
+          } else {
+            const prevPhase = this.pushPhase;
+            this.pushPhase = (this.pushPhase + dt * 1.9) % 1.0;
+            if (prevPhase < 0.32 && this.pushPhase >= 0.32) {
+              events.onPushStep();
+            }
           }
+
+          const pulse = this.pushPhase >= 0.25 && this.pushPhase <= 0.78
+            ? 0.65 + 0.85 * Math.sin(((this.pushPhase - 0.25) / 0.53) * Math.PI)
+            : 0.35;
+
+          forwardSpeed = Math.min(
+            SK8_PHYSICS_TUNING.maxSpeed,
+            forwardSpeed + input.throttle * SK8_PHYSICS_TUNING.pushForce * pulse * dt
+          );
         } else {
           this.isPushing = false;
           this.pushPhase = THREE.MathUtils.lerp(this.pushPhase, 0, dt * 8);
@@ -344,7 +358,7 @@ export class SkatePhysicsEngine {
         if (Math.abs(input.steer) > 0.05) {
           this.yaw -= input.steer * turnRate * dt;
         }
-        this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -input.steer * (0.22 + 0.16 * speedNorm), dt * 10);
+        this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -input.steer * (0.24 + 0.18 * speedNorm), dt * 10);
       }
 
       if (input.crouch > 0.15) {
@@ -352,14 +366,14 @@ export class SkatePhysicsEngine {
       } else {
         this.shoulderPreWind = THREE.MathUtils.lerp(this.shoulderPreWind, 0, dt * 10);
       }
-      this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, this.shoulderPreWind - input.steer * 0.18, dt * 10);
+      this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, this.shoulderPreWind - input.steer * 0.22, dt * 10);
 
-      lateralSpeed *= Math.max(0, 1 - 12.0 * dt);
+      // Боковое сцепление колес (Lateral Grip) — легкий живой карв вместо рельсового поворота
+      lateralSpeed *= Math.max(0, 1 - (this.isPowersliding ? 4.5 : 10.5) * dt);
 
       const newForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       const newRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
-      // Учет уклона радиуса при движении по квотерпайпу
       const cosSlope = Math.max(0.35, Math.cos(ground.slopePitch));
       this.vel.x = newForward.x * forwardSpeed * cosSlope + newRight.x * lateralSpeed;
       this.vel.z = newForward.z * forwardSpeed * cosSlope + newRight.z * lateralSpeed;
@@ -369,17 +383,17 @@ export class SkatePhysicsEngine {
 
       const nextGround = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
 
-      // Вылет с радиуса квотерпайпа (Vert Launch): если заехали по крутому радиусу вверх и дошли до коупинга!
       const climbedVert = ground.slopePitch < -0.32 && forwardSpeed > 4.5 && (this.pos.y > 2.6 || nextGround.slopePitch > -0.1);
       if (climbedVert) {
         this.isGrounded = false;
         this.isVertAir = true;
+        this.airElapsed = 0;
         this.vel.y = Math.abs(forwardSpeed) * 0.92;
-        // Гасим горизонтальный пролет за борт квотера, чтобы вылетать строго над радиусом
         this.vel.x *= 0.18;
         this.vel.z *= 0.18;
       } else if (this.pos.y - nextGround.y > 0.34) {
         this.isGrounded = false;
+        this.airElapsed = 0;
         this.vel.y = Math.max(0, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.85);
       } else {
         this.pos.y = nextGround.y;
@@ -397,9 +411,11 @@ export class SkatePhysicsEngine {
         this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, targetPitch, dt * 14);
       }
     } else {
-      // 3. Полет в воздухе (включая Vert Air над квотерпайпом) + Wallride
+      // 3. Полет в воздухе
       this.isGrounded = false;
       this.isPushing = false;
+      this.airElapsed += dt;
+      this.airProgress = THREE.MathUtils.clamp(this.airElapsed / 0.72, 0.05, 0.98);
 
       const nearWestWall = this.pos.x < -20.6 && this.vel.length() > 5.0 && this.pos.y > 0.4 && this.pos.y < 2.5;
       const nearEastWall = this.pos.x > 20.6 && this.vel.length() > 5.0 && this.pos.y > 0.4 && this.pos.y < 2.5;
@@ -423,7 +439,6 @@ export class SkatePhysicsEngine {
         this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, 0, dt * 6);
       }
 
-      // При спуске с верт-вылета мягко затягиваем обратно в радиус квотера
       if (this.isVertAir && this.vel.y < 0) {
         const pullBack = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
         this.vel.x = THREE.MathUtils.lerp(this.vel.x, pullBack.x * 3.8, dt * 3.5);
@@ -444,8 +459,8 @@ export class SkatePhysicsEngine {
       this.shoulderPreWind = THREE.MathUtils.lerp(this.shoulderPreWind, 0, dt * 6);
 
       if (this.pendingTrick && !this.isDarkCatch) {
-        this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * 11.5);
-        this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * 11.5);
+        this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * 12.5);
+        this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * 12.5);
       }
 
       this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, this.isVertAir ? (this.vel.y > 0 ? 0.55 : -0.55) : 0, dt * 6);
@@ -483,9 +498,9 @@ export class SkatePhysicsEngine {
         const impactSpeed = Math.abs(this.vel.y);
         this.pos.y = landGround.y;
         this.isGrounded = true;
+        this.airProgress = 0;
         this.landingCompress = Math.min(1, impactSpeed / 12.0);
 
-        // Если приземлились обратно в радиус квотерпайпа — переводим падение в разгон по радиусу!
         if (this.isVertAir && Math.abs(landGround.slopePitch) > 0.15) {
           this.yaw += Math.PI;
           const exitForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
