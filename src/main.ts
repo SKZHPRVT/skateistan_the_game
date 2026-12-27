@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { initTelegram, hapticImpact, hapticNotify } from './telegram';
 import { FlickController, ManualType } from './flick';
 import { createDefaultDeckTexture, applyPhotoToDeck } from './deckCustom';
-import { SK8_PHYSICS_TUNING, TrickDefinition } from './physicsConfig';
+import { SK8_PHYSICS_TUNING, TrickDefinition, GRIND_CATALOG, GrindPreset } from './physicsConfig';
 import { CrashLabSystem } from './crashLab';
 import { scanSpotFromPhoto } from './spotScanner';
 import { buildCityEnvironment, RailSegment } from './citySpot';
@@ -38,30 +38,23 @@ async function bootstrap() {
       #btn-bail { background: #ef4444; }
       #btn-reset { background: #3b82f6; }
 
-      /* Зоны стиков в стиле Xbox */
-      #steer-zone { position: fixed; left: 0; bottom: 0; width: 48%; height: 75%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
-      #flick-zone { position: fixed; right: 0; bottom: 0; width: 52%; height: 75%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
+      #steer-zone { position: fixed; left: 0; bottom: 0; width: 48%; height: 78%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
+      #flick-zone { position: fixed; right: 0; bottom: 0; width: 52%; height: 78%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
 
       .xbox-pad {
         position: relative; width: 116px; height: 116px; border-radius: 50%;
-        border: 2px solid rgba(255,255,255,0.45);
-        background: radial-gradient(circle, rgba(15,23,42,0.45) 0%, rgba(15,23,42,0.2) 100%);
+        border: 2px solid rgba(255,255,255,0.4);
+        background: radial-gradient(circle, rgba(15,23,42,0.42) 0%, rgba(15,23,42,0.16) 100%);
         display: flex; align-items: center; justify-content: center; pointer-events: none;
       }
       .stick-knob {
-        position: absolute; width: 34px; height: 34px; border-radius: 50%;
+        position: absolute; width: 36px; height: 36px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.85);
         box-shadow: 0 2px 10px rgba(0,0,0,0.45);
         transition: opacity 0.1s;
       }
       #left-knob { background: rgba(56, 189, 248, 0.85); opacity: 0.7; }
       #stick-dot { background: rgba(253, 224, 71, 0.9); opacity: 0.7; }
-
-      .pad-lbl { position: absolute; font-size: 9px; font-weight: 900; color: rgba(255,255,255,0.7); letter-spacing: 0.4px; }
-      .lbl-t { top: 6px; }
-      .lbl-b { bottom: 6px; }
-      .lbl-l { left: 7px; }
-      .lbl-r { right: 7px; }
 
       #rotate-overlay {
         display: none; position: fixed; inset: 0; z-index: 999;
@@ -76,7 +69,7 @@ async function bootstrap() {
     <div id="rotate-overlay">
       <div style="font-size:44px;">📱↻</div>
       <div style="font-size:18px; font-weight:900;">ПОВЕРНИ ТЕЛЕФОН ГОРИЗОНТАЛЬНО</div>
-      <div style="font-size:13px; color:#94a3b8; max-width:260px;">Левый стик — газ/тормоз и руль, правый стик — трюки Flick-it</div>
+      <div style="font-size:13px; color:#94a3b8; max-width:260px;">Левый стик — движение и руль, правый стик — трюки</div>
       <button class="btn" id="btn-skip-rotate" style="background:#334155; margin-top:8px;">Играть вертикально</button>
     </div>
     <div id="canvas-wrap"></div>
@@ -84,7 +77,7 @@ async function bootstrap() {
       <div class="pill">
         <div>SCORE: <span id="score-val">0</span></div>
         <div id="combo-line"></div>
-        <div id="state-val">CRUISING</div>
+        <div id="state-val">READY</div>
       </div>
       <div class="actions">
         <button class="btn" id="btn-spot">СПОТ</button>
@@ -94,24 +87,8 @@ async function bootstrap() {
       </div>
     </div>
     <div id="trick-banner">KICKFLIP</div>
-    <div id="steer-zone">
-      <div class="xbox-pad">
-        <span class="pad-lbl lbl-t">GAS</span>
-        <span class="pad-lbl lbl-b">REV</span>
-        <span class="pad-lbl lbl-l">◀</span>
-        <span class="pad-lbl lbl-r">▶</span>
-        <div class="stick-knob" id="left-knob"></div>
-      </div>
-    </div>
-    <div id="flick-zone">
-      <div class="xbox-pad">
-        <span class="pad-lbl lbl-t">OLLIE</span>
-        <span class="pad-lbl lbl-b">POP</span>
-        <span class="pad-lbl lbl-l">KICK</span>
-        <span class="pad-lbl lbl-r">HEEL</span>
-        <div class="stick-knob" id="stick-dot"></div>
-      </div>
-    </div>
+    <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
+    <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
     <input type="file" id="deck-input" accept="image/*" style="display:none" />
     <input type="file" id="spot-input" accept="image/*" style="display:none" />
   `;
@@ -171,7 +148,6 @@ async function bootstrap() {
     comboEl.textContent = '';
   }
 
-  // --- Оптимизированная сцена 60 FPS для мобильного WebView ---
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
@@ -199,10 +175,8 @@ async function bootstrap() {
 
   const world = new RAPIER.World({ x: 0, y: SK8_PHYSICS_TUNING.gravity, z: 0 });
   const crashSystem = new CrashLabSystem();
-
   const rails: RailSegment[] = buildCityEnvironment(world, scene);
 
-  // --- Скейтборд и Скейтер ---
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
   const visualPivot = new THREE.Group();
@@ -273,8 +247,6 @@ async function bootstrap() {
   legR.position.set(0, 0.42, -0.16);
   legR.castShadow = true;
   skaterGroup.add(legR);
-
-  // Сканер спота и деки по фото
   const spotInput = document.getElementById('spot-input') as HTMLInputElement;
   document.getElementById('btn-spot')!.addEventListener('click', () => spotInput.click());
   spotInput.addEventListener('change', () => {
@@ -307,7 +279,6 @@ async function bootstrap() {
     });
   });
 
-  // Физическое тело доски с нулевым трением скольжения по асфальту
   const boardBody = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(0, 0.35, 14)
@@ -324,6 +295,8 @@ async function bootstrap() {
   let bodyAirSpin = 0;
   let isGrounded = false;
   let activeRail: RailSegment | null = null;
+  let activeGrind: GrindPreset = GRIND_CATALOG[0];
+  let railCooldownUntil = 0;
   let isDarkslide = false;
   let isDarkCatch = false;
   let manualState: ManualType = 'NONE';
@@ -368,15 +341,15 @@ async function bootstrap() {
 
     boardBody.setTranslation({ x: 0, y: 0.35, z: 14 }, true);
     boardBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    stateEl.textContent = 'CRUISING';
+    stateEl.textContent = 'READY';
   }
 
   document.getElementById('btn-bail')!.addEventListener('click', triggerBail);
   document.getElementById('btn-reset')!.addEventListener('click', resetSkater);
 
-  // --- Левый круглый стик Xbox (Вперед / Назад / Поворот) ---
-  let stickX = 0; // -1..1 (влево/вправо)
-  let stickY = 0; // -1..1 (вверх = газ +1, вниз = тормоз/назад -1)
+  let stickX = 0;
+  let stickY = 0;
+  let leftTouchId: number | null = null;
   let leftStartX = 0;
   let leftStartY = 0;
   const steerZone = document.getElementById('steer-zone')!;
@@ -397,7 +370,9 @@ async function bootstrap() {
 
   steerZone.addEventListener('touchstart', (e) => {
     e.preventDefault();
-    const t = e.touches[0];
+    if (leftTouchId !== null) return;
+    const t = e.changedTouches[0];
+    leftTouchId = t.identifier;
     leftStartX = t.clientX;
     leftStartY = t.clientY;
     updateLeftKnob(0, 0, true);
@@ -405,19 +380,35 @@ async function bootstrap() {
 
   steerZone.addEventListener('touchmove', (e) => {
     e.preventDefault();
-    const t = e.touches[0];
-    const dx = t.clientX - leftStartX;
-    const dy = t.clientY - leftStartY;
-    stickX = Math.max(-1, Math.min(1, dx / 48));
-    stickY = Math.max(-1, Math.min(1, -dy / 48)); // вверх = положительный газ
-    updateLeftKnob(dx, dy, true);
+    if (leftTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === leftTouchId) {
+        const dx = t.clientX - leftStartX;
+        const dy = t.clientY - leftStartY;
+        stickX = Math.max(-1, Math.min(1, dx / 46));
+        stickY = Math.max(-1, Math.min(1, -dy / 46));
+        updateLeftKnob(dx, dy, true);
+        break;
+      }
+    }
   }, { passive: false });
 
-  steerZone.addEventListener('touchend', () => {
-    stickX = 0;
-    stickY = 0;
-    updateLeftKnob(0, 0, false);
-  });
+  const onLeftTouchEnd = (e: TouchEvent) => {
+    if (leftTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === leftTouchId) {
+        leftTouchId = null;
+        stickX = 0;
+        stickY = 0;
+        updateLeftKnob(0, 0, false);
+        break;
+      }
+    }
+  };
+
+  steerZone.addEventListener('touchend', onLeftTouchEnd);
+  steerZone.addEventListener('touchcancel', onLeftTouchEnd);
 
   const keys: Record<string, boolean> = {};
   window.addEventListener('keydown', (e) => {
@@ -429,7 +420,6 @@ async function bootstrap() {
     keys[e.code] = false;
   });
 
-  // --- Правый круглый стик Xbox (Flick-it трюки) ---
   new FlickController(
     document.getElementById('flick-zone')!,
     document.getElementById('stick-dot')!,
@@ -463,6 +453,9 @@ async function bootstrap() {
       },
       onTrick: (trick, popMultiplier) => {
         if (crashSystem.active || (!isGrounded && !activeRail && manualState === 'NONE')) return;
+        if (activeRail) {
+          railCooldownUntil = performance.now() + 450;
+        }
         isGrounded = false;
         activeRail = null;
         isDarkslide = false;
@@ -487,12 +480,20 @@ async function bootstrap() {
     }
   );
 
-  // --- Главный цикл 60 FPS ---
+  function pickGrindByStick(sx: number, sy: number): GrindPreset {
+    if (sy > 0.45) return GRIND_CATALOG[2];
+    if (sy < -0.45) return GRIND_CATALOG[1];
+    if (sx < -0.45) return GRIND_CATALOG[3];
+    if (sx > 0.45) return GRIND_CATALOG[4];
+    return GRIND_CATALOG[Math.floor(Math.random() * GRIND_CATALOG.length)];
+  }
+
   const clock = new THREE.Clock();
 
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
+    const now = performance.now();
 
     world.step();
 
@@ -514,8 +515,8 @@ async function bootstrap() {
         if (isDarkCatch) {
           triggerBail();
         } else if (pendingTrick) {
-          const flipOk = Math.abs(flipAngleX - targetFlipX) < 0.75;
-          const spinOk = Math.abs(spinAngleY - targetSpinY) < 0.75;
+          const flipOk = Math.abs(flipAngleX - targetFlipX) < 0.78;
+          const spinOk = Math.abs(spinAngleY - targetSpinY) < 0.78;
           if (flipOk && spinOk) {
             const spinDeg = Math.round(Math.abs(bodyAirSpin) / Math.PI) * 180;
             const prefix = spinDeg >= 180 ? `${spinDeg} ` : '';
@@ -534,8 +535,7 @@ async function bootstrap() {
         bodyAirSpin = 0;
       }
 
-      // Проверка магнита на рейлы и бордюры
-      if (!isGrounded && vel.y < 0.8) {
+      if (!isGrounded && !activeRail && vel.y < 0.8 && now > railCooldownUntil) {
         for (const r of rails) {
           const zMin = Math.min(r.zStart, r.zEnd);
           const zMax = Math.max(r.zStart, r.zEnd);
@@ -550,17 +550,20 @@ async function bootstrap() {
                 addLineTrick(pendingTrick.name, pendingTrick.points);
                 pendingTrick = null;
               }
-              flipAngleX = isDarkslide ? Math.PI : 0;
-              spinAngleY = isDarkslide ? Math.PI / 2 : 0;
-              addLineTrick(isDarkslide ? 'BS Darkslide' : '50-50 Grind', isDarkslide ? 350 : 200);
-              stateEl.textContent = isDarkslide ? 'DARKSLIDE!' : '50-50 GRIND!';
+              if (isDarkslide) {
+                activeGrind = { name: 'BS Darkslide', points: 400, pitchX: 0, yawY: Math.PI / 2, rollZ: Math.PI };
+              } else {
+                activeGrind = pickGrindByStick(stickX, stickY);
+              }
+              addLineTrick(activeGrind.name, activeGrind.points);
+              stateEl.textContent = activeGrind.name.toUpperCase();
+              showBanner(activeGrind.name.toUpperCase(), '#fbbf24');
               break;
             }
           }
         }
       }
 
-      // Считываем левый стик (газ/тормоз + поворот) и клавиатуру
       let throttle = stickY;
       let turn = stickX;
       if (keys['KeyW'] || keys['ArrowUp']) throttle = 1;
@@ -571,11 +574,14 @@ async function bootstrap() {
       if (activeRail) {
         const zMin = Math.min(activeRail.zStart, activeRail.zEnd);
         const zMax = Math.max(activeRail.zStart, activeRail.zEnd);
-        if (pos.z < zMin || pos.z > zMax) {
+        if (pos.z < zMin || pos.z > zMax || Math.abs(turn) > 0.72) {
+          const hopOutX = Math.abs(turn) > 0.72 ? turn * 2.6 : 0;
           activeRail = null;
           isDarkslide = false;
           flipAngleX = 0;
           spinAngleY = 0;
+          railCooldownUntil = now + 450;
+          boardBody.setLinvel({ x: hopOutX, y: 2.2, z: vel.z }, true);
           stateEl.textContent = 'AIR';
         } else {
           const t = activeRail.zEnd === activeRail.zStart ? 0 : (pos.z - activeRail.zStart) / (activeRail.zEnd - activeRail.zStart);
@@ -597,7 +603,6 @@ async function bootstrap() {
           const forwardZ = -Math.cos(yaw);
           let curForwardSpeed = vel.x * forwardX + vel.z * forwardZ;
 
-          // Плавный разгон вперед и торможение/реверс от левого стика
           if (throttle > 0.12) {
             curForwardSpeed = Math.min(SK8_PHYSICS_TUNING.maxSpeed, curForwardSpeed + throttle * 14.5 * dt);
           } else if (throttle < -0.12) {
@@ -631,15 +636,16 @@ async function bootstrap() {
         spinAngleY += (targetSpinY - spinAngleY) * Math.min(1, dt * 11);
       }
 
-      let manualPitch = 0;
-      if (isGrounded && manualState === 'MANUAL') manualPitch = 0.24;
-      if (isGrounded && manualState === 'NOSE_MANUAL') manualPitch = -0.24;
-
-      visualPivot.rotation.set(manualPitch, spinAngleY, flipAngleX);
-      skaterGroup.rotation.z = -turn * 0.14;
       if (activeRail) {
+        visualPivot.rotation.set(activeGrind.pitchX, activeGrind.yawY, activeGrind.rollZ);
         armL.rotation.z = 0.95;
         armR.rotation.z = -0.95;
+      } else {
+        let manualPitch = 0;
+        if (isGrounded && manualState === 'MANUAL') manualPitch = 0.24;
+        if (isGrounded && manualState === 'NOSE_MANUAL') manualPitch = -0.24;
+        visualPivot.rotation.set(manualPitch, spinAngleY, flipAngleX);
+        skaterGroup.rotation.z = -turn * 0.14;
       }
 
       boardGroup.position.set(pos.x, pos.y, pos.z);
