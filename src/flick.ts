@@ -31,11 +31,14 @@ export class FlickController {
   private updateStickVisual(dx: number, dy: number, active: boolean) {
     if (!active) {
       this.dotEl.style.transform = 'translate(0px, 0px)';
-      this.dotEl.style.opacity = '0.45';
+      this.dotEl.style.opacity = '0.65';
       return;
     }
-    const clampedX = Math.max(-26, Math.min(26, dx * 0.45));
-    const clampedY = Math.max(-55, Math.min(55, dy * 0.45));
+    const maxR = 40;
+    const dist = Math.hypot(dx * 0.55, dy * 0.55);
+    const scale = dist > maxR ? maxR / dist : 1;
+    const clampedX = dx * 0.55 * scale;
+    const clampedY = dy * 0.55 * scale;
     this.dotEl.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
     this.dotEl.style.opacity = '1';
   }
