@@ -1,29 +1,30 @@
 import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { RailSegment } from './citySpot';
 import { GRIND_CATALOG, GrindPreset, TrickDefinition } from './physicsConfig';
 import { ManualType } from './flick';
 
 export interface SkateInput {
-  throttle: number; // -1..1 (левый стик Y)
-  steer: number;    // -1..1 (левый стик X)
-  crouch: number;   // 0..1  (правый стик присед)
+  throttle: number;
+  steer: number;
+  crouch: number;
   manual: ManualType;
 }
 
 export class SkatePhysicsEngine {
-  public pos = new THREE.Vector3(0, 0.08, 14);
+  public spawnPos = new THREE.Vector3(0, 0.3, 14);
+  public pos = new THREE.Vector3(0, 0.3, 14);
   public vel = new THREE.Vector3(0, 0, 0);
-  public yaw = 0;               // Направление движения / корпуса
-  public boardYawOffset = 0;    // Угол доски относительно корпуса (для пауэрслайда и флипов)
-  public boardRoll = 0;         // Крен доски в повороте (карвинг)
-  public boardPitch = 0;        // Тангаж (мануал / радиус / приземление)
+  public yaw = 0;
+  public boardYawOffset = 0;
+  public boardRoll = 0;
+  public boardPitch = 0;
 
   public isGrounded = true;
   public isPowersliding = false;
-  public landingCompress = 0;   // Амортизация коленей при приземлении (0..1)
-  public switchStance = false;  // Обычная или свитч-стойка после 180
+  public landingCompress = 0;
+  public switchStance = false;
 
-  // Состояние трюка в воздухе
   public pendingTrick: TrickDefinition | null = null;
   public flipX = 0;
   public spinY = 0;
@@ -32,19 +33,23 @@ export class SkatePhysicsEngine {
   public bodyAirSpin = 0;
   public isDarkCatch = false;
 
-  // Состояние грайнда
   public activeRail: RailSegment | null = null;
   public activeGrind: GrindPreset = GRIND_CATALOG[0];
   public railCooldownUntil = 0;
-  public grindBalance = 0;      // -1..1 баланс на трубе
+  public grindBalance = 0;
 
   private readonly GRAVITY = -21.5;
   private readonly MAX_SPEED = 19.5;
   private readonly PUSH_ACCEL = 11.5;
-  private readonly COAST_DRAG = 0.35; // Реальный долгий накат подшипников!
+  private readonly COAST_DRAG = 0.34;
+
+  public setSpawn(p: THREE.Vector3) {
+    this.spawnPos.copy(p);
+    this.reset();
+  }
 
   public reset() {
-    this.pos.set(0, 0.08, 14);
+    this.pos.copy(this.spawnPos);
     this.vel.set(0, 0, 0);
     this.yaw = 0;
     this.boardYawOffset = 0;
@@ -79,56 +84,28 @@ export class SkatePhysicsEngine {
     this.targetFlipX = trick.flipX;
     this.targetSpinY = trick.spinY;
     this.bodyAirSpin = 0;
-
-    // Реальный щелчок тейлом вверх (сохраняем горизонтальную инерцию!)
     this.vel.y = 8.1 * trick.popForce * popMultiplier;
   }
 
-  // Вычисление высоты поверхности (земля, тротуарные плазы, подиум со ступенями, квотерпайпы)
-  public sampleGroundHeight(x: number, z: number): { y: number; slopePitch: number } {
-    let groundY = 0.0;
-    let slopePitch = 0.0;
+  // Рейкаст по реальному 3D-мешу скейтпарка (Trimesh или примитивы)
+  private raycastSurface(world: RAPIER.World, x: number, y: number, z: number) {
+    const originY = y + 1.15;
+    const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRayAndGetNormal(ray, 4.0, true);
+    if (!hit) return null;
 
-    // Тротуарные плазы слева и справа (|x| > 8)
-    if (Math.abs(x) >= 8.0) {
-      groundY = 0.18;
-    }
+    const surfaceY = originY - hit.timeOfImpact;
+    const n = hit.normal;
+    // Вычисляем угол наклона поверхности вдоль курса скейтера
+    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const slopePitch = Math.asin(THREE.MathUtils.clamp(-(n.x * forward.x + n.z * forward.z), -0.85, 0.85));
 
-    // Подиум и бэнк на правой плазе (x: 9.5..18.5, z: -23..-7)
-    if (x >= 9.5 && x <= 18.5) {
-      if (z >= -13.4 && z <= -7.0) {
-        const t = (-7.0 - z) / 6.4;
-        groundY = 0.18 + t * 1.1;
-        slopePitch = 0.17;
-      } else if (z >= -23.0 && z < -13.4) {
-        groundY = 1.28;
-      } else if (z >= -26.8 && z < -23.0) {
-        const stepProgress = (-23.0 - z) / 3.8;
-        groundY = Math.max(0.18, 1.28 - stepProgress * 1.1);
-        slopePitch = -0.26;
-      }
-    }
-
-    // Квотерпайпы в торцах улицы (|x| <= 7.5)
-    if (Math.abs(x) <= 7.5) {
-      if (z <= -68.0 && z >= -71.2) {
-        const dz = -68.0 - z;
-        const angle = (dz / 3.2) * (Math.PI / 2);
-        groundY = 3.2 - Math.cos(angle) * 3.2;
-        slopePitch = angle;
-      } else if (z >= 32.0 && z <= 35.2) {
-        const dz = z - 32.0;
-        const angle = (dz / 3.2) * (Math.PI / 2);
-        groundY = 3.2 - Math.cos(angle) * 3.2;
-        slopePitch = -angle;
-      }
-    }
-
-    return { y: groundY + 0.08, slopePitch };
+    return { y: surfaceY + 0.08, slopePitch };
   }
 
   public step(
     dt: number,
+    world: RAPIER.World,
     input: SkateInput,
     rails: RailSegment[],
     events: {
@@ -145,13 +122,12 @@ export class SkatePhysicsEngine {
     const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
-    // --- 1. РЕЖИМ ГРАЙНДА / СЛАЙДА ---
+    // 1. Грайнд / Слайд
     if (this.activeRail) {
       const r = this.activeRail;
       const zMin = Math.min(r.zStart, r.zEnd);
       const zMax = Math.max(r.zStart, r.zEnd);
 
-      // Сход с трубы при выезде за край или резком толчке левого стика в сторону
       if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(input.steer) > 0.78) {
         const hopSide = Math.abs(input.steer) > 0.78 ? input.steer * 2.4 : 0;
         this.activeRail = null;
@@ -163,7 +139,6 @@ export class SkatePhysicsEngine {
         return;
       }
 
-      // Скольжение с реальной потерей скорости от трения металла и ускорением на наклоне
       const t = r.zEnd === r.zStart ? 0 : (this.pos.z - r.zStart) / (r.zEnd - r.zStart);
       const railY = r.yStart + (r.yEnd - r.yStart) * t;
       const slopeDeltaY = r.yEnd - r.yStart;
@@ -171,34 +146,35 @@ export class SkatePhysicsEngine {
       const slopeAccel = -(slopeDeltaY / railLen) * 14.0;
 
       const dirSign = this.vel.z <= 0 ? -1 : 1;
-      let speedAlongRail = Math.max(2.8, Math.abs(this.vel.z) + (slopeAccel * dirSign - 1.1) * dt);
+      const speedAlongRail = Math.max(2.8, Math.abs(this.vel.z) + (slopeAccel * dirSign - 1.1) * dt);
 
       this.pos.x = r.x;
       this.pos.y = railY + 0.08;
       this.pos.z += dirSign * speedAlongRail * dt;
       this.vel.set(0, 0, dirSign * speedAlongRail);
 
-      // Баланс на трубе (левый стик стабилизирует)
       this.grindBalance += (input.steer * 1.4 - this.grindBalance * 0.8) * dt;
       this.boardRoll = this.grindBalance * 0.25;
       events.onGrindTick(Math.round(speedAlongRail * 0.5));
       return;
     }
 
-    // --- 2. ДВИЖЕНИЕ ПО ЗЕМЛЕ (Инерция, накат, памп и пауэрслайд) ---
-    const { y: groundY, slopePitch } = this.sampleGroundHeight(this.pos.x, this.pos.z);
+    // 2. Езда по 3D-поверхности парка
+    const ground = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
 
-    if (this.isGrounded) {
+    if (this.isGrounded && ground) {
       let forwardSpeed = this.vel.dot(forward);
       let lateralSpeed = this.vel.dot(right);
 
-      // Памп на склоне или квотерпайпе (присед + отпускание дает ускорение)
-      if (Math.abs(slopePitch) > 0.08 && input.crouch > 0.3 && Math.abs(forwardSpeed) > 3.0) {
-        forwardSpeed += Math.sign(forwardSpeed || 1) * 5.5 * dt;
+      // Влияние уклона рампы/радиуса на скорость (гравитация вдоль склона)
+      forwardSpeed -= Math.sin(ground.slopePitch) * 16.5 * dt;
+
+      // Памп на радиусах и разгонах
+      if (Math.abs(ground.slopePitch) > 0.08 && input.crouch > 0.3 && Math.abs(forwardSpeed) > 2.5) {
+        forwardSpeed += Math.sign(forwardSpeed || 1) * 6.5 * dt;
         events.onPump();
       }
 
-      // Пауэрслайд (боковой занос на скорости при резком руле + оттягивании вниз)
       this.isPowersliding = Math.abs(forwardSpeed) > 6.5 && Math.abs(input.steer) > 0.72 && input.throttle < -0.25;
 
       if (this.isPowersliding) {
@@ -208,17 +184,14 @@ export class SkatePhysicsEngine {
       } else {
         this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, 0, dt * 12);
 
-        // Разгон и торможение от левого стика
         if (input.throttle > 0.12) {
           forwardSpeed = Math.min(this.MAX_SPEED, forwardSpeed + input.throttle * this.PUSH_ACCEL * dt);
         } else if (input.throttle < -0.12) {
           forwardSpeed = Math.max(-7.5, forwardSpeed + input.throttle * 15.0 * dt);
         } else {
-          // Естественный долгий накат подшипников без резкой остановки!
           forwardSpeed *= Math.max(0, 1 - this.COAST_DRAG * dt);
         }
 
-        // Карвинг (поворот с креном деки, зависящим от скорости)
         const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 5.0);
         const turnRate = 2.15 * (0.45 + 0.55 * speedFactor);
         if (Math.abs(input.steer) > 0.06) {
@@ -227,7 +200,6 @@ export class SkatePhysicsEngine {
         this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -input.steer * 0.28 * speedFactor, dt * 9);
       }
 
-      // Гашение бокового проскальзывания колес (сцепление уретана с асфальтом)
       lateralSpeed *= Math.max(0, 1 - 12.0 * dt);
 
       const newForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
@@ -239,11 +211,10 @@ export class SkatePhysicsEngine {
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
-      // Проверка отрыва от земли (съезд с подиума/ступеньки или вылет с квотерпайпа)
-      const nextGround = this.sampleGroundHeight(this.pos.x, this.pos.z);
-      if (this.pos.y - nextGround.y > 0.24) {
+      const nextGround = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
+      if (!nextGround || this.pos.y - nextGround.y > 0.28) {
         this.isGrounded = false;
-        this.vel.y = Math.sin(slopePitch) * Math.abs(forwardSpeed) * 0.65;
+        this.vel.y = Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.85;
       } else {
         this.pos.y = nextGround.y;
         this.vel.y = 0;
@@ -253,18 +224,17 @@ export class SkatePhysicsEngine {
         this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, targetPitch, dt * 12);
       }
     } else {
-      // --- 3. ПОЛЕТ В ВОЗДУХЕ ---
+      // 3. Полет в воздухе
+      this.isGrounded = false;
       this.vel.y += this.GRAVITY * dt;
       this.pos.addScaledVector(this.vel, dt);
 
-      // Вращение корпуса в воздухе (левый стик)
       if (Math.abs(input.steer) > 0.08) {
         const dSpin = -input.steer * 5.2 * dt;
         this.yaw += dSpin;
         this.bodyAirSpin += dSpin;
       }
 
-      // Вращение доски под ногами (правый стик)
       if (this.pendingTrick && !this.isDarkCatch) {
         this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * 11.5);
         this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * 11.5);
@@ -273,7 +243,6 @@ export class SkatePhysicsEngine {
       this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, 0, dt * 6);
       this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, 0, dt * 6);
 
-      // Примагничивание к рейлам и бордюрам при снижении
       if (this.vel.y < 1.2 && now > this.railCooldownUntil) {
         for (const r of rails) {
           const zMin = Math.min(r.zStart, r.zEnd);
@@ -301,9 +270,8 @@ export class SkatePhysicsEngine {
         }
       }
 
-      // Приземление на поверхность
-      const landGround = this.sampleGroundHeight(this.pos.x, this.pos.z);
-      if (this.pos.y <= landGround.y && this.vel.y <= 0) {
+      const landGround = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
+      if (landGround && this.pos.y <= landGround.y && this.vel.y <= 0) {
         const impactSpeed = Math.abs(this.vel.y);
         this.pos.y = landGround.y;
         this.isGrounded = true;
@@ -315,7 +283,6 @@ export class SkatePhysicsEngine {
           const flipDiff = Math.abs(this.flipX - this.targetFlipX);
           const spinDiff = Math.abs(this.spinY - this.targetSpinY);
           if (flipDiff < 0.8 && spinDiff < 0.8) {
-            // Доводка угла корпуса до ближайших 180 градусов (как в консольном движке)
             const halfTurns = Math.round(this.bodyAirSpin / Math.PI);
             const snappedSpin = halfTurns * Math.PI;
             this.yaw += snappedSpin - this.bodyAirSpin;
@@ -342,19 +309,18 @@ export class SkatePhysicsEngine {
         this.spinY = 0;
         this.bodyAirSpin = 0;
         this.vel.y = 0;
+      } else if (this.pos.y < -15) {
+        // Страховка, если вылетел за пределы карты
+        this.reset();
       }
     }
-
-    // Ограничение ширины улицы, чтобы не уехать в пустоту за здания
-    if (this.pos.x < -22) { this.pos.x = -22; this.vel.x = Math.max(0, this.vel.x); }
-    if (this.pos.x > 22) { this.pos.x = 22; this.vel.x = Math.min(0, this.vel.x); }
   }
 
   private selectGrind(steer: number, throttle: number): GrindPreset {
-    if (throttle > 0.45) return GRIND_CATALOG[2]; // Nosegrind
-    if (throttle < -0.45) return GRIND_CATALOG[1]; // 5-0 Grind
-    if (steer < -0.45) return GRIND_CATALOG[3]; // BS Boardslide
-    if (steer > 0.45) return GRIND_CATALOG[4]; // FS Lipslide
+    if (throttle > 0.45) return GRIND_CATALOG[2];
+    if (throttle < -0.45) return GRIND_CATALOG[1];
+    if (steer < -0.45) return GRIND_CATALOG[3];
+    if (steer > 0.45) return GRIND_CATALOG[4];
     return GRIND_CATALOG[Math.floor(Math.random() * GRIND_CATALOG.length)];
   }
 }

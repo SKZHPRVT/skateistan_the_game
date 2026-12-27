@@ -8,6 +8,7 @@ import { CrashLabSystem } from './crashLab';
 import { scanSpotFromPhoto } from './spotScanner';
 import { buildCityEnvironment, RailSegment } from './citySpot';
 import { SkatePhysicsEngine } from './skatePhysics';
+import { loadGlbSkatepark } from './parkLoader';
 
 async function bootstrap() {
   initTelegram();
@@ -32,14 +33,14 @@ async function bootstrap() {
       #state-val { font-size: 10px; color: #38bdf8; margin-top: 1px; letter-spacing: 0.5px; }
       #trick-banner { position: fixed; top: 20%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,0.8); pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s; z-index: 15; text-align: center; }
       #trick-banner.show { opacity: 1; transform: translateX(-50%) scale(1.06); }
-      .actions { display: flex; gap: 6px; pointer-events: auto; }
-      button.btn { border: none; border-radius: 10px; padding: 7px 10px; font-weight: 800; font-size: 11px; cursor: pointer; color: #fff; }
+      .actions { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+      button.btn { border: none; border-radius: 10px; padding: 7px 9px; font-weight: 800; font-size: 10px; cursor: pointer; color: #fff; }
+      #btn-park { background: #f59e0b; color: #0f172a; }
       #btn-spot { background: #8b5cf6; }
       #btn-deck { background: #10b981; }
       #btn-bail { background: #ef4444; }
       #btn-reset { background: #3b82f6; }
 
-      /* Разделенные зоны стиков с мертвым буфером 16% посередине */
       #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 76%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
       #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 76%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
 
@@ -82,6 +83,7 @@ async function bootstrap() {
         <div id="state-val">READY</div>
       </div>
       <div class="actions">
+        <button class="btn" id="btn-park">ПАРК .GLB</button>
         <button class="btn" id="btn-spot">СПОТ</button>
         <button class="btn" id="btn-deck">ДЕКА</button>
         <button class="btn" id="btn-bail">BAIL</button>
@@ -91,6 +93,7 @@ async function bootstrap() {
     <div id="trick-banner">KICKFLIP</div>
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
+    <input type="file" id="park-input" accept=".glb,.gltf" style="display:none" />
     <input type="file" id="deck-input" accept="image/*" style="display:none" />
     <input type="file" id="spot-input" accept="image/*" style="display:none" />
   `;
@@ -151,12 +154,11 @@ async function bootstrap() {
     comboEl.textContent = '';
   }
 
-  // --- Сцена 60 FPS ---
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
 
-  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 180);
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 200);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -164,7 +166,7 @@ async function bootstrap() {
   renderer.shadowMap.type = THREE.BasicShadowMap;
   document.getElementById('canvas-wrap')!.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 1.05));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 1.1));
   const sun = new THREE.DirectionalLight(0xfff7ed, 1.35);
   sun.position.set(22, 42, 18);
   sun.castShadow = true;
@@ -176,13 +178,20 @@ async function bootstrap() {
   sun.shadow.camera.bottom = -d;
   scene.add(sun);
 
-  // Rapier мир используется для рэгдолла в Crash Lab и сканера спотов
-  const world = new RAPIER.World({ x: 0, y: SK8_PHYSICS_TUNING.gravity, z: 0 });
+  let world = new RAPIER.World({ x: 0, y: SK8_PHYSICS_TUNING.gravity, z: 0 });
   const crashSystem = new CrashLabSystem();
-  const rails: RailSegment[] = buildCityEnvironment(world, scene);
   const skate = new SkatePhysicsEngine();
+  let rails: RailSegment[] = [];
 
-  // --- Скейтборд и Скейтер ---
+  // Пробуем загрузить public/park.glb; если его ещё нет — строим встроенный город
+  const defaultGlb = await loadGlbSkatepark(`./park.glb`, world, scene);
+  if (defaultGlb) {
+    rails = defaultGlb.rails;
+    skate.setSpawn(defaultGlb.spawnPoint);
+    showBanner('3D СКЕЙТПАРК ЗАГРУЖЕН!', '#fbbf24');
+  } else {
+    rails = buildCityEnvironment(world, scene);
+  }
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
   const visualPivot = new THREE.Group();
@@ -254,6 +263,38 @@ async function bootstrap() {
   legR.castShadow = true;
   skaterGroup.add(legR);
 
+  // Загрузка кастомного 3D-парка (.glb) с устройства
+  const parkInput = document.getElementById('park-input') as HTMLInputElement;
+  document.getElementById('btn-park')!.addEventListener('click', () => parkInput.click());
+  parkInput.addEventListener('change', async () => {
+    const file = parkInput.files?.[0];
+    if (!file) return;
+    showBanner('ЗАГРУЗКА 3D ПАРКА...', '#fbbf24');
+    const blobUrl = URL.createObjectURL(file);
+
+    // Очищаем текущую геометрию окружения, оставляя только свет и скейтборд
+    const toRemove: THREE.Object3D[] = [];
+    scene.children.forEach((c) => {
+      if (c !== boardGroup && !(c instanceof THREE.Light)) toRemove.push(c);
+    });
+    toRemove.forEach((c) => scene.remove(c));
+
+    world = new RAPIER.World({ x: 0, y: SK8_PHYSICS_TUNING.gravity, z: 0 });
+    const loaded = await loadGlbSkatepark(blobUrl, world, scene);
+    URL.revokeObjectURL(blobUrl);
+
+    if (loaded) {
+      rails = loaded.rails;
+      skate.setSpawn(loaded.spawnPoint);
+      hapticNotify('success');
+      showBanner(`ПАРК ЗАГРУЖЕН (РЕЙЛОВ: ${rails.length})`, '#4ade80');
+    } else {
+      rails = buildCityEnvironment(world, scene);
+      skate.reset();
+      showBanner('ОШИБКА ЧТЕНИЯ .GLB', '#f87171');
+    }
+  });
+
   const spotInput = document.getElementById('spot-input') as HTMLInputElement;
   document.getElementById('btn-spot')!.addEventListener('click', () => spotInput.click());
   spotInput.addEventListener('change', () => {
@@ -314,7 +355,6 @@ async function bootstrap() {
   document.getElementById('btn-bail')!.addEventListener('click', triggerBail);
   document.getElementById('btn-reset')!.addEventListener('click', resetSkater);
 
-  // --- Левый стик (строго внутри #steer-zone слева) ---
   let stickX = 0;
   let stickY = 0;
   let leftTouchId: number | null = null;
@@ -387,7 +427,6 @@ async function bootstrap() {
     keys[e.code] = false;
   });
 
-  // --- Правый стик (строго вращает доску, никогда не трогает левый стик!) ---
   new FlickController(
     document.getElementById('flick-zone')!,
     document.getElementById('stick-dot')!,
@@ -425,7 +464,6 @@ async function bootstrap() {
     }
   );
 
-  // --- Главный цикл 60 FPS ---
   const clock = new THREE.Clock();
   let grindTick = 0;
 
@@ -447,7 +485,7 @@ async function bootstrap() {
       if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
       if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
 
-      skate.step(dt, { throttle, steer, crouch: crouchInput, manual: manualState }, rails, {
+      skate.step(dt, world, { throttle, steer, crouch: crouchInput, manual: manualState }, rails, {
         onLandTrick: (name, pts, clean) => {
           if (name) {
             addLineTrick(name, pts);
@@ -472,7 +510,6 @@ async function bootstrap() {
         }
       });
 
-      // Анимация коленей при приседе и амортизации приземления
       const squat = Math.max(crouchInput * 0.24, skate.landingCompress * 0.22);
       skaterGroup.position.y = -squat;
       torso.rotation.x = squat * 1.4;
