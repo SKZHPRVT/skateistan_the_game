@@ -42,7 +42,6 @@ async function bootstrap() {
       #btn-bail { background: #ef4444; }
       #btn-reset { background: #3b82f6; }
 
-      /* Шкала баланса EA Skate (для грайндов и мануалов) */
       #balance-meter {
         display: none; position: fixed; bottom: 138px; left: 50%; transform: translateX(-50%);
         width: 140px; height: 10px; border-radius: 6px; background: rgba(15, 23, 42, 0.72);
@@ -258,13 +257,16 @@ async function bootstrap() {
     });
   });
 
-  // Скелет скейтера с разделением верхнего корпуса (плечи) и ног (SkeletonDriveData)
+  // Скелет скейтера (SkaterBodyPres + SkaterLeftHand / SkaterRightHand, кеды жестко на шкурке)
   const skaterGroup = new THREE.Group();
   boardGroup.add(skaterGroup);
 
+  const pelvisGroup = new THREE.Group();
+  pelvisGroup.position.set(0, 0.72, 0);
+  skaterGroup.add(pelvisGroup);
+
   const upperBodyGroup = new THREE.Group();
-  upperBodyGroup.position.set(0, 0.72, 0);
-  skaterGroup.add(upperBodyGroup);
+  pelvisGroup.add(upperBodyGroup);
 
   const hoodieMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
   const skinMat = new THREE.MeshLambertMaterial({ color: 0xfdba74 });
@@ -296,28 +298,24 @@ async function bootstrap() {
   cap.position.set(0, 0.84, 0);
   upperBodyGroup.add(cap);
 
-  // Ноги и кеды на деке
-  const legFrontGroup = new THREE.Group();
-  legFrontGroup.position.set(0, 0.72, -0.16);
-  skaterGroup.add(legFrontGroup);
-  const legFront = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.46, 4, 6), jeansMat);
-  legFront.position.set(0, -0.30, 0);
+  // Бедра от таза + кеды, привязанные к деке (чтобы ноги не проваливались под доску при приседе)
+  const legFront = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.48, 4, 6), jeansMat);
+  legFront.position.set(0, -0.32, -0.17);
   legFront.castShadow = true;
-  legFrontGroup.add(legFront);
-  const shoeFront = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.22), shoeMat);
-  shoeFront.position.set(0, -0.64, -0.02);
-  legFrontGroup.add(shoeFront);
+  pelvisGroup.add(legFront);
 
-  const legBackGroup = new THREE.Group();
-  legBackGroup.position.set(0, 0.72, 0.18);
-  skaterGroup.add(legBackGroup);
-  const legBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.46, 4, 6), jeansMat);
-  legBack.position.set(0, -0.30, 0);
+  const legBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.48, 4, 6), jeansMat);
+  legBack.position.set(0, -0.32, 0.19);
   legBack.castShadow = true;
-  legBackGroup.add(legBack);
-  const shoeBack = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.22), shoeMat);
-  shoeBack.position.set(0, -0.64, -0.02);
-  legBackGroup.add(shoeBack);
+  pelvisGroup.add(legBack);
+
+  const shoeFront = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.22), shoeMat);
+  shoeFront.position.set(0, 0.05, -0.19);
+  skaterGroup.add(shoeFront);
+
+  const shoeBack = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.22), shoeMat);
+  shoeBack.position.set(0, 0.05, 0.21);
+  skaterGroup.add(shoeBack);
 
   // Переключение родной стойки REGULAR / GOOFY
   const btnStance = document.getElementById('btn-stance')!;
@@ -398,14 +396,27 @@ async function bootstrap() {
     manualState = 'NONE';
     balanceMeter.style.display = 'none';
     skaterGroup.visible = false;
+    boardGroup.visible = false;
     stateEl.textContent = 'CRASH LAB!';
     failLine();
     crashSystem.startBail(world, scene, skate.pos, skate.vel);
   }
 
+  function recoverFromBail(recoverPos: THREE.Vector3) {
+    crashSystem.clear(world, scene);
+    skaterGroup.visible = true;
+    boardGroup.visible = true;
+    manualState = 'NONE';
+    crouchInput = 0;
+    balanceMeter.style.display = 'none';
+    skate.recoverAt(world, recoverPos);
+    stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
+  }
+
   function resetSkater() {
     crashSystem.clear(world, scene);
     skaterGroup.visible = true;
+    boardGroup.visible = true;
     manualState = 'NONE';
     crouchInput = 0;
     balanceMeter.style.display = 'none';
@@ -601,10 +612,16 @@ async function bootstrap() {
 
     if (crashSystem.active) {
       world.step();
-      crashSystem.update(dt, (boneLabel, gForce, pts) => {
-        scoreEl.textContent = `${totalScore} (+${pts} CRASH)`;
-        showBanner(`${boneLabel} • ${gForce}G!`, '#f87171');
-      });
+      crashSystem.update(
+        dt,
+        (boneLabel, gForce, pts) => {
+          scoreEl.textContent = `${totalScore} (+${pts} CRASH)`;
+          showBanner(`${boneLabel} • ${gForce}G!`, '#f87171');
+        },
+        (recoverPos) => {
+          recoverFromBail(recoverPos);
+        }
+      );
     } else {
       let throttle = stickY;
       let steer = stickX;
@@ -650,10 +667,14 @@ async function bootstrap() {
         },
         onPushStep: () => {
           hapticImpact('light');
+        },
+        onRevert: () => {
+          addLineTrick('Revert', 140);
+          showBanner('REVERT!', '#38bdf8');
+          hapticImpact('medium');
         }
       });
 
-      // Шкала баланса на грайндах и мануалах
       if (skate.activeRail || (skate.isGrounded && manualState !== 'NONE')) {
         balanceMeter.style.display = 'block';
         const bal = skate.activeRail ? skate.grindBalance : skate.manualBalance;
@@ -664,75 +685,93 @@ async function bootstrap() {
         balanceMeter.style.display = 'none';
       }
 
-      // Кинематика тела скейтера: цикл толчка, предзакрутка плеч, грабы, Coffin
+      // Стабильная кинематика скелета от таза (pelvisGroup): ноги не разматываются, кеды на деке!
       const grabPose = skate.activeGrab?.grabPose;
-      const tweakMult = skate.isGrabTweaked ? 1.35 : 1.0;
-      const pushKneeBend = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI) * 0.14 : 0;
+      const tweakMult = skate.isGrabTweaked ? 1.25 : 1.0;
+      const pushKneeBend = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI) * 0.12 : 0;
       const squat = grabPose
-        ? grabPose.legTuck * tweakMult
-        : Math.max(crouchInput * 0.24, skate.landingCompress * 0.22, pushKneeBend);
+        ? Math.min(0.28, grabPose.legTuck * 0.7 * tweakMult)
+        : Math.min(0.26, Math.max(crouchInput * 0.22, skate.landingCompress * 0.2, pushKneeBend));
 
       const effectiveGoofy = skate.isGoofy !== skate.switchStance;
       const stanceYaw = effectiveGoofy ? Math.PI : 0;
 
       if (isCoffin) {
-        skaterGroup.position.set(0, -0.58, 0.08);
-        skaterGroup.rotation.set(-Math.PI / 2.15, stanceYaw, 0);
+        skaterGroup.position.set(0, 0.16, 0.05);
+        skaterGroup.rotation.set(-Math.PI / 2.1, stanceYaw, 0);
+        pelvisGroup.position.set(0, 0.72, 0);
         upperBodyGroup.rotation.set(0, 0, 0);
-        legBackGroup.rotation.x = 0;
-        legBackGroup.position.set(0, 0.72, 0.18);
+        legBack.rotation.x = 0;
+        legBack.position.set(0, -0.32, 0.19);
+        shoeBack.position.set(0, 0.05, 0.21);
       } else {
-        skaterGroup.position.set(0, -squat, 0);
-        skaterGroup.rotation.set(
-          grabPose ? grabPose.pitch * 0.45 * tweakMult : 0,
-          stanceYaw,
-          skate.boardRoll * 0.65
-        );
+        skaterGroup.position.set(0, 0, 0);
+        skaterGroup.rotation.set(0, stanceYaw, skate.boardRoll * 0.65);
 
-        // Верхний корпус: предзакрутка плеч + наклон вперед при толчке/приседе
+        // При приседе опускается только таз, а бедра чуть сгибаются, кеды остаются на деке
+        pelvisGroup.position.set(0, 0.72 - squat, 0);
+        legFront.rotation.x = squat * 1.1;
+        legFront.position.set(0, -0.32 + squat * 0.45, -0.17 - squat * 0.18);
+
         upperBodyGroup.rotation.set(
-          squat * 1.35 + (skate.isPushing ? 0.22 : 0),
+          squat * 1.3 + (skate.isPushing ? 0.2 : 0) + (grabPose ? grabPose.pitch * 0.35 : 0),
           skate.upperBodyYaw,
           0
         );
 
-        // Анимация толчковой ноги при разгоне (Push Cycle)
+        // Цикл толчка ногой (Push Cycle)
         if (skate.isPushing) {
           const swing = Math.sin(skate.pushPhase * Math.PI * 2);
-          legBackGroup.rotation.x = swing * 0.78;
-          legBackGroup.position.set(effectiveGoofy ? -0.24 : 0.24, 0.72 - Math.max(0, -swing) * 0.12, 0.18 - swing * 0.16);
-          legFrontGroup.rotation.x = -squat * 0.4;
+          const sideX = effectiveGoofy ? -0.22 : 0.22;
+          legBack.rotation.x = swing * 0.68;
+          legBack.position.set(sideX, -0.32 + squat * 0.4, 0.19 - swing * 0.16);
+          shoeBack.position.set(sideX, 0.03 + Math.max(0, swing) * 0.08, 0.21 - swing * 0.34);
         } else {
-          legBackGroup.rotation.x = -squat * 0.35;
-          legBackGroup.position.set(0, 0.72, 0.18);
-          legFrontGroup.rotation.x = squat * 0.35;
+          legBack.rotation.x = -squat * 1.1;
+          legBack.position.set(0, -0.32 + squat * 0.45, 0.19 + squat * 0.18);
+          shoeBack.position.set(0, 0.05, 0.21);
         }
 
-        const armLift = grabPose ? grabPose.armLift * tweakMult : (skate.activeRail ? 0.65 : 0);
-        const pushArmSwing = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI * 2) * 0.45 : 0;
-        armL.rotation.z = 0.28 + squat * 1.4 + armLift;
-        armR.rotation.z = -0.28 - squat * 1.4 - armLift;
-        armL.rotation.x = pushArmSwing;
-        armR.rotation.x = -pushArmSwing;
+        // IK-логика рук (SkaterLeftHand / SkaterRightHand) при грэбах
+        if (grabPose) {
+          // Одна рука тянется вниз к деке, вторая уходит в стиль-противовес
+          const grabWithRight = flick.rtPressed;
+          if (grabWithRight) {
+            armR.rotation.set(-0.65, 0, -0.35);
+            armL.rotation.set(0.25, 0, 0.45 + grabPose.armLift * 0.7);
+          } else {
+            armL.rotation.set(-0.65, 0, 0.35);
+            armR.rotation.set(0.25, 0, -0.45 - grabPose.armLift * 0.7);
+          }
+        } else {
+          const armLift = skate.activeRail ? 0.55 : 0;
+          const pushArmSwing = skate.isPushing ? Math.sin(skate.pushPhase * Math.PI * 2) * 0.42 : 0;
+          armL.rotation.set(pushArmSwing, 0, 0.28 + squat * 1.2 + armLift);
+          armR.rotation.set(-pushArmSwing, 0, -0.28 - squat * 1.2 - armLift);
+        }
       }
 
       const stanceLabel = effectiveGoofy ? 'GOOFY' : 'REGULAR';
       if (skate.activeRail) {
         stateEl.textContent = `${skate.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
+        visualPivot.position.set(0, 0, 0);
         visualPivot.rotation.set(skate.activeGrind.pitchX, skate.activeGrind.yawY, skate.activeGrind.rollZ + skate.boardRoll);
       } else {
         if (isCoffin) stateEl.textContent = `COFFIN • ${stanceLabel}`;
         else if (skate.isWallriding) stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
         else if (skate.activeGrab) stateEl.textContent = `${skate.isGrabTweaked ? 'TWEAKED ' : ''}${skate.activeGrab.name.toUpperCase()}`;
+        else if (skate.isVertAir) stateEl.textContent = `VERT AIR • ${stanceLabel}`;
         else if (skate.isPowersliding) stateEl.textContent = `POWERSLIDE! • ${stanceLabel}`;
         else if (!skate.isGrounded) stateEl.textContent = `AIR • ${stanceLabel}`;
         else if (manualState !== 'NONE') stateEl.textContent = `${manualState} • ${stanceLabel}`;
         else stateEl.textContent = `${skate.isPushing ? 'PUSHING' : skate.vel.length() > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
 
-        const gPitch = grabPose ? grabPose.pitch * tweakMult : 0;
-        const gRoll = grabPose ? grabPose.roll * tweakMult : 0;
-        const gYaw = grabPose ? grabPose.yaw * tweakMult : 0;
+        const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
+        const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
+        const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
 
+        // При грэбе дека чуть подтягивается к рукам скейтера
+        visualPivot.position.y = grabPose ? 0.14 * tweakMult : 0;
         visualPivot.rotation.set(
           skate.boardPitch + gPitch,
           skate.spinY + skate.boardYawOffset + gYaw,
