@@ -92,7 +92,7 @@ export class SkatePhysicsEngine {
     const originY = y + 1.15;
     const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
     const hit = world.castRayAndGetNormal(ray, 4.0, true);
-    if (!hit) return null;
+    if (!hit) return { y: 0.08, slopePitch: 0 };
 
     const surfaceY = originY - hit.timeOfImpact;
     const n = hit.normal;

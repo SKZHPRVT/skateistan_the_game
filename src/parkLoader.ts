@@ -107,6 +107,7 @@ export async function loadGlbSkatepark(
         new Uint32Array(allIndices)
       ).setFriction(0.05);
       world.createCollider(trimesh, rb);
+      world.step();
     }
 
     scene.add(root);
