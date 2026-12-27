@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { initTelegram, hapticImpact, hapticNotify } from './telegram';
 import { FlickController, ManualType } from './flick';
 import { createDefaultDeckTexture, applyPhotoToDeck } from './deckCustom';
-import { SK8_PHYSICS_TUNING } from './physicsConfig';
+import { SK8_PHYSICS_TUNING, TRICK_CATALOG } from './physicsConfig';
 import { CrashLabSystem } from './crashLab';
 import { scanSpotFromPhoto } from './spotScanner';
 import { buildCityEnvironment, RailSegment } from './citySpot';
@@ -31,7 +31,7 @@ async function bootstrap() {
       .pill { background: rgba(15, 23, 42, 0.78); color: #fff; padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; border: 1px solid rgba(255,255,255,0.14); }
       #combo-line { font-size: 11px; color: #fde047; margin-top: 2px; min-height: 14px; }
       #state-val { font-size: 10px; color: #38bdf8; margin-top: 1px; letter-spacing: 0.5px; }
-      #trick-banner { position: fixed; top: 20%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,0.8); pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s; z-index: 15; text-align: center; }
+      #trick-banner { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,0.8); pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s; z-index: 15; text-align: center; }
       #trick-banner.show { opacity: 1; transform: translateX(-50%) scale(1.06); }
       .actions { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
       button.btn { border: none; border-radius: 10px; padding: 7px 9px; font-weight: 800; font-size: 10px; cursor: pointer; color: #fff; }
@@ -41,8 +41,27 @@ async function bootstrap() {
       #btn-bail { background: #ef4444; }
       #btn-reset { background: #3b82f6; }
 
-      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 76%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
-      #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 76%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
+      /* Триггеры LT / RT и кнопка ноги FOOT (как на Xbox) */
+      .trig-btn {
+        position: fixed; z-index: 8; width: 48px; height: 34px; border-radius: 12px;
+        border: 1.5px solid rgba(255,255,255,0.38); background: rgba(15, 23, 42, 0.52);
+        color: rgba(255,255,255,0.85); font-weight: 900; font-size: 11px;
+        display: flex; align-items: center; justify-content: center; touch-action: none;
+      }
+      .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
+      #btn-lt { left: 26px; bottom: 154px; }
+      #btn-rt { right: 26px; bottom: 154px; }
+      #btn-foot {
+        position: fixed; right: 154px; bottom: 26px; z-index: 8;
+        width: 46px; height: 46px; border-radius: 50%;
+        border: 1.5px solid rgba(255,255,255,0.42); background: rgba(16, 185, 129, 0.45);
+        color: #fff; font-weight: 900; font-size: 10px;
+        display: flex; align-items: center; justify-content: center; touch-action: none;
+      }
+      #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
+
+      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
+      #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
 
       .xbox-pad {
         position: relative; width: 116px; height: 116px; border-radius: 50%;
@@ -72,7 +91,7 @@ async function bootstrap() {
     <div id="rotate-overlay">
       <div style="font-size:44px;">📱↻</div>
       <div style="font-size:18px; font-weight:900;">ПОВЕРНИ ТЕЛЕФОН ГОРИЗОНТАЛЬНО</div>
-      <div style="font-size:13px; color:#94a3b8; max-width:260px;">Левый стик — движение и руль, правый стик — трюки</div>
+      <div style="font-size:13px; color:#94a3b8; max-width:260px;">Левый стик — движение, правый — Flick-It, LT/RT — грабы, FOOT — Boneless/Footplant</div>
       <button class="btn" id="btn-skip-rotate" style="background:#334155; margin-top:8px;">Играть вертикально</button>
     </div>
     <div id="canvas-wrap"></div>
@@ -91,6 +110,9 @@ async function bootstrap() {
       </div>
     </div>
     <div id="trick-banner">KICKFLIP</div>
+    <div class="trig-btn" id="btn-lt">LT</div>
+    <div class="trig-btn" id="btn-rt">RT</div>
+    <div id="btn-foot">FOOT</div>
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
     <input type="file" id="park-input" accept=".glb,.gltf" style="display:none" />
@@ -183,8 +205,7 @@ async function bootstrap() {
   const skate = new SkatePhysicsEngine();
   let rails: RailSegment[] = [];
 
-  // Пробуем загрузить public/park.glb; если его ещё нет — строим встроенный город
-  const defaultGlb = await loadGlbSkatepark(`./park.glb`, world, scene);
+  const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
   if (defaultGlb) {
     rails = defaultGlb.rails;
     skate.setSpawn(defaultGlb.spawnPoint);
@@ -263,7 +284,6 @@ async function bootstrap() {
   legR.castShadow = true;
   skaterGroup.add(legR);
 
-  // Загрузка кастомного 3D-парка (.glb) с устройства
   const parkInput = document.getElementById('park-input') as HTMLInputElement;
   document.getElementById('btn-park')!.addEventListener('click', () => parkInput.click());
   parkInput.addEventListener('change', async () => {
@@ -272,7 +292,6 @@ async function bootstrap() {
     showBanner('ЗАГРУЗКА 3D ПАРКА...', '#fbbf24');
     const blobUrl = URL.createObjectURL(file);
 
-    // Очищаем текущую геометрию окружения, оставляя только свет и скейтборд
     const toRemove: THREE.Object3D[] = [];
     scene.children.forEach((c) => {
       if (c !== boardGroup && !(c instanceof THREE.Light)) toRemove.push(c);
@@ -355,6 +374,7 @@ async function bootstrap() {
   document.getElementById('btn-bail')!.addEventListener('click', triggerBail);
   document.getElementById('btn-reset')!.addEventListener('click', resetSkater);
 
+  // Левый стик (движение и вращение корпуса)
   let stickX = 0;
   let stickY = 0;
   let leftTouchId: number | null = null;
@@ -417,17 +437,8 @@ async function bootstrap() {
   steerZone.addEventListener('touchend', onLeftTouchEnd);
   steerZone.addEventListener('touchcancel', onLeftTouchEnd);
 
-  const keys: Record<string, boolean> = {};
-  window.addEventListener('keydown', (e) => {
-    keys[e.code] = true;
-    if (e.code === 'KeyB') triggerBail();
-    if (e.code === 'KeyR') resetSkater();
-  });
-  window.addEventListener('keyup', (e) => {
-    keys[e.code] = false;
-  });
-
-  new FlickController(
+  // Правый стик Flick-It + триггеры LT/RT + кнопка ноги FOOT
+  const flick = new FlickController(
     document.getElementById('flick-zone')!,
     document.getElementById('stick-dot')!,
     {
@@ -440,18 +451,36 @@ async function bootstrap() {
       onCrouchChange: (crouch) => {
         crouchInput = crouch;
       },
-      onAirAction: (action) => {
+      onDarkcatch: () => {
         if (crashSystem.active || skate.isGrounded || skate.activeRail) return;
-        if (action === 'DARKCATCH' && skate.pendingTrick && Math.abs(skate.pendingTrick.flipX) > 0) {
+        if (skate.pendingTrick && Math.abs(skate.pendingTrick.flipX) > 0) {
           skate.isDarkCatch = true;
           skate.targetFlipX = Math.PI;
           skate.flipX = Math.PI;
           hapticImpact('rigid');
           showBanner(`DARKCATCH ${skate.pendingTrick.name.toUpperCase()}!`, '#c084fc');
-        } else if (action === 'UNDERFLIP' && skate.pendingTrick) {
-          skate.targetFlipX += Math.PI * 2;
-          hapticImpact('light');
-          showBanner(`${skate.pendingTrick.name.toUpperCase()} UNDERFLIP!`, '#38bdf8');
+        }
+      },
+      onAirFlip: (lateTrick) => {
+        if (crashSystem.active || skate.isGrounded || skate.activeRail) return;
+        skate.triggerAirLateFlip(lateTrick);
+        hapticImpact('light');
+        showBanner(`LATE ${lateTrick.name.toUpperCase()}!`, '#38bdf8');
+      },
+      onGrab: (grab, tweaked) => {
+        if (crashSystem.active || skate.isGrounded || skate.activeRail) return;
+        if (grab) {
+          if (skate.activeGrab?.id !== grab.id || skate.isGrabTweaked !== tweaked) {
+            skate.activeGrab = grab;
+            skate.isGrabTweaked = tweaked;
+            const label = tweaked ? `TWEAKED ${grab.name.toUpperCase()}` : grab.name.toUpperCase();
+            addLineTrick(tweaked ? `Tweaked ${grab.name}` : grab.name, grab.points + (tweaked ? 90 : 0));
+            hapticImpact('light');
+            showBanner(label, '#f472b6');
+          }
+        } else {
+          skate.activeGrab = null;
+          skate.isGrabTweaked = false;
         }
       },
       onTrick: (trick, popMultiplier) => {
@@ -459,10 +488,67 @@ async function bootstrap() {
         manualState = 'NONE';
         skate.triggerOllie(trick, popMultiplier);
         hapticImpact('medium');
-        showBanner(trick.name.toUpperCase(), '#fde047');
+        showBanner(trick.name.toUpperCase(), trick.isNollie ? '#38bdf8' : '#fde047');
       }
     }
   );
+
+  // Привязка сенсорных триггеров LT и RT + Coffin (LT + RT)
+  const btnLt = document.getElementById('btn-lt')!;
+  const btnRt = document.getElementById('btn-rt')!;
+  const updateTriggerState = (side: 'LT' | 'RT', pressed: boolean) => {
+    if (side === 'LT') {
+      flick.ltPressed = pressed;
+      btnLt.classList.toggle('active', pressed);
+    } else {
+      flick.rtPressed = pressed;
+      btnRt.classList.toggle('active', pressed);
+    }
+    if (!pressed) {
+      skate.activeGrab = null;
+      skate.isGrabTweaked = false;
+    } else if (flick.ltPressed && flick.rtPressed && !crashSystem.active) {
+      addLineTrick(TRICK_CATALOG.SPECIAL_COFFIN.name, TRICK_CATALOG.SPECIAL_COFFIN.points);
+      showBanner('COFFIN!', '#fb923c');
+      hapticImpact('medium');
+    }
+  };
+
+  btnLt.addEventListener('touchstart', (e) => { e.preventDefault(); updateTriggerState('LT', true); }, { passive: false });
+  btnLt.addEventListener('touchend', (e) => { e.preventDefault(); updateTriggerState('LT', false); }, { passive: false });
+  btnLt.addEventListener('mousedown', () => updateTriggerState('LT', true));
+  btnLt.addEventListener('mouseup', () => updateTriggerState('LT', false));
+
+  btnRt.addEventListener('touchstart', (e) => { e.preventDefault(); updateTriggerState('RT', true); }, { passive: false });
+  btnRt.addEventListener('touchend', (e) => { e.preventDefault(); updateTriggerState('RT', false); }, { passive: false });
+  btnRt.addEventListener('mousedown', () => updateTriggerState('RT', true));
+  btnRt.addEventListener('mouseup', () => updateTriggerState('RT', false));
+
+  // Кнопка ноги FOOT (No Comply / Boneless / Fastplant / Footplant / Hippie Jump)
+  const triggerFoot = () => {
+    if (crashSystem.active) return;
+    skate.triggerFootAction(stickX, stickY, rails, (tr) => {
+      hapticImpact('heavy');
+      showBanner(tr.name.toUpperCase(), '#34d399');
+    });
+  };
+  document.getElementById('btn-foot')!.addEventListener('touchstart', (e) => { e.preventDefault(); triggerFoot(); }, { passive: false });
+  document.getElementById('btn-foot')!.addEventListener('click', triggerFoot);
+
+  const keys: Record<string, boolean> = {};
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyQ') updateTriggerState('LT', true);
+    if (e.code === 'KeyE') updateTriggerState('RT', true);
+    if (e.code === 'Space') triggerFoot();
+    if (e.code === 'KeyB') triggerBail();
+    if (e.code === 'KeyR') resetSkater();
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'KeyQ') updateTriggerState('LT', false);
+    if (e.code === 'KeyE') updateTriggerState('RT', false);
+  });
 
   const clock = new THREE.Clock();
   let grindTick = 0;
@@ -485,7 +571,9 @@ async function bootstrap() {
       if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
       if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
 
-      skate.step(dt, world, { throttle, steer, crouch: crouchInput, manual: manualState }, rails, {
+      const isCoffin = flick.ltPressed && flick.rtPressed && !skate.activeGrab;
+
+      skate.step(dt, world, { throttle, steer, crouch: crouchInput, manual: manualState, coffin: isCoffin }, rails, {
         onLandTrick: (name, pts, clean) => {
           if (name) {
             addLineTrick(name, pts);
@@ -507,33 +595,67 @@ async function bootstrap() {
         },
         onPump: () => {
           stateEl.textContent = 'PUMPING!';
+        },
+        onWallride: (isWallie) => {
+          if (isWallie) {
+            addLineTrick('Wallie', 380);
+            showBanner('WALLIE!', '#38bdf8');
+          } else {
+            addLineTrick('Wallride', 320);
+            showBanner('WALLRIDE!', '#fbbf24');
+          }
+          hapticImpact('medium');
         }
       });
 
-      const squat = Math.max(crouchInput * 0.24, skate.landingCompress * 0.22);
-      skaterGroup.position.y = -squat;
-      torso.rotation.x = squat * 1.4;
-      armL.rotation.z = 0.28 + squat * 1.6 + (skate.activeRail ? 0.65 : 0);
-      armR.rotation.z = -0.28 - squat * 1.6 - (skate.activeRail ? 0.65 : 0);
+      // Позы скейтера: присед, грабы с Tweak, Coffin, Wallride
+      const grabPose = skate.activeGrab?.grabPose;
+      const tweakMult = skate.isGrabTweaked ? 1.35 : 1.0;
+      const squat = grabPose
+        ? grabPose.legTuck * tweakMult
+        : Math.max(crouchInput * 0.24, skate.landingCompress * 0.22);
+
+      if (isCoffin) {
+        // Поза Coffin (лежа на спине на доске)
+        skaterGroup.position.set(0, -0.58, 0.08);
+        skaterGroup.rotation.set(-Math.PI / 2.15, skate.switchStance ? Math.PI : 0, 0);
+        armL.rotation.z = 0.08;
+        armR.rotation.z = -0.08;
+      } else {
+        skaterGroup.position.set(0, -squat, 0);
+        skaterGroup.rotation.set(
+          grabPose ? grabPose.pitch * 0.45 * tweakMult : 0,
+          skate.switchStance ? Math.PI : 0,
+          skate.boardRoll * 0.65
+        );
+        torso.rotation.x = squat * 1.4;
+        const armLift = grabPose ? grabPose.armLift * tweakMult : (skate.activeRail ? 0.65 : 0);
+        armL.rotation.z = 0.28 + squat * 1.4 + armLift;
+        armR.rotation.z = -0.28 - squat * 1.4 - armLift;
+      }
 
       if (skate.activeRail) {
         stateEl.textContent = skate.activeGrind.name.toUpperCase();
         visualPivot.rotation.set(skate.activeGrind.pitchX, skate.activeGrind.yawY, skate.activeGrind.rollZ + skate.boardRoll);
       } else {
-        if (skate.isPowersliding) stateEl.textContent = 'POWERSLIDE!';
+        if (isCoffin) stateEl.textContent = 'COFFIN';
+        else if (skate.isWallriding) stateEl.textContent = 'WALLRIDE!';
+        else if (skate.activeGrab) stateEl.textContent = skate.isGrabTweaked ? `TWEAKED ${skate.activeGrab.name.toUpperCase()}` : skate.activeGrab.name.toUpperCase();
+        else if (skate.isPowersliding) stateEl.textContent = 'POWERSLIDE!';
         else if (!skate.isGrounded) stateEl.textContent = 'AIR';
         else if (manualState !== 'NONE') stateEl.textContent = manualState;
         else stateEl.textContent = skate.vel.length() > 0.6 ? 'RIDING' : 'READY';
 
+        const gPitch = grabPose ? grabPose.pitch * tweakMult : 0;
+        const gRoll = grabPose ? grabPose.roll * tweakMult : 0;
+        const gYaw = grabPose ? grabPose.yaw * tweakMult : 0;
+
         visualPivot.rotation.set(
-          skate.boardPitch,
-          skate.spinY + skate.boardYawOffset,
-          skate.flipX + skate.boardRoll
+          skate.boardPitch + gPitch,
+          skate.spinY + skate.boardYawOffset + gYaw,
+          skate.flipX + skate.boardRoll + gRoll
         );
       }
-
-      skaterGroup.rotation.z = skate.boardRoll * 0.65;
-      skaterGroup.rotation.y = skate.switchStance ? Math.PI : 0;
 
       boardGroup.position.copy(skate.pos);
       boardGroup.rotation.y = skate.yaw;
