@@ -82,9 +82,10 @@ export function evaluateLocomotionPose(
     pushLeanFwd = 0.32 + pushCrouch * 0.95;
 
     if (isGoofy) {
-      footLWorld.set(-0.235, footY, footZ);
-    } else {
       footRWorld.set(0.235, footY, footZ);
+    } else {
+      // В Regular толчок левой ногой слева от деки, правая опорная на доске
+      footLWorld.set(-0.235, footY, footZ);
     }
   }
 
@@ -139,8 +140,8 @@ export function evaluateLocomotionPose(
   // 4. Углы стоп на деке
   const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
   const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;
-  const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.05 : frontAngle);
-  const footRYaw = isGoofy ? (snap.isPushing ? -0.05 : frontAngle) : backAngle;
+  const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.02 : frontAngle);
+  const footRYaw = isGoofy ? (snap.isPushing ? -0.02 : frontAngle) : backAngle;
 
   // 5. Выразительная, живая работа рук и плеч (скейтер постоянно балансирует руками!)
   const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.08 : Math.sin(elapsedSec * 2.1) * 0.04;
@@ -150,12 +151,15 @@ export function evaluateLocomotionPose(
   let elbowRX = isGoofy ? -0.78 : -0.58;
 
   if (snap.isPushing) {
-    // Широкий, мощный мах руками вперед-назад в противофазе толчковой ноге!
-    const armSwing = Math.cos(snap.pushPhase * Math.PI * 2);
-    armLRot.set(armSwing * 0.95, 0, 0.36);
-    elbowLX = -0.72;
-    armRRot.set(-armSwing * 0.95, 0, -0.36);
-    elbowRX = -0.72;
+    // Естественный человеческий мах руками вдоль боков корпуса (без сведения перед грудью!)
+    // -X = вперед, +X = назад; при махе вперед локоть мягко сгибается, при отведении назад выпрямляется
+    const swing = Math.cos(snap.pushPhase * Math.PI * 2); // +1.. -1
+    const leftPitch = -swing * 0.46;  // -0.46 вперед .. +0.46 назад
+    const rightPitch = swing * 0.46;  // +0.46 назад .. -0.46 вперед
+    armLRot.set(leftPitch, 0, 0.22);
+    elbowLX = leftPitch < 0 ? -0.44 + leftPitch * 0.35 : -0.16;
+    armRRot.set(rightPitch, 0, -0.22);
+    elbowRX = rightPitch < 0 ? -0.44 + rightPitch * 0.35 : -0.16;
   } else if (snap.isPowersliding) {
     armLRot.set(0.28, 0, 1.05 + snap.steer * 0.25);
     elbowLX = -0.38;
