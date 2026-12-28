@@ -691,25 +691,29 @@ export class BoardPhysicsEngine {
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      // Вылет вверх с коупинга квотерпайпа / халфпайпа (когда доехали до верхней площадки y > 2.2 и склон выровнялся)
-      const reachedVertCoping = ground.slopePitch < -0.25 && Math.abs(forwardSpeed) > 3.0 && this.pos.y > 1.65 && nextGround.slopePitch > -0.14;
-      // Перелет с вершины фанбокса / спайна / трамплина (когда склон переходит в горизонталь или спуск)
-      const launchedFunbox = ground.slopePitch < -0.13 && Math.abs(forwardSpeed) > 4.2 && this.pos.y > 0.65 && this.pos.y <= 2.2 && nextGround.slopePitch > -0.04;
+      // Проверяем, есть ли впереди (через 1.6м) второй встречный спуск (сдвоенный спайн / трансфер / фанбокс)
+      const aheadCheck = this.sampleBoardContact(world, this.pos.x + newForward.x * 1.6, this.pos.y, this.pos.z + newForward.z * 1.6, this.yaw);
+      const isDoubleTransfer = aheadCheck.slopePitch > 0.12 || aheadCheck.y < this.pos.y - 0.35;
+
+      const reachedVertCoping = !isDoubleTransfer && ground.slopePitch < -0.24 && Math.abs(forwardSpeed) > 2.8 && this.pos.y > 1.55 && nextGround.slopePitch > -0.14;
+      const launchedTransfer = isDoubleTransfer && ground.slopePitch < -0.13 && Math.abs(forwardSpeed) > 3.6 && this.pos.y > 0.65 && nextGround.slopePitch > -0.08;
 
       if (reachedVertCoping) {
+        // Одиночный квотерпайп / халфпайп: вылет строго вверх над коупингом с возвратом в этот же радиус!
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
-        this.vel.y = Math.max(8.2, Math.abs(forwardSpeed) * 1.18);
-        this.expectedAirDuration = Math.max(0.75, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
-        this.vel.x *= 0.14;
-        this.vel.z *= 0.14;
-      } else if (launchedFunbox) {
+        this.vel.y = Math.max(8.4, Math.abs(forwardSpeed) * 1.18);
+        this.expectedAirDuration = Math.max(0.78, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
+        this.vel.x *= 0.04;
+        this.vel.z *= 0.04;
+      } else if (launchedTransfer) {
+        // Сдвоенный спайн / трансфер / фанбокс: перелет через вершину во второй встречный скат с сохранением скорости!
         this.isGrounded = false;
         this.isVertAir = false;
         this.airElapsed = 0;
-        this.vel.y = Math.max(3.2, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.05);
-        this.expectedAirDuration = Math.max(0.50, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
+        this.vel.y = Math.max(4.4, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.12);
+        this.expectedAirDuration = Math.max(0.55, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
         this.isGrounded = false;
         this.airElapsed = 0;
