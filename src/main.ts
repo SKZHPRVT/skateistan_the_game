@@ -658,6 +658,7 @@ async function bootstrap() {
 
   let grindTick = 0;
   let lastRenderTime = performance.now() / 1000;
+  let visualTravelYaw = skate.yaw;
 
   // Фиксированный шаг физики 120 Гц (полностью устраняет дергания на телефоне!)
   const loop = new FixedStepLoop(
@@ -743,9 +744,17 @@ async function bootstrap() {
           balanceMeter.style.display = 'none';
         }
 
+        const hSpd = Math.hypot(snap.vel.x, snap.vel.z);
+        if (!snap.isGrounded && !snap.isOffBoard) {
+          visualTravelYaw = snap.yaw;
+        } else if (hSpd > 0.35) {
+          visualTravelYaw = Math.atan2(-snap.vel.x, -snap.vel.z);
+        }
         character.root.position.copy(snap.pos);
-        character.root.rotation.y = snap.isSwitch ? snap.yaw + Math.PI : snap.yaw;
         character.update(snap, elapsedSec, frameDt);
+        if (!snap.isOffBoard && snap.state !== 'COFFIN') {
+          character.root.rotation.set(snap.airPitchSpin, visualTravelYaw, snap.boardRoll * 0.65);
+        }
 
         const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
         if (snap.isOffBoard) {
