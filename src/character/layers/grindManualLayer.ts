@@ -55,13 +55,13 @@ export function evaluateGrindManualPose(
 
   const forwardLean = 0.18 + squat * 0.85;
   const spineRot = new THREE.Vector3(
-    forwardLean,
+    -forwardLean,
     -stanceSign * 0.26 + snap.upperBodyYaw * 0.65,
     -balance * 0.42
   );
 
   const headRot = new THREE.Vector3(
-    -forwardLean * 0.72 + 0.06,
+    forwardLean * 0.78 - 0.05,
     -pelvisYaw + stanceSign * 0.26 - snap.upperBodyYaw * 0.5,
     balance * 0.22
   );

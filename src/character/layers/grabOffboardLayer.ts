@@ -41,8 +41,8 @@ export function evaluateGrabOrOffboardPose(
     return {
       pelvisPos: new THREE.Vector3(0, 0.81 - bounce, 0),
       pelvisRot: new THREE.Vector3(moving ? 0.08 : 0.02, -swing * 0.08, moving ? swing * 0.05 : 0),
-      spineRot: new THREE.Vector3(moving ? 0.16 : 0.05, swing * 0.16, 0),
-      headRot: new THREE.Vector3(moving ? -0.11 : -0.03, -swing * 0.10, 0),
+      spineRot: new THREE.Vector3(moving ? -0.18 : -0.05, swing * 0.16, 0),
+      headRot: new THREE.Vector3(moving ? 0.14 : 0.04, -swing * 0.10, 0),
       footLWorld: new THREE.Vector3(-0.105, 0.05 + (moving ? Math.max(0, swing) * 0.12 : 0), -swing * stride),
       footRWorld: new THREE.Vector3(0.105, 0.05 + (moving ? Math.max(0, -swing) * 0.12 : 0), swing * stride),
       footLYaw: 0,
@@ -111,8 +111,8 @@ export function evaluateGrabOrOffboardPose(
   );
 
   const forwardLean = 0.24 + squat * 0.82 + gPitch * 0.34;
-  const spineRot = new THREE.Vector3(forwardLean, -stanceSign * 0.28, gRoll * 0.38);
-  const headRot = new THREE.Vector3(-forwardLean * 0.72 + 0.08, -pelvisYaw + stanceSign * 0.28, 0);
+  const spineRot = new THREE.Vector3(-forwardLean, -stanceSign * 0.28, gRoll * 0.38);
+  const headRot = new THREE.Vector3(forwardLean * 0.78 - 0.05, -pelvisYaw + stanceSign * 0.28, 0);
 
   const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
   const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;

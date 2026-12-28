@@ -60,13 +60,13 @@ export function evaluateAirTrickPose(
 
   const forwardLean = 0.18 + squat * 0.78;
   const spineRot = new THREE.Vector3(
-    forwardLean,
+    -forwardLean,
     -stanceSign * 0.28 + snap.upperBodyYaw * 0.68,
     -snap.steer * 0.14
   );
 
   const headRot = new THREE.Vector3(
-    -forwardLean * 0.72 + 0.06,
+    forwardLean * 0.78 - 0.05,
     -pelvisYaw + stanceSign * 0.28 - snap.upperBodyYaw * 0.52,
     0
   );

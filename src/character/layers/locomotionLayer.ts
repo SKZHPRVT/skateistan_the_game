@@ -124,14 +124,14 @@ export function evaluateLocomotionPose(
   const spineOpenYaw = snap.isPushing ? -stanceSign * 0.18 : -stanceSign * 0.26;
 
   const spineRot = new THREE.Vector3(
-    forwardLean,
+    -forwardLean,
     spineOpenYaw + snap.upperBodyYaw * 0.72 + kickturnLead,
     snap.isPowersliding ? snap.steer * 0.24 : -snap.steer * (0.14 + speedNorm * 0.12)
   );
 
   // Голова компенсирует суммарный поворот таза и торса, чтобы смотреть точно вперед по траектории!
   const headRot = new THREE.Vector3(
-    -forwardLean * 0.72 + 0.06,
+    forwardLean * 0.78 - 0.05,
     -(pelvisYaw + spineOpenYaw) - snap.upperBodyYaw * 0.55 - kickturnLead * 0.6,
     -pelvisRoll * 0.35
   );
