@@ -764,15 +764,15 @@ async function bootstrap() {
           if (boardGroup.parent !== scene) {
             scene.add(boardGroup);
           }
-          if (snap.state === 'GRINDING') stateEl.textContent = `${snap.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
-          else if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN • ${stanceLabel}`;
-          else if (snap.state === 'WALLRIDE') stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
+          if (snap.state === 'GRINDING') stateEl.textContent = `${snap.activeGrind.name.toUpperCase()}`;
+          else if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN`;
+          else if (snap.state === 'WALLRIDE') stateEl.textContent = `WALLRIDE!`;
           else if (snap.activeGrab) stateEl.textContent = `${snap.isGrabTweaked ? 'TWEAKED ' : ''}${snap.activeGrab.name.toUpperCase()}`;
-          else if (snap.isVertAir) stateEl.textContent = `VERT AIR • ${stanceLabel}`;
-          else if (snap.state === 'POWERSLIDE') stateEl.textContent = `POWERSLIDE! • ${stanceLabel}`;
+          else if (snap.isVertAir) stateEl.textContent = `VERT AIR`;
+          else if (snap.state === 'POWERSLIDE') stateEl.textContent = `POWERSLIDE!`;
           else if (!snap.isGrounded) stateEl.textContent = `${snap.isCaught ? 'CAUGHT • ' : 'AIR • '}${stanceLabel}`;
-          else if (snap.state === 'MANUALING') stateEl.textContent = `${input.manual} • ${stanceLabel}`;
-          else stateEl.textContent = `${snap.isPushing ? 'PUSHING' : snap.speed > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
+          else if (snap.state === 'MANUALING') stateEl.textContent = `${input.manual}`;
+          else stateEl.textContent = `${snap.isPushing ? 'PUSHING' : snap.speed > 0.6 ? 'RIDING' : 'READY'}`;
 
           const deckTf = computeDeckTransform(snap);
           boardGroup.position.copy(snap.pos);

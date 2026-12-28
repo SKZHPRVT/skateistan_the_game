@@ -9,15 +9,15 @@ export interface TwoBoneLimb {
 }
 
 /**
- * Канонический 3D Two-Bone IK с направлением колена (Pole Vector),
- * исключающий выворачивание коленей и перекрут ног при любых трюках.
+ * Единый 3D Two-Bone IK: колено (midPivot) всегда сгибается строго в том же направлении,
+ * куда смотрит носок стопы (footYawLocal в локальных координатах таза).
  */
 export function solveTwoBoneLegIK(
   limb: TwoBoneLimb,
   hipLocal: THREE.Vector3,
   footTargetLocal: THREE.Vector3,
   kneeOutX: number,
-  footYawOffset = 0
+  footYawLocal = 0
 ) {
   limb.rootPivot.position.copy(hipLocal);
   const toFoot = new THREE.Vector3().subVectors(footTargetLocal, hipLocal);
@@ -30,7 +30,6 @@ export function solveTwoBoneLegIK(
     -1,
     1
   );
-  // Угол сгиба колена (всегда сгибается только вперед, никогда назад!)
   const kneeBend = Math.max(0.08, Math.PI - Math.acos(cosKnee));
 
   const cosHip = THREE.MathUtils.clamp(
@@ -41,11 +40,9 @@ export function solveTwoBoneLegIK(
   );
   const hipFlex = Math.acos(cosHip);
 
-  // Ориентируем плоскость сгиба ноги в сторону носка стопы + легкий развод колена наружу (kneeOutX)
   const dir = toFoot.clone().normalize();
-  const bendYaw = (footYawOffset + Math.PI) * 0.85;
+  const bendYaw = footYawLocal + kneeOutX * 0.08;
 
-  // Переводим вектор к стопе в систему координат, повернутую на bendYaw
   const cosY = Math.cos(-bendYaw);
   const sinY = Math.sin(-bendYaw);
   const localX = dir.x * cosY - dir.z * sinY;
@@ -61,5 +58,5 @@ export function solveTwoBoneLegIK(
   limb.midPivot.rotation.set(kneeBend, 0, 0);
 
   limb.endPivot.rotation.order = 'YXZ';
-  limb.endPivot.rotation.set(-(pitchToFoot - hipFlex + kneeBend), (footYawOffset + Math.PI) - bendYaw, -rollToFoot);
+  limb.endPivot.rotation.set(-(pitchToFoot - hipFlex + kneeBend), footYawLocal - bendYaw, -rollToFoot);
 }

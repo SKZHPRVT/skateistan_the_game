@@ -3,17 +3,13 @@ import { SkaterSnapshot } from '../../core/types';
 import { SkaterPoseTargets } from '../skaterMotionGraph';
 
 /**
- * Слой №3 MotionGraph (Skate 3): Grinds & Manuals (26 узлов)
- * Учитывает смещение веса вперед (Nosegrind / Crooked / Noseslide / Nose Manual)
- * или назад (5-0 / Smith / Feeble / Tailslide / Bluntslide / Manual) и живой баланс.
+ * Слой №3 MotionGraph: Grinds & Manuals (единая левосторонняя стойка +1.22).
  */
 export function evaluateGrindManualPose(
   snap: SkaterSnapshot,
   standEuler: THREE.Euler,
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
-  const isGoofy = snap.isGoofy !== snap.isSwitch;
-  const stanceSign = isGoofy ? -1 : 1;
   const deckYaw = standEuler.y;
   const isGrind = snap.state === 'GRINDING';
 
@@ -23,16 +19,14 @@ export function evaluateGrindManualPose(
   const footLWorld = backBolt.clone();
   const footRWorld = frontBolt.clone();
 
-  // Определяем продольное смещение центра тяжести (на ноуз или на тейл)
   let weightBiasZ = 0;
   let extraSquat = 0.04;
   if (isGrind) {
     const px = snap.activeGrind.pitchX;
-    if (px < -0.1) weightBiasZ = -0.095; // Nosegrind / Crooked / Overcrook / Noseslide / Noseblunt
-    else if (px > 0.1) weightBiasZ = 0.095; // 5-0 / Smith / Feeble / Tailslide / Bluntslide
-    if (Math.abs(snap.activeGrind.yawY) > 0.8) extraSquat = 0.085; // Глубокий упор на Boardslide / Lipslide
+    if (px < -0.1) weightBiasZ = -0.095;
+    else if (px > 0.1) weightBiasZ = 0.095;
+    if (Math.abs(snap.activeGrind.yawY) > 0.8) extraSquat = 0.085;
   } else {
-    // Manual / Nose Manual
     weightBiasZ = snap.boardPitch > 0 ? 0.09 : -0.09;
     extraSquat = 0.055;
   }
@@ -40,7 +34,7 @@ export function evaluateGrindManualPose(
   const balance = isGrind ? snap.grindBalance : snap.manualBalance;
   const squat = 0.115 + extraSquat + Math.abs(balance) * 0.04;
 
-  const pelvisYaw = stanceSign * 1.28 + deckYaw * 0.92 + snap.upperBodyYaw * 0.35;
+  const pelvisYaw = 1.22 + deckYaw * 0.92 + snap.upperBodyYaw * 0.35;
   const pelvisPos = new THREE.Vector3(
     balance * 0.08,
     0.82 + deckPos.y - squat,
@@ -56,38 +50,35 @@ export function evaluateGrindManualPose(
   const forwardLean = 0.18 + squat * 0.85;
   const spineRot = new THREE.Vector3(
     -forwardLean,
-    -stanceSign * 0.26 + snap.upperBodyYaw * 0.65,
+    -0.24 + snap.upperBodyYaw * 0.65,
     -balance * 0.42
   );
 
   const headRot = new THREE.Vector3(
     forwardLean * 0.78 - 0.05,
-    -pelvisYaw + stanceSign * 0.26 - snap.upperBodyYaw * 0.5,
+    -(pelvisYaw - 0.24) - snap.upperBodyYaw * 0.5,
     balance * 0.22
   );
 
-  const frontAngle = 0.72 + deckYaw * 0.35;
-  const backAngle = 1.38 + deckYaw * 0.35;
-  const footLYaw = backAngle;
-  const footRYaw = frontAngle;
+  const footLYaw = 0.12 + deckYaw * 0.35;
+  const footRYaw = -0.52 + deckYaw * 0.35;
 
-  // Активная балансировка руками или хват деки при GrindGrab (T_BluntGrindGrab)
-  const armSpread = isGrind ? 0.88 : 0.74;
-  const armTilt = balance * 0.48;
-  const armLRot = new THREE.Vector3(0.18, 0, armSpread + armTilt);
-  const armRRot = new THREE.Vector3(-0.18, 0, -armSpread + armTilt);
+  const armSpread = isGrind ? 0.78 : 0.64;
+  const armTilt = balance * 0.42;
+  const armLRot = new THREE.Vector3(0.18, 0, -(armSpread + armTilt));
+  const armRRot = new THREE.Vector3(-0.18, 0, armSpread + armTilt);
   let elbowLX = -0.36;
   let elbowRX = -0.36;
 
   if (isGrind && snap.activeGrab) {
     if (snap.grabSide === 'RT' || snap.grabSide === 'BOTH') {
-      armRRot.set(-0.92, 0, -0.22);
+      armRRot.set(-0.92, 0, 0.22);
       elbowRX = -0.72;
-      armLRot.set(0.24, 0, 1.05);
+      armLRot.set(0.24, 0, -0.95);
     } else {
-      armLRot.set(-0.92, 0, 0.22);
+      armLRot.set(-0.92, 0, -0.22);
       elbowLX = -0.72;
-      armRRot.set(0.24, 0, -1.05);
+      armRRot.set(0.24, 0, 0.95);
     }
   }
 
