@@ -429,7 +429,7 @@ export class BoardPhysicsEngine {
             { x: dX, y: 0, z: dZ }
           );
           const wHit = world.castRayAndGetNormal(wRay, 0.44, true);
-          if (wHit && Math.abs(wHit.normal.y) < 0.24) {
+          if (wHit && Math.abs(wHit.normal.y) < 0.05) {
             const dot = this.vel.x * wHit.normal.x + this.vel.z * wHit.normal.z;
             if (dot < 0) {
               this.vel.x -= wHit.normal.x * dot;
@@ -584,7 +584,7 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      forwardSpeed += Math.sin(ground.slopePitch) * 11.5 * dt;
+      forwardSpeed += Math.sin(ground.slopePitch) * 6.5 * dt;
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
         const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);

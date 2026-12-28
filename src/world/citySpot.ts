@@ -21,7 +21,7 @@ function createDepthMaterial(
   tileRows: number,
   repeatX: number,
   repeatY: number,
-  bumpScale = 0.045,
+  bumpScale = 0.015,
   roughness = 0.80
 ): THREE.MeshStandardMaterial {
   const size = 512;
@@ -40,15 +40,13 @@ function createDepthMaterial(
   bCtx.fillStyle = '#888888';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 900; i++) {
-    const x = (i * 73) % size;
-    const y = (i * 137 + Math.floor(i / 40) * 19) % size;
-    const dark = i % 2 === 0;
-    cCtx.fillStyle = dark ? grainHex : 'rgba(255,255,255,0.08)';
-    cCtx.fillRect(x, y, 4, 4);
-    bCtx.fillStyle = dark ? '#585858' : '#c4c4c4';
-    bCtx.fillRect(x, y, 4, 4);
-  }
+  // Мягкий плавный градиент поверхности без пиксельного шума и мерцания
+  const grad = cCtx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, 'rgba(255,255,255,0.04)');
+  grad.addColorStop(0.5, 'rgba(0,0,0,0.02)');
+  grad.addColorStop(1, 'rgba(255,255,255,0.04)');
+  cCtx.fillStyle = grad;
+  cCtx.fillRect(0, 0, size, size);
 
   cCtx.strokeStyle = jointHex;
   cCtx.lineWidth = 2;
@@ -92,10 +90,10 @@ function createDepthMaterial(
 export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
 
-  const plazaConcreteMat = createDepthMaterial('#cbd5e1', 'rgba(51,65,85,0.18)', 'rgba(71,85,105,0.52)', 4, 4, 18, 24, 0.045, 0.82);
-  const bowlConcreteMat = createDepthMaterial('#e2e8f0', 'rgba(71,85,105,0.15)', 'rgba(100,116,139,0.48)', 3, 6, 8, 6, 0.04, 0.76);
-  const vertWoodMat = createDepthMaterial('#d97706', 'rgba(120,53,15,0.22)', 'rgba(92,40,10,0.50)', 2, 8, 8, 5, 0.038, 0.72);
-  const brickLedgeMat = createDepthMaterial('#b45309', 'rgba(69,26,3,0.25)', 'rgba(254,243,199,0.45)', 6, 12, 4, 2, 0.06, 0.85);
+  const plazaConcreteMat = createDepthMaterial('#cbd5e1', 'rgba(51,65,85,0.18)', 'rgba(71,85,105,0.52)', 4, 4, 18, 24, 0.015, 0.88);
+  const bowlConcreteMat = createDepthMaterial('#e2e8f0', 'rgba(71,85,105,0.15)', 'rgba(100,116,139,0.48)', 3, 6, 8, 6, 0.014, 0.84);
+  const vertWoodMat = createDepthMaterial('#d97706', 'rgba(120,53,15,0.22)', 'rgba(92,40,10,0.50)', 2, 8, 8, 5, 0.014, 0.80);
+  const brickLedgeMat = createDepthMaterial('#b45309', 'rgba(69,26,3,0.25)', 'rgba(254,243,199,0.45)', 6, 12, 4, 2, 0.022, 0.86);
   const copingSteelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.18 });
   const goldRailMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.78, roughness: 0.22 });
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 });
