@@ -81,19 +81,19 @@ async function bootstrap() {
       #btn-lt { left: 26px; bottom: 154px; }
       #btn-rt { right: 26px; bottom: 154px; }
       #btn-foot {
-        position: fixed; right: 158px; bottom: 92px; z-index: 8;
-        width: 46px; height: 46px; border-radius: 50%;
-        border: 1.5px solid rgba(255,255,255,0.42); background: rgba(16, 185, 129, 0.45);
-        color: #fff; font-weight: 900; font-size: 10px;
-        display: flex; align-items: center; justify-content: center; touch-action: none;
+        position: fixed; right: 118px; bottom: 118px; z-index: 8;
+        width: 50px; height: 50px; border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.65); background: rgba(16, 185, 129, 0.48);
+        color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
+        display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none;
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
       #btn-walk {
-        position: fixed; right: 218px; bottom: 26px; z-index: 8;
-        width: 52px; height: 52px; border-radius: 50%;
-        border: 1.5px solid rgba(255,255,255,0.55); background: rgba(245, 158, 11, 0.48);
-        color: #fff; font-weight: 900; font-size: 9px; text-align: center; line-height: 1.05;
-        display: flex; align-items: center; justify-content: center; touch-action: none;
+        position: fixed; right: 138px; bottom: 48px; z-index: 8;
+        width: 50px; height: 50px; border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.65); background: rgba(245, 158, 11, 0.45);
+        color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
+        display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none;
       }
       #btn-walk.active, #btn-walk:active { background: rgba(245, 158, 11, 0.95); color: #0f172a; transform: scale(0.94); }
       #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
@@ -260,7 +260,6 @@ async function bootstrap() {
   if (defaultGlb) {
     rails = defaultGlb.rails;
     skate.setSpawn(defaultGlb.spawnPoint);
-    showBanner('3D СКЕЙТПАРК ЗАГРУЖЕН!', '#fbbf24');
   } else {
     rails = buildCityEnvironment(world, scene);
   }
