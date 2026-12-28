@@ -1,42 +1,13 @@
 import * as THREE from 'three';
 import { SkaterSnapshot } from '../core/types';
 import { solveTwoBoneLegIK, TwoBoneLimb } from './ikSolver';
+import { computeDeckTransform, evaluateSkaterMotionGraph } from './skaterMotionGraph';
 
-export function computeDeckTransform(snap: SkaterSnapshot) {
-  const grabPose = snap.activeGrab?.grabPose;
-  const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
-
-  if (snap.state === 'GRINDING') {
-    return {
-      pos: new THREE.Vector3(0, 0, 0),
-      euler: new THREE.Euler(
-        snap.activeGrind.pitchX,
-        snap.activeGrind.yawY,
-        snap.activeGrind.rollZ + snap.boardRoll,
-        'YXZ'
-      )
-    };
-  }
-
-  const airLiftDeck = !snap.isGrounded ? Math.sin(snap.airProgress * Math.PI) * 0.19 : 0;
-  const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
-  const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
-  const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
-
-  return {
-    pos: new THREE.Vector3(0, airLiftDeck + (grabPose ? 0.12 * tweakMult : 0), 0),
-    euler: new THREE.Euler(
-      snap.flipX + snap.boardPitch + snap.popSnapPitch + snap.airPitchSpin + gPitch,
-      snap.spinY + snap.boardYawOffset + gYaw,
-      snap.boardRoll + gRoll,
-      'YXZ'
-    )
-  };
-}
+export { computeDeckTransform };
 
 export class SkaterCharacter {
   public root = new THREE.Group();
-  // Сокет правой кисти (SkaterRightHandPres в Skate 3) для удержания деки в режиме Off-Board
+  // Сокет правой кисти (SkaterRightHandPres в Skate 3) для ношения деки в режиме Off-Board
   public rightHandSocket = new THREE.Group();
 
   private pelvis = new THREE.Group();
@@ -46,24 +17,24 @@ export class SkaterCharacter {
   private elbowL = new THREE.Group();
   private armR = new THREE.Group();
   private elbowR = new THREE.Group();
-  private legFront: TwoBoneLimb;
-  private legBack: TwoBoneLimb;
+  private legL: TwoBoneLimb;
+  private legR: TwoBoneLimb;
 
   private readonly THIGH_LEN = 0.41;
   private readonly SHIN_LEN = 0.41;
 
   private curPelvisPos = new THREE.Vector3(0, 0.75, 0);
-  private curPelvisRot = new THREE.Vector3(0, 1.25, 0);
-  private curSpineRot = new THREE.Vector3(0.15, -0.25, 0);
+  private curPelvisRot = new THREE.Vector3(0, 1.28, 0);
+  private curSpineRot = new THREE.Vector3(0.15, -0.28, 0);
   private curHeadRot = new THREE.Vector3(-0.1, -1.0, 0);
-  private curArmLRot = new THREE.Vector3(0.12, 0, 0.25);
-  private curElbowLRotX = -0.45;
-  private curArmRRot = new THREE.Vector3(-0.12, 0, -0.25);
-  private curElbowRRotX = -0.45;
-  private curFrontFoot = new THREE.Vector3(0, 0.06, -0.21);
-  private curBackFoot = new THREE.Vector3(0, 0.06, 0.22);
-  private curFrontFootYaw = -0.42;
-  private curBackFootYaw = 0;
+  private curArmLRot = new THREE.Vector3(0.28, 0, 0.32);
+  private curElbowLRotX = -0.58;
+  private curArmRRot = new THREE.Vector3(-0.24, 0, -0.32);
+  private curElbowRRotX = -0.52;
+  private curFootL = new THREE.Vector3(0, 0.052, -0.215);
+  private curFootR = new THREE.Vector3(0, 0.052, 0.215);
+  private curFootLYaw = -0.44;
+  private curFootRYaw = -1.48;
 
   constructor() {
     this.root.rotation.order = 'YXZ';
@@ -157,13 +128,13 @@ export class SkaterCharacter {
     this.spine.add(this.armR);
     this.buildSeamlessArm(this.armR, this.elbowR, hoodieMat, hoodieDarkMat, skinMat);
 
-    // Сокет в ладони правой руки (SkaterRightHandPres): хват за переднюю подвеску деки
     this.rightHandSocket.position.set(0.035, -0.26, -0.22);
     this.rightHandSocket.rotation.set(-0.25, 0, Math.PI / 2, 'YXZ');
     this.elbowR.add(this.rightHandSocket);
 
-    this.legFront = this.buildSeamlessLeg(jeansMat, shoeMat, soleMat);
-    this.legBack = this.buildSeamlessLeg(jeansMat, shoeMat, soleMat);
+    // Честные левая (legL) и правая (legR) ноги без скрещивания при смене стойки!
+    this.legL = this.buildSeamlessLeg(jeansMat, shoeMat, soleMat);
+    this.legR = this.buildSeamlessLeg(jeansMat, shoeMat, soleMat);
   }
 
   private buildSeamlessArm(
@@ -261,164 +232,43 @@ export class SkaterCharacter {
   }
 
   public update(snap: SkaterSnapshot, elapsedSec: number, dt = 0.016) {
-    const sideSign = snap.isGoofy ? -1 : 1;
-    const grabPose = snap.activeGrab?.grabPose;
-    const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
-    const grabId = snap.activeGrab?.id ?? '';
+    const safeDt = Math.min(dt, 0.05);
+    const blend = 1 - Math.exp(-20 * safeDt);
+    const fastBlend = 1 - Math.exp(-36 * safeDt);
 
-    const blend = 1 - Math.exp(-18 * Math.min(dt, 0.05));
-    const fastBlend = 1 - Math.exp(-32 * Math.min(dt, 0.05));
-
-    // Режим Off-Board (ходьба и бег с декой в руке — SkaterRightHandPres)
-    if (snap.isOffBoard) {
-      this.root.rotation.order = 'YXZ';
-      this.root.rotation.set(0, snap.yaw, 0);
-
-      const walkSwing = Math.sin(snap.walkPhase * Math.PI * 2);
-      const walkLift = Math.abs(Math.cos(snap.walkPhase * Math.PI));
-      const isMoving = snap.speed > 0.3;
-      const bounce = isMoving ? walkLift * 0.038 : Math.sin(elapsedSec * 2.4) * 0.01;
-
-      this.pelvis.position.set(0, 0.81 - bounce, 0);
-      this.pelvis.rotation.set(isMoving ? 0.08 : 0.02, 0, isMoving ? walkSwing * 0.05 : 0);
-      this.spine.rotation.set(isMoving ? 0.16 : 0.05, -walkSwing * 0.16, 0);
-      this.headGroup.rotation.set(isMoving ? -0.12 : -0.03, walkSwing * 0.12, 0);
-
-      const stride = isMoving ? 0.30 : 0;
-      const footL = new THREE.Vector3(-0.11, 0.05 + (isMoving ? Math.max(0, walkSwing) * 0.12 : 0), -walkSwing * stride);
-      const footR = new THREE.Vector3(0.11, 0.05 + (isMoving ? Math.max(0, -walkSwing) * 0.12 : 0), walkSwing * stride);
-
-      const invPelvis = new THREE.Matrix4().compose(
-        this.pelvis.position,
-        new THREE.Quaternion().setFromEuler(this.pelvis.rotation),
-        new THREE.Vector3(1, 1, 1)
-      ).invert();
-
-      solveTwoBoneLegIK(this.legFront, new THREE.Vector3(-0.085, -0.02, 0), footL.applyMatrix4(invPelvis), -1, 0);
-      solveTwoBoneLegIK(this.legBack, new THREE.Vector3(0.085, -0.02, 0), footR.applyMatrix4(invPelvis), 1, 0);
-
-      // Левая рука активно балансирует, правая несет деку вдоль бедра
-      this.armL.rotation.set(-walkSwing * 0.52, 0, 0.18);
-      this.elbowL.rotation.set(isMoving ? -0.62 : -0.25, 0, 0);
-      this.armR.rotation.set(0.08 + walkSwing * 0.14, 0, -0.14);
-      this.elbowR.rotation.set(-0.22, 0, 0);
-      return;
-    }
-
-    if (snap.state === 'COFFIN') {
-      this.root.rotation.order = 'YXZ';
-      this.root.rotation.set(-Math.PI / 2.08, snap.yaw + sideSign * (Math.PI * 0.45), 0);
-      this.pelvis.position.set(0, 0.24, 0.04);
-      this.spine.rotation.set(0, 0, 0);
-      this.headGroup.rotation.set(0.35, 0, 0);
-      solveTwoBoneLegIK(this.legFront, new THREE.Vector3(-0.085, -0.02, 0), new THREE.Vector3(-0.09, -0.76, -0.15), -1);
-      solveTwoBoneLegIK(this.legBack, new THREE.Vector3(0.085, -0.02, 0), new THREE.Vector3(0.09, -0.76, -0.15), 1);
-      return;
-    }
-
-    // Синхронизируем мировой поворот персонажа с поворотом доски (snap.yaw) + сальто + наклон карва!
     this.root.rotation.order = 'YXZ';
-    this.root.rotation.set(snap.airPitchSpin, snap.yaw, snap.boardRoll * 0.65);
-
-    const deckTf = computeDeckTransform(snap);
-    const standEuler = new THREE.Euler(
-      deckTf.euler.x - snap.flipX,
-      deckTf.euler.y - snap.spinY,
-      deckTf.euler.z,
-      'YXZ'
-    );
-    const deckYaw = standEuler.y;
-
-    const idleBob = snap.isGrounded && snap.speed < 0.4 ? Math.sin(elapsedSec * 2.4) * 0.015 : 0;
-    const roadVib = snap.isGrounded && snap.speed > 1.0 ? Math.sin(elapsedSec * 22.0) * 0.008 * Math.min(1, snap.speed / 12) : 0;
-    const carveCompress = snap.isGrounded ? Math.abs(snap.steer) * 0.055 : 0;
-
-    const baseCrouch = 0.095;
-    let airTuck = 0;
-    if (!snap.isGrounded) {
-      if (snap.airProgress < 0.14) {
-        airTuck = 0.04;
-      } else if (!snap.isCaught) {
-        airTuck = Math.sin(Math.min(1, (snap.airProgress - 0.14) / 0.65) * Math.PI) * 0.28;
-      } else {
-        airTuck = 0.11 - snap.catchPulse * 0.05;
-      }
+    if (snap.isOffBoard) {
+      this.root.rotation.set(0, snap.yaw, 0);
+    } else if (snap.state === 'COFFIN') {
+      const sideSign = snap.isGoofy ? -1 : 1;
+      this.root.rotation.set(-Math.PI / 2.08, snap.yaw + sideSign * (Math.PI * 0.45), 0);
+    } else {
+      this.root.rotation.set(snap.airPitchSpin, snap.yaw, snap.boardRoll * 0.65);
     }
 
-    const squat = Math.min(
-      0.36,
-      baseCrouch + snap.crouch * 0.23 + snap.landingCompress * 0.24 + carveCompress + airTuck + idleBob + roadVib
-    );
+    const pose = evaluateSkaterMotionGraph(snap, elapsedSec);
 
-    const targetPelvisPos = new THREE.Vector3(
-      snap.steer * 0.075,
-      0.82 + deckTf.pos.y - squat + airTuck * 0.55,
-      snap.crouch * snap.crouchBias * 0.085
-    );
-    this.curPelvisPos.lerp(targetPelvisPos, blend);
+    this.curPelvisPos.lerp(pose.pelvisPos, blend);
+    this.curPelvisRot.lerp(pose.pelvisRot, blend);
+    this.curSpineRot.lerp(pose.spineRot, blend);
+    this.curHeadRot.lerp(pose.headRot, blend);
+
     this.pelvis.position.copy(this.curPelvisPos);
-
-    const pushPelvisTurn = snap.isPushing ? -sideSign * 0.62 : 0;
-    const stancePelvisYaw = sideSign * 1.26 + pushPelvisTurn + deckYaw * 0.85;
-    const targetPelvisRot = new THREE.Vector3(
-      snap.boardPitch * 0.35 + (grabId === 'GRAB_METHOD' ? -0.25 : 0),
-      stancePelvisYaw + snap.upperBodyYaw * 0.35,
-      -snap.steer * 0.24 + (snap.state === 'GRINDING' ? -snap.grindBalance * 0.25 : 0)
-    );
-    this.curPelvisRot.lerp(targetPelvisRot, blend);
     this.pelvis.rotation.set(this.curPelvisRot.x, this.curPelvisRot.y, this.curPelvisRot.z);
-
-    const gPitch = grabPose ? grabPose.pitch * tweakMult : 0;
-    const gRoll = grabPose ? grabPose.roll * tweakMult : 0;
-    const armLift = grabPose ? grabPose.armLift * tweakMult : 0;
-
-    const forwardLean = 0.14 + squat * 0.85 + (snap.isPushing ? 0.24 : 0) + gPitch * 0.32 + snap.landingCompress * 0.22;
-    const targetSpineRot = new THREE.Vector3(
-      forwardLean,
-      -sideSign * 0.26 + snap.upperBodyYaw * 0.65,
-      gRoll * 0.35 - snap.steer * 0.14 + (snap.state === 'GRINDING' ? -snap.grindBalance * 0.35 : 0)
-    );
-    this.curSpineRot.lerp(targetSpineRot, blend);
     this.spine.rotation.set(this.curSpineRot.x, this.curSpineRot.y, this.curSpineRot.z);
-
-    const targetHeadRot = new THREE.Vector3(
-      -forwardLean * 0.72 + 0.08,
-      -stancePelvisYaw + sideSign * 0.26 - snap.upperBodyYaw * 0.5,
-      0
-    );
-    this.curHeadRot.lerp(targetHeadRot, blend);
     this.headGroup.rotation.set(this.curHeadRot.x, this.curHeadRot.y, this.curHeadRot.z);
 
-    const frontBoltWorld = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckTf.pos);
-    const backBoltWorld = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckTf.pos);
-
-    if (!snap.isGrounded) {
-      const flipClearance = !snap.isCaught && (Math.abs(snap.flipX) > 0.1 || Math.abs(snap.spinY) > 0.1) ? 0.14 : 0;
-      frontBoltWorld.y += flipClearance;
-      backBoltWorld.y += flipClearance;
-
-      if (grabId === 'GRAB_BENIHANA' || grabId === 'GRAB_CHRIST_AIR') {
-        backBoltWorld.set(sideSign * 0.26, frontBoltWorld.y - 0.16, 0.36);
-      }
-    }
-
-    if (snap.isPushing) {
-      const swing = Math.sin(snap.pushPhase * Math.PI * 2);
-      const pushSideX = sideSign * 0.23;
-      if (snap.isSwitch) {
-        frontBoltWorld.set(pushSideX, 0.03 + Math.max(0, swing) * 0.11, -0.14 - swing * 0.36);
-      } else {
-        backBoltWorld.set(pushSideX, 0.03 + Math.max(0, swing) * 0.11, 0.12 - swing * 0.36);
-      }
-    }
-
-    if (snap.isPushing) {
-      this.curFrontFoot.lerp(frontBoltWorld, fastBlend);
-      this.curBackFoot.lerp(backBoltWorld, fastBlend);
+    if (snap.isPushing || snap.isOffBoard) {
+      this.curFootL.lerp(pose.footLWorld, fastBlend);
+      this.curFootR.lerp(pose.footRWorld, fastBlend);
     } else {
-      this.curFrontFoot.copy(frontBoltWorld);
-      this.curBackFoot.copy(backBoltWorld);
+      // На доске (Riding / Air / Grind / Manual) — мгновенный контакт стоп с болтами деки без отставания!
+      this.curFootL.copy(pose.footLWorld);
+      this.curFootR.copy(pose.footRWorld);
     }
+
+    this.curFootLYaw = THREE.MathUtils.lerp(this.curFootLYaw, pose.footLYaw, blend);
+    this.curFootRYaw = THREE.MathUtils.lerp(this.curFootRYaw, pose.footRYaw, blend);
 
     const invPelvis = new THREE.Matrix4().compose(
       this.pelvis.position,
@@ -426,70 +276,17 @@ export class SkaterCharacter {
       new THREE.Vector3(1, 1, 1)
     ).invert();
 
-    const frontTargetLocal = this.curFrontFoot.clone().applyMatrix4(invPelvis);
-    const backTargetLocal = this.curBackFoot.clone().applyMatrix4(invPelvis);
+    const leftLocal = this.curFootL.clone().applyMatrix4(invPelvis);
+    const rightLocal = this.curFootR.clone().applyMatrix4(invPelvis);
 
-    const targetFrontYaw = (snap.isPushing ? -sideSign * 0.9 : -sideSign * 0.42) + deckYaw * 0.25;
-    this.curFrontFootYaw = THREE.MathUtils.lerp(this.curFrontFootYaw, targetFrontYaw, blend);
-    this.curBackFootYaw = THREE.MathUtils.lerp(this.curBackFootYaw, 0, blend);
+    const kneeSpread = snap.isOffBoard ? 1.0 : 1.05 + snap.crouch * 0.85;
+    solveTwoBoneLegIK(this.legL, new THREE.Vector3(-0.088, -0.02, 0), leftLocal, -kneeSpread, this.curFootLYaw);
+    solveTwoBoneLegIK(this.legR, new THREE.Vector3(0.088, -0.02, 0), rightLocal, kneeSpread, this.curFootRYaw);
 
-    const kneeSpread = 1 + squat * 1.1;
-    solveTwoBoneLegIK(this.legFront, new THREE.Vector3(-0.085, -0.02, 0), frontTargetLocal, -kneeSpread, this.curFrontFootYaw);
-    solveTwoBoneLegIK(this.legBack, new THREE.Vector3(0.085, -0.02, 0), backTargetLocal, kneeSpread, this.curBackFootYaw);
-
-    const targetArmL = new THREE.Vector3(0.12, 0, 0.24);
-    const targetArmR = new THREE.Vector3(-0.12, 0, -0.24);
-    let targetElbowL = -0.45;
-    let targetElbowR = -0.45;
-
-    if (grabId === 'GRAB_CHRIST_AIR') {
-      targetArmL.set(0, 0, 1.48);
-      targetArmR.set(0, 0, -1.48);
-      targetElbowL = 0;
-      targetElbowR = 0;
-    } else if (snap.grabSide !== 'NONE') {
-      if (snap.grabSide === 'RT' || snap.grabSide === 'BOTH') {
-        targetArmR.set(-0.92, 0, -0.22);
-        targetElbowR = -0.68;
-        targetArmL.set(0.22, 0, 0.72 + armLift * 0.65);
-        targetElbowL = -0.32;
-      } else {
-        targetArmL.set(-0.92, 0, 0.22);
-        targetElbowL = -0.68;
-        targetArmR.set(0.22, 0, -0.72 - armLift * 0.65);
-        targetElbowR = -0.32;
-      }
-    } else if (snap.isPushing) {
-      const swing = Math.sin(snap.pushPhase * Math.PI * 2);
-      targetArmL.set(swing * 0.68, 0, 0.24);
-      targetElbowL = -0.58;
-      targetArmR.set(-swing * 0.68, 0, -0.24);
-      targetElbowR = -0.58;
-    } else if (snap.isGrounded && snap.crouch > 0.15) {
-      targetArmL.set(-0.28, 0, 0.14);
-      targetArmR.set(-0.28, 0, -0.14);
-      targetElbowL = -0.35;
-      targetElbowR = -0.35;
-    } else {
-      const isGrinding = snap.state === 'GRINDING';
-      const grindSwing = isGrinding ? snap.grindBalance * 0.35 : 0;
-      const popSwing = !snap.isGrounded && snap.airProgress < 0.28 ? 0.35 : 0;
-      const carveBalance = snap.isGrounded ? snap.steer * 0.22 : 0;
-      const balanceSpread = isGrinding
-        ? 0.82
-        : !snap.isGrounded
-          ? 0.56 + popSwing
-          : 0.2 + snap.landingCompress * 0.65;
-      targetArmL.set(0.12, 0, balanceSpread + grindSwing + carveBalance);
-      targetArmR.set(-0.12, 0, -balanceSpread + grindSwing + carveBalance);
-      targetElbowL = -0.45;
-      targetElbowR = -0.45;
-    }
-
-    this.curArmLRot.lerp(targetArmL, blend);
-    this.curArmRRot.lerp(targetArmR, blend);
-    this.curElbowLRotX = THREE.MathUtils.lerp(this.curElbowLRotX, targetElbowL, blend);
-    this.curElbowRRotX = THREE.MathUtils.lerp(this.curElbowRRotX, targetElbowR, blend);
+    this.curArmLRot.lerp(pose.armLRot, blend);
+    this.curArmRRot.lerp(pose.armRRot, blend);
+    this.curElbowLRotX = THREE.MathUtils.lerp(this.curElbowLRotX, pose.elbowLX, blend);
+    this.curElbowRRotX = THREE.MathUtils.lerp(this.curElbowRRotX, pose.elbowRX, blend);
 
     this.armL.rotation.set(this.curArmLRot.x, this.curArmLRot.y, this.curArmLRot.z);
     this.elbowL.rotation.set(this.curElbowLRotX, 0, 0);
