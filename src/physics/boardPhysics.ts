@@ -555,19 +555,15 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      // Скейтерский шафл (Foot Shuffle) после приземления 180°: плавно разворачивает корпус и деку лицом вперед
+      // Перестановка ног на деке при приземлении 180°: скейт едет ровно по курсу, а скейтер подпрыгивает стопами и меняет стойку
       if (this.switchShuffleDelay > 0) {
         this.switchShuffleDelay = Math.max(0, this.switchShuffleDelay - dt);
-        if (this.switchShuffleDelay === 0 && this.switchStance) {
-          this.switchShuffleAnim = 0.28;
-          this.switchStance = false;
-          this.landingPivotRem += Math.PI;
-          forwardSpeed = Math.abs(forwardSpeed);
+        if (this.switchShuffleDelay === 0) {
+          this.switchShuffleAnim = 0.22;
         }
       }
       if (this.switchShuffleAnim > 0) {
         this.switchShuffleAnim = Math.max(0, this.switchShuffleAnim - dt);
-        this.boardYawOffset = Math.sin((this.switchShuffleAnim / 0.28) * Math.PI) * 0.45;
       }
 
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
