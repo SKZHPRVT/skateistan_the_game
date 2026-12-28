@@ -50,37 +50,38 @@ export class SkaterCharacter {
     const shoeMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
     const soleMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
 
-    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.165, 0.19, 14), jeansMat);
-    hips.scale.set(1.06, 1, 0.78);
+    // Естественные человеческие пропорции таза, талии и грудной клетки
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.19, 14), jeansMat);
+    hips.scale.set(1.04, 1, 0.78);
     hips.castShadow = true;
     this.pelvis.add(hips);
 
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.153, 0.153, 0.032, 14), beltMat);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.147, 0.147, 0.03, 14), beltMat);
     belt.position.set(0, 0.075, 0);
-    belt.scale.set(1.06, 1, 0.79);
+    belt.scale.set(1.04, 1, 0.79);
     this.pelvis.add(belt);
 
     this.spine.position.set(0, 0.08, 0);
     this.pelvis.add(this.spine);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.155, 0.49, 14), hoodieMat);
-    torso.position.set(0, 0.25, 0);
-    torso.scale.set(1.12, 1, 0.74);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.146, 0.48, 14), hoodieMat);
+    torso.position.set(0, 0.245, 0);
+    torso.scale.set(1.05, 1, 0.74);
     torso.castShadow = true;
     this.spine.add(torso);
 
-    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.158, 0.06, 14), hoodieDarkMat);
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.148, 0.055, 14), hoodieDarkMat);
     hem.position.set(0, 0.03, 0);
-    hem.scale.set(1.1, 1, 0.77);
+    hem.scale.set(1.04, 1, 0.77);
     this.spine.add(hem);
 
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.13, 0.045), hoodieDarkMat);
-    pocket.position.set(0, 0.13, -0.115);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.04), hoodieDarkMat);
+    pocket.position.set(0, 0.13, -0.105);
     this.spine.add(pocket);
 
-    const chestStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.178, 0.055, 14), accentMat);
-    chestStripe.position.set(0, 0.28, 0);
-    chestStripe.scale.set(1.12, 1, 0.75);
+    const chestStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.153, 0.05, 14), accentMat);
+    chestStripe.position.set(0, 0.27, 0);
+    chestStripe.scale.set(1.05, 1, 0.75);
     this.spine.add(chestStripe);
 
     [-0.035, 0.035].forEach((xOff) => {
@@ -117,11 +118,11 @@ export class SkaterCharacter {
     capVisor.rotation.x = -0.16;
     this.headGroup.add(capVisor);
 
-    this.armL.position.set(-0.225, 0.44, 0);
+    this.armL.position.set(-0.182, 0.435, 0);
     this.spine.add(this.armL);
     this.buildSeamlessArm(this.armL, this.elbowL, hoodieMat, hoodieDarkMat, skinMat);
 
-    this.armR.position.set(0.225, 0.44, 0);
+    this.armR.position.set(0.182, 0.435, 0);
     this.spine.add(this.armR);
     this.buildSeamlessArm(this.armR, this.elbowR, hoodieMat, hoodieDarkMat, skinMat);
 
@@ -141,10 +142,10 @@ export class SkaterCharacter {
     cuffMat: THREE.Material,
     skinMat: THREE.Material
   ) {
-    const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), sleeveMat);
+    const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 10), sleeveMat);
     shoulder.add(shoulderJoint);
 
-    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.055, 0.25, 10), sleeveMat);
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.24, 10), sleeveMat);
     upperArm.position.set(0, -0.125, 0);
     upperArm.castShadow = true;
     shoulder.add(upperArm);
@@ -152,10 +153,10 @@ export class SkaterCharacter {
     elbow.position.set(0, -0.25, 0);
     shoulder.add(elbow);
 
-    const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), sleeveMat);
+    const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), sleeveMat);
     elbow.add(elbowJoint);
 
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.20, 10), sleeveMat);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.20, 10), sleeveMat);
     forearm.position.set(0, -0.10, 0);
     forearm.castShadow = true;
     elbow.add(forearm);

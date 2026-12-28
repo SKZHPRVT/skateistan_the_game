@@ -73,7 +73,7 @@ export function evaluateGrabOrOffboardPose(
   }
 
   // 3. Грэбы в воздухе + Tweak
-  const isGoofy = snap.isGoofy;
+  const isGoofy = snap.isGoofy !== snap.isSwitch;
   const stanceSign = isGoofy ? -1 : 1;
   const deckYaw = standEuler.y;
   const grabId = snap.activeGrab?.id ?? '';

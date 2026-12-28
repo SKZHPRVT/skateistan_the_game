@@ -11,7 +11,7 @@ export function evaluateAirTrickPose(
   standEuler: THREE.Euler,
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
-  const isGoofy = snap.isGoofy;
+  const isGoofy = snap.isGoofy !== snap.isSwitch;
   const stanceSign = isGoofy ? -1 : 1;
   const deckYaw = standEuler.y;
 
