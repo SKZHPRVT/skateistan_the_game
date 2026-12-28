@@ -429,6 +429,29 @@ export class BoardPhysicsEngine {
 
 
 
+      // Физическая проверка вертикальных стенок подиумов, боксов, заборов и парапетов (чтобы ни один объект не проезжался насквозь!)
+      const moveLen = Math.hypot(this.vel.x, this.vel.z);
+      if (moveLen > 0.05) {
+        const dirX = this.vel.x / moveLen;
+        const dirZ = this.vel.z / moveLen;
+        const perpX = -dirZ * 0.16;
+        const perpZ = dirX * 0.16;
+        for (const side of [0, -1, 1]) {
+          const wallRay = new RAPIER.Ray(
+            { x: this.pos.x + perpX * side, y: this.pos.y + 0.42, z: this.pos.z + perpZ * side },
+            { x: dirX, y: 0, z: dirZ }
+          );
+          const wallHit = world.castRayAndGetNormal(wallRay, 0.46, true);
+          if (wallHit && Math.abs(wallHit.normal.y) < 0.25) {
+            const vn = this.vel.x * wallHit.normal.x + this.vel.z * wallHit.normal.z;
+            if (vn < 0) {
+              this.vel.x -= wallHit.normal.x * vn;
+              this.vel.z -= wallHit.normal.z * vn;
+            }
+          }
+        }
+      }
+
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
@@ -804,6 +827,20 @@ export class BoardPhysicsEngine {
         this.vel.z = THREE.MathUtils.lerp(this.vel.z, pullBack.z * 2.4, dt * 3.5);
       }
 
+      const airHoriz = Math.hypot(this.vel.x, this.vel.z);
+      if (airHoriz > 0.05) {
+        const adx = this.vel.x / airHoriz;
+        const adz = this.vel.z / airHoriz;
+        const aRay = new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.22, z: this.pos.z }, { x: adx, y: 0, z: adz });
+        const aHit = world.castRayAndGetNormal(aRay, 0.45, true);
+        if (aHit && Math.abs(aHit.normal.y) < 0.22) {
+          const vn = this.vel.x * aHit.normal.x + this.vel.z * aHit.normal.z;
+          if (vn < 0) {
+            this.vel.x -= aHit.normal.x * vn;
+            this.vel.z -= aHit.normal.z * vn;
+          }
+        }
+      }
       this.pos.addScaledVector(this.vel, dt);
 
       // Frontflip / Backflip в воздухе при зажатом грэбе + левый стик вверх/вниз (Skate 3)

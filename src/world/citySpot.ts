@@ -340,6 +340,9 @@ function createParkHelpers(world: RAPIER.World, scene: THREE.Scene, rails: RailS
     const copingBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, width, 10).rotateZ(Math.PI / 2), copingMat);
     copingBar.position.set(x, lipY + 0.02, zLip);
     scene.add(copingBar);
+    // Добавляем грайнд-линии по боковым краям верхней площадки квотера
+    rails.push({ x: x - width / 2 + 0.05, yStart: lipY, yEnd: lipY, zStart: Math.min(zLip, backZ), zEnd: Math.max(zLip, backZ) });
+    rails.push({ x: x + width / 2 - 0.05, yStart: lipY, yEnd: lipY, zStart: Math.min(zLip, backZ), zEnd: Math.max(zLip, backZ) });
   }
 
   return { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe };
@@ -423,7 +426,11 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   scene.add(poolMesh);
 
   const poolRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-  world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(pPos), new Uint32Array(pIdx)).setFriction(0.015), poolRb);
+  const doublePoolIdx: number[] = [...pIdx];
+  for (let i = 0; i < pIdx.length; i += 3) {
+    doublePoolIdx.push(pIdx[i], pIdx[i + 2], pIdx[i + 1]);
+  }
+  world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(pPos), new Uint32Array(doublePoolIdx)).setFriction(0.015), poolRb);
 
   // Жёлтый трубчатый коупинг по периметру пула на подиуме (y = 2.62м)
   const poolRimPts: THREE.Vector3[] = [];
@@ -475,7 +482,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   addCylinderRail(-6.4, 1.38, 0.48, -4.2, 0.0, yellowSteelMat, yellowSteelMat, 2);
 
   // Вторая пирамида с правильными клин-заездами + выносной жёлтый ледж
-  addBox(6.4, 1.05, 3.6, 14.0, 0.525, -4.0, darkSlopeConcrete, 0, true);
+  addBox(6.4, 1.05, 3.6, 14.0, 0.525, -4.0, darkSlopeConcrete, 0, true, yellowSteelMat, ['left', 'right']);
   addWedgeRamp(6.4, 1.05, 4.8, 14.0, 2.6, -1, darkSlopeConcrete);
   addWedgeRamp(6.4, 1.05, 4.8, 14.0, -10.6, 1, darkSlopeConcrete);
   addBox(1.4, 0.22, 3.2, 11.2, 1.12, -5.2, lightDeckConcrete, 0, true, yellowSteelMat, ['left', 'right']);
@@ -525,7 +532,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   addFenceLine(-31.8, -45.9, 2.0, -45.9, 2.6);
   addFenceLine(-31.8, 15.9, 31.8, 15.9, 1.85);
 
-  addBox(3.4, 0.45, 2.2, 24.5, 2.82, -41.5, lightDeckConcrete, 0, true);
+  addBox(3.4, 0.45, 2.2, 24.5, 2.82, -41.5, lightDeckConcrete, 0, true, yellowSteelMat, ['left', 'right']);
   addBox(3.0, 0.48, 1.8, 24.5, 2.84, -41.5, planterSoilMat, 0, false);
   const treeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.4, 8), planterSoilMat);
   treeTrunk.position.set(24.5, 4.1, -41.5);
@@ -610,7 +617,7 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   addBox(1.6, 0.54, 10.0, 18.4, 0.27, 8.0, brickMat, 0, true, steelMat, ['left']);
 
   // Сплошной периметр Парка №2: бетонный парапет, забор, деревья и здания вокруг
-  addBox(84, 1.4, 0.5, 0, 0.7, -72.2, darkMat, 0, true);
+  addBox(84, 1.4, 0.5, 0, 0.7, -72.2, darkMat, 0, true, steelMat, ['left', 'right']);
   addBox(84, 1.4, 0.5, 0, 0.7, 24.2, darkMat, 0, true);
   addBox(0.5, 1.4, 96, -40.2, 0.7, -24, darkMat, 0, true);
   addBox(0.5, 1.4, 96, 40.2, 0.7, -24, darkMat, 0, true);
@@ -725,7 +732,7 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   addCylinderRail(0, 1.02, 0.65, -29.8, -34.0, goldMat, darkMat, 2);
 
   // Сплошной периметр ограждения и фонарей по краям 3-го парка (никаких пустот)
-  addBox(56, 1.2, 0.4, 0, 0.6, -52.2, darkMat, 0, true);
+  addBox(56, 1.2, 0.4, 0, 0.6, -52.2, darkMat, 0, true, steelMat, ['left', 'right']);
   addBox(56, 1.2, 0.4, 0, 0.6, 28.2, darkMat, 0, true);
   addBox(0.4, 1.2, 80, -28.2, 0.6, -12, darkMat, 0, true);
   addBox(0.4, 1.2, 80, 28.2, 0.6, -12, darkMat, 0, true);
