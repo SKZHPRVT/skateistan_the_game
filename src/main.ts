@@ -10,6 +10,7 @@ import { TRICK_CATALOG } from './tricks/trickCatalog';
 import { SetTrickAnalyzer } from './tricks/flickAnalyzer';
 import { SkaterCharacter } from './character/skaterMesh';
 import { SkateCameraRig } from './camera/skateCamera';
+import { SkateAudioEngine } from './audio/skateAudio';
 import { createDefaultDeckTexture, applyPhotoToDeck } from './world/deckCustom';
 import { buildSkateboardMesh } from './world/boardMesh';
 import { scanSpotFromPhoto } from './world/spotScanner';
@@ -255,6 +256,9 @@ async function bootstrap() {
   const crashSystem = new CrashLabSystem();
   const skate = new BoardPhysicsEngine();
   const camRig = new SkateCameraRig();
+  const audio = new SkateAudioEngine();
+  window.addEventListener('touchstart', () => audio.unlock(), { passive: true });
+  window.addEventListener('mousedown', () => audio.unlock());
   let rails: RailSegment[] = [];
 
   const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
@@ -629,7 +633,8 @@ async function bootstrap() {
       const input = readInput();
       skate.step(fixedDt, world, input, rails, {
         onLandTrick: (name, pts, clean) => {
-          if (name) {
+          audio.playLand(0.65);
+      if (name) {
             addLineTrick(name, pts);
             hapticImpact(clean ? 'heavy' : 'medium');
           }
@@ -735,6 +740,7 @@ async function bootstrap() {
         camera.updateProjectionMatrix();
         renderer.setSize(curW, curH);
       }
+      audio.update(snap, frameDt);
       camRig.update(camera, snap, frameDt);
       renderer.render(scene, camera);
     }

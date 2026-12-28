@@ -18,7 +18,7 @@
 - [x] **2.1. Визуальный SVG-трейл правого стика (`Flick-It Trail`)** (`src/tricks/flickAnalyzer.ts`).
 - [x] **2.2. Полная таблица из 16 флипов и шовитов (добавить `Varial Kickflip`, `Varial Heelflip`, `Nollie Varial Kick/Heel`, `Nollie Inward Heel`, `Nollie Laser Flip`)** (`src/tricks/trickCatalog.ts` + `src/tricks/flickAnalyzer.ts`).
 - [x] **2.3. Реальная зависимость высоты прыжка (`Rear Foot Force` / `Front Foot Force`) и скорости крутки от времени удержания `ollie_antici` (`40..470 мс`)** (`src/physics/boardPhysics.ts`).
-- [ ] **2.4. Вращение корпуса в воздухе (`180 / 360 / 540 / 720`) с предварительным закручиванием плеч (`Pre-Wind`) и докруткой при посадке (`Snap-to-Stance`)** (`src/physics/boardPhysics.ts`).
+- [x] **2.4. Вращение корпуса в воздухе (`180 / 360 / 540 / 720`) с предварительным закручиванием плеч (`Pre-Wind`) и докруткой при посадке (`Snap-to-Stance`)** (`src/physics/boardPhysics.ts`).
 
 ---
 
@@ -41,5 +41,5 @@
 ## БЛОК 5. Персонаж, Камера и Звук (`SkaterBodyPres`, `1.shk`, `AudioSurfaceMap`)
 - [x] **5.1. Анатомический скейтер без градиентов + гнутая 3D-дека с ноузом, тейлом и конкейвом** (`src/character/skaterMesh.ts` + `src/world/boardMesh.ts`).
 - [x] **5.2. Плавный spring-damper интерполятор суставов скейтера** (`src/character/skaterMesh.ts`).
-- [ ] **5.3. Камера оператора (`Low Cam` / `High Cam`) с кривыми из `data/camera/1.shk` и динамическим лагом при вылетах** (`src/camera/skateCamera.ts`).
-- [ ] **5.4. Процедурный WebAudio-синтезатор звуков скейтборда (щелчок тейлом, качение колес по бетону, скрежет металла на грайнде, приземление)** (`src/audio/skateAudio.ts`).
+- [x] **5.3. Камера оператора (`Low Cam` / `High Cam`) с кривыми из `data/camera/1.shk` и динамическим лагом при вылетах** (`src/camera/skateCamera.ts`).
+- [x] **5.4. Процедурный WebAudio-синтезатор звуков скейтборда (щелчок тейлом, качение колес по бетону, скрежет металла на грайнде, приземление)** (`src/audio/skateAudio.ts`).
