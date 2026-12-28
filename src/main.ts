@@ -543,6 +543,15 @@ async function bootstrap() {
       return;
     }
 
+    if (skate.activeRail !== null) {
+      const grindGrab = analyzer.rtPressed ? TRICK_CATALOG.GRAB_NOSEGRAB : TRICK_CATALOG.GRAB_TAILGRAB;
+      skate.activeGrab = grindGrab;
+      addLineTrick(`Grind ${grindGrab.name}`, 150);
+      showBanner(`GRIND ${grindGrab.name.toUpperCase()}`, '#f59e0b');
+      hapticImpact('light');
+      return;
+    }
+
     if (!skate.isGrounded) {
       const grab = analyzer.ltPressed && analyzer.rtPressed
         ? TRICK_CATALOG.GRAB_CHRIST_AIR
