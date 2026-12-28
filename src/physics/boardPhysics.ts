@@ -565,7 +565,7 @@ export class BoardPhysicsEngine {
         if (this.switchShuffleDelay === 0 && this.switchStance) {
           this.switchShuffleAnim = 0.42;
           this.switchStance = false;
-          this.shuffleYawRem = this.lastSpinSign * Math.PI;
+          this.shuffleYawRem = -this.lastSpinSign * Math.PI;
         }
       }
       if (this.switchShuffleAnim > 0) {
@@ -581,7 +581,7 @@ export class BoardPhysicsEngine {
         this.popSnapPitch = pivotArc * 0.24; // приподнимаем ноуз на задней подвеске
         this.upperBodyYaw = -this.lastSpinSign * pivotArc * 0.45; // плечи ведут поворот в ту же сторону!
         if (nextT >= 0.5 && forwardSpeed < 0) {
-          forwardSpeed = Math.abs(forwardSpeed) * 0.96;
+          forwardSpeed = Math.abs(forwardSpeed);
         }
       }
 
