@@ -753,17 +753,17 @@ async function bootstrap() {
         const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
         if (snap.isOffBoard) {
           stateEl.textContent = snap.speed > 0.4 ? 'RUNNING (OFF-BOARD)' : 'WALKING (OFF-BOARD)';
-          const rightX = Math.cos(snap.yaw);
-          const rightZ = -Math.sin(snap.yaw);
-          boardGroup.position.set(
-            snap.pos.x + rightX * 0.25,
-            snap.pos.y + 0.44 + Math.sin(snap.walkPhase * Math.PI * 2) * 0.02,
-            snap.pos.z + rightZ * 0.25
-          );
-          boardGroup.rotation.set(0, snap.yaw + Math.PI / 2, 0);
+          if (boardGroup.parent !== character.rightHandSocket) {
+            character.rightHandSocket.add(boardGroup);
+          }
+          boardGroup.position.set(0, 0, 0);
+          boardGroup.rotation.set(0, 0, 0);
           visualPivot.position.set(0, 0, 0);
-          visualPivot.rotation.set(0.18, 0, Math.PI / 2.2, 'YXZ');
+          visualPivot.rotation.set(0, 0, 0);
         } else {
+          if (boardGroup.parent !== scene) {
+            scene.add(boardGroup);
+          }
           if (snap.state === 'GRINDING') stateEl.textContent = `${snap.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
           else if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN • ${stanceLabel}`;
           else if (snap.state === 'WALLRIDE') stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
