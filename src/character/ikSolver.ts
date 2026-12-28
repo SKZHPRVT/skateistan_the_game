@@ -52,11 +52,11 @@ export function solveTwoBoneLegIK(
   const rollToFoot = Math.atan2(localX, Math.hypot(dir.y, localZ));
 
   limb.rootPivot.rotation.order = 'YXZ';
-  limb.rootPivot.rotation.set(pitchToFoot - hipFlex, bendYaw, rollToFoot);
+  limb.rootPivot.rotation.set(pitchToFoot + hipFlex, bendYaw, rollToFoot);
 
   limb.midPivot.rotation.order = 'XYZ';
-  limb.midPivot.rotation.set(kneeBend, 0, 0);
+  limb.midPivot.rotation.set(-kneeBend, 0, 0);
 
   limb.endPivot.rotation.order = 'YXZ';
-  limb.endPivot.rotation.set(-(pitchToFoot - hipFlex + kneeBend), footYawLocal - bendYaw, -rollToFoot);
+  limb.endPivot.rotation.set(-(pitchToFoot + hipFlex - kneeBend), footYawLocal - bendYaw, -rollToFoot);
 }
