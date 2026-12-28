@@ -685,16 +685,24 @@ export class BoardPhysicsEngine {
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      const climbedVert = ground.slopePitch < -0.30 && forwardSpeed > 4.2 && (this.pos.y > 1.85 || nextGround.slopePitch > -0.1);
-      if (climbedVert) {
+      const reachedVertCoping = ground.slopePitch < -0.38 && Math.abs(forwardSpeed) > 4.0 && this.pos.y > 2.6 && nextGround.slopePitch > -0.15;
+      const launchedFunbox = ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 4.0 && this.pos.y <= 2.6 && nextGround.slopePitch > -0.08;
+      if (reachedVertCoping) {
+        // Вылет строго над коупингом верт-халфпайпа!
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
-    this.expectedAirDuration = 0.72;
-        this.vel.y = Math.abs(forwardSpeed) * 0.94;
-        this.expectedAirDuration = Math.max(0.55, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
+        this.vel.y = Math.abs(forwardSpeed) * 0.96;
+        this.expectedAirDuration = Math.max(0.65, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
         this.vel.x *= 0.16;
         this.vel.z *= 0.16;
+      } else if (launchedFunbox) {
+        // Перелет через вершину фанбокса или спайна боула с сохранением горизонтальной скорости!
+        this.isGrounded = false;
+        this.isVertAir = false;
+        this.airElapsed = 0;
+        this.vel.y = Math.max(2.6, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.95);
+        this.expectedAirDuration = Math.max(0.45, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
         this.isGrounded = false;
         this.airElapsed = 0;
