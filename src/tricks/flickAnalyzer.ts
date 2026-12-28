@@ -183,17 +183,26 @@ export class SetTrickAnalyzer {
   }
 
   private resolveGrab(nx: number, ny: number, lt: boolean, rt: boolean): TrickDefinition {
+    // LT + RT (Double Grabs из skater.bin: ROCKET_AIR, CHRIST_AIR, STIFFY)
     if (lt && rt) {
-      if (ny > 0.45) return TRICK_CATALOG.GRAB_ROCKET;
+      if (ny > 0.42) return TRICK_CATALOG.GRAB_ROCKET;
+      if (ny < -0.42) return TRICK_CATALOG.GRAB_STIFFY;
       return TRICK_CATALOG.GRAB_CHRIST_AIR;
     }
-    if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEGRAB;
-    if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILGRAB;
+    // RT (Back-hand grabs: INDY, MUTE, STALEFISH, BENIHANA, NOSEGRAB, TAILGRAB, TUCK_KNEE)
     if (rt) {
-      if (nx < -0.35) return TRICK_CATALOG.GRAB_BENIHANA;
-      if (nx > 0.35) return TRICK_CATALOG.GRAB_STALEFISH;
+      if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_MUTE;
+      if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEGRAB;
+      if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILGRAB;
+      if (nx < -0.38) return TRICK_CATALOG.GRAB_BENIHANA;
+      if (nx > 0.38) return TRICK_CATALOG.GRAB_STALEFISH;
+      if (Math.abs(nx) > 0.18 && ny < -0.18) return TRICK_CATALOG.GRAB_TUCK_KNEE;
       return TRICK_CATALOG.GRAB_INDY;
     }
+    // LT (Front-hand grabs: MELON, METHOD, JAPAN, NOSEBONE, TAILBONE)
+    if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_JAPAN;
+    if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEBONE;
+    if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILBONE;
     if (nx > 0.35) return TRICK_CATALOG.GRAB_METHOD;
     return TRICK_CATALOG.GRAB_MELON;
   }

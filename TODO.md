@@ -32,9 +32,9 @@
 ---
 
 ## БЛОК 4. Мануалы, Реверты, Верт-эиры и Грэбы (`MANUAL_CLASS`, `revert_class`, `GRAB_CLASS`)
-- [ ] **4.1. Мануалы (`Manual` / `Nose Manual`) с таймером `manualHoldTimer`, плавным входом после приземления без разрыва комбо и флипом на выходе** (`src/tricks/flickAnalyzer.ts` + `src/physics/boardPhysics.ts`).
-- [ ] **4.2. Верт-вылеты из квотерпайпа (`Vert Air`) с автоматическим захватом радиуса и чистым вкатыванием (`Transition Re-entry`)** (`src/physics/boardPhysics.ts`).
-- [ ] **4.3. Полный набор грэбов (`LT / RT` + правый стик + `Tweak`: `Indy`, `Melon`, `Method`, `Stalefish`, `Nosegrab`, `Tailgrab`, `Benihana`, `Rocket Air`, `Christ Air`, `One-Foot` / `No-Foot`)** (`src/tricks/trickCatalog.ts` + `src/character/skaterMesh.ts`).
+- [x] **4.1. Мануалы (`Manual` / `Nose Manual`) с таймером `manualHoldTimer`, плавным входом после приземления без разрыва комбо и флипом на выходе** (`src/tricks/flickAnalyzer.ts` + `src/physics/boardPhysics.ts`).
+- [x] **4.2. Верт-вылеты из квотерпайпа (`Vert Air`) с автоматическим захватом радиуса и чистым вкатыванием (`Transition Re-entry`)** (`src/physics/boardPhysics.ts`).
+- [x] **4.3. Полный набор грэбов (`LT / RT` + правый стик + `Tweak`: `Indy`, `Melon`, `Method`, `Stalefish`, `Nosegrab`, `Tailgrab`, `Benihana`, `Rocket Air`, `Christ Air`, `One-Foot` / `No-Foot`)** (`src/tricks/trickCatalog.ts` + `src/character/skaterMesh.ts`).
 
 ---
 

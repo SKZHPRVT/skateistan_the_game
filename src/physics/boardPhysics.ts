@@ -48,6 +48,8 @@ export class BoardPhysicsEngine {
   private shoulderPreWind = 0;
   private upperBodyYaw = 0;
   private manualBalance = 0;
+  private manualElapsed = 0;
+  private prevManualType: 'NONE' | 'MANUAL' | 'NOSE_MANUAL' = 'NONE';
   private airProgress = 0;
   private airElapsed = 0;
   private isCaught = false;
@@ -491,7 +493,7 @@ export class BoardPhysicsEngine {
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
       // Вылет из радиуса квотерпайпа строго у коупинга (Lip Launch)
-      const climbedVert = ground.slopePitch < -0.34 && forwardSpeed > 4.5 && (this.pos.y > 2.55 || nextGround.slopePitch > -0.1);
+      const climbedVert = ground.slopePitch < -0.30 && forwardSpeed > 4.2 && (this.pos.y > 1.85 || nextGround.slopePitch > -0.1);
       if (climbedVert) {
         this.isGrounded = false;
         this.isVertAir = true;
@@ -510,11 +512,20 @@ export class BoardPhysicsEngine {
 
         let targetPitch = -nextGround.slopePitch + this.kickturnPitch;
         if (input.manual !== 'NONE') {
+          this.manualElapsed += dt;
+          this.prevManualType = input.manual;
           this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * SK8_CONSTANTS.manualCorrectiveForce) * dt;
           this.manualBalance = THREE.MathUtils.clamp(this.manualBalance, -0.95, 0.95);
           const sign = input.manual === 'MANUAL' ? 1 : -1;
           targetPitch += sign * (0.24 + this.manualBalance * 0.08);
         } else {
+          if (this.prevManualType !== 'NONE' && this.manualElapsed > 0.35) {
+            const mName = this.prevManualType === 'MANUAL' ? 'Manual' : 'Nose Manual';
+            const mPts = Math.min(800, Math.round(100 + this.manualElapsed * 140));
+            events.onLandTrick(mName, mPts, true);
+          }
+          this.prevManualType = 'NONE';
+          this.manualElapsed = 0;
           this.manualBalance = THREE.MathUtils.lerp(this.manualBalance, 0, dt * 10);
         }
         this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, targetPitch, dt * 16);
