@@ -345,7 +345,7 @@ export class BoardPhysicsEngine {
   }
 
   private sampleBoardContact(world: RAPIER.World, x: number, y: number, z: number, yaw: number) {
-    const originY = y + 0.68;
+    const originY = y + 1.15;
     const halfBase = this.WHEELBASE * 0.5;
     const fwdX = -Math.sin(yaw);
     const fwdZ = -Math.cos(yaw);
@@ -404,7 +404,7 @@ export class BoardPhysicsEngine {
           { x: dirX, y: 0, z: dirZ }
         );
         const wallHit = world.castRayAndGetNormal(wallRay, 0.48, true);
-        if (wallHit && Math.abs(wallHit.normal.y) < 0.16) {
+        if (wallHit && Math.abs(wallHit.normal.y) < 0.08) {
           // Скользим вдоль стенки вместо проваливания внутрь коллайдера
           const dot = this.vel.x * wallHit.normal.x + this.vel.z * wallHit.normal.z;
           if (dot < 0) {

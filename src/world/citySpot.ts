@@ -84,7 +84,8 @@ function createDepthMaterial(
     bumpMap,
     bumpScale,
     roughness,
-    metalness: 0.06
+    metalness: 0.06,
+    side: THREE.DoubleSide
   });
 }
 
@@ -281,7 +282,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
 
   // Стрит-подиум со скатом, 6 ступенями и наклонным хэндрейлом справа
   addBox(10, 1.1, 11, 18.5, 0.73, -20, plazaSlabMat, 0, true, ['left']);
-  addBox(10, 1.1, 6.8, 18.5, 0.22, -11.6, concreteMat, -0.165);
+  addBox(10, 1.1, 7.6, 18.5, 0.10, -11.2, concreteMat, -0.165);
   for (let i = 0; i < 6; i++) {
     const stepH = 1.1 - i * 0.18;
     const stepZ = -25.8 - i * 0.55;
@@ -293,8 +294,8 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   // 3. ЦЕНТРАЛЬНЫЙ A-FRAME ФАНБОКС С КИНК-РЕЙЛОМ И ГРАНЯМИ (Z = -42 .. -64)
   // ============================================================================
   addBox(7.2, 0.85, 6.0, 0, 0.425, -52, plazaSlabMat, 0, true, ['left', 'right']);
-  addBox(7.2, 0.85, 5.4, 0, 0.18, -46.5, concreteMat, 0.16, false, ['left', 'right']);
-  addBox(7.2, 0.85, 5.4, 0, 0.18, -57.5, concreteMat, -0.16, false, ['left', 'right']);
+  addBox(7.2, 0.85, 6.0, 0, -0.02, -46.2, concreteMat, 0.155, false, ['left', 'right']);
+  addBox(7.2, 0.85, 6.0, 0, -0.02, -57.8, concreteMat, -0.155, false, ['left', 'right']);
   // Центральный рейл через весь фанбокс (подъем -> стол -> спуск)
   addCylinderRail(0, 0.42, 1.28, -44.2, -49.0);
   addCylinderRail(0, 1.28, 1.28, -49.0, -55.0);
