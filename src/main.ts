@@ -25,7 +25,7 @@ async function bootstrap() {
     <style>
       * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
       body, html { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
-      #canvas-wrap { position: fixed; inset: 0; }
+      #canvas-wrap, #canvas-wrap canvas { position: fixed; inset: 0; width: 100vw !important; height: 100vh !important; display: block; }
       #hud {
         position: fixed;
         top: calc(8px + var(--tg-content-safe-area-inset-top, 0px));
