@@ -744,7 +744,7 @@ async function bootstrap() {
         }
 
         character.root.position.copy(snap.pos);
-        character.root.rotation.y = snap.yaw;
+        character.root.rotation.y = snap.isSwitch ? snap.yaw + Math.PI : snap.yaw;
         character.update(snap, elapsedSec, frameDt);
 
         const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
