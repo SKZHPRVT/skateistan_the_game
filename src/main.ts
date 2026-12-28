@@ -581,6 +581,28 @@ async function bootstrap() {
 
 
 
+  const btnWalk = document.getElementById('btn-walk')!;
+  const toggleWalkMode = () => {
+    if (crashSystem.active) return;
+    hapticImpact('medium');
+    const nowWalking = skate.toggleOffBoard({
+      onLandTrick: () => {},
+      onBail: () => {},
+      onGrindStart: () => {},
+      onGrindTick: () => {},
+      onPump: () => {},
+      onWallride: () => {},
+      onPushStep: () => {},
+      onRevert: () => {},
+      onCatch: () => { audio.playCatch(); hapticImpact('heavy'); }
+    });
+    btnWalk.textContent = nowWalking ? 'CAVE\nMAN' : 'WALK';
+    btnWalk.classList.toggle('active', nowWalking);
+    showBanner(nowWalking ? 'OFF-BOARD (WALK / RUN)' : 'CAVEMAN!', '#fbbf24');
+  };
+  btnWalk.addEventListener('touchstart', (e) => { e.preventDefault(); toggleWalkMode(); }, { passive: false });
+  btnWalk.addEventListener('click', (e) => { e.preventDefault(); toggleWalkMode(); });
+
   document.getElementById('btn-foot')!.addEventListener('touchstart', (e) => { e.preventDefault(); triggerFoot(); }, { passive: false });
   document.getElementById('btn-foot')!.addEventListener('click', triggerFoot);
 
@@ -590,6 +612,7 @@ async function bootstrap() {
     if (e.code === 'KeyQ') updateTriggerState('LT', true);
     if (e.code === 'KeyE') updateTriggerState('RT', true);
     if (e.code === 'Space') triggerFoot();
+    if (e.code === 'KeyY') toggleWalkMode();
     if (e.code === 'KeyB') triggerBail();
     if (e.code === 'KeyR') resetSkater();
   });
