@@ -134,8 +134,8 @@ export function evaluateLocomotionPose(
   );
 
   // 4. Углы стоп на деке
-  const frontAngle = stanceSign * 0.42 + deckYaw * 0.25;
-  const backAngle = stanceSign * 1.38 + deckYaw * 0.25;
+  const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
+  const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;
   const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.05 : frontAngle);
   const footRYaw = isGoofy ? (snap.isPushing ? -0.05 : frontAngle) : backAngle;
 

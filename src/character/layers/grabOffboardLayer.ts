@@ -114,8 +114,8 @@ export function evaluateGrabOrOffboardPose(
   const spineRot = new THREE.Vector3(forwardLean, -stanceSign * 0.28, gRoll * 0.38);
   const headRot = new THREE.Vector3(-forwardLean * 0.72 + 0.08, -pelvisYaw + stanceSign * 0.28, 0);
 
-  const frontAngle = stanceSign * 0.42 + deckYaw * 0.25;
-  const backAngle = stanceSign * 1.38 + deckYaw * 0.25;
+  const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
+  const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;
 
   const armLRot = new THREE.Vector3(0.15, 0, 0.35);
   const armRRot = new THREE.Vector3(-0.15, 0, -0.35);

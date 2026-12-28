@@ -66,8 +66,8 @@ export function evaluateGrindManualPose(
     balance * 0.22
   );
 
-  const frontAngle = stanceSign * 0.42 + deckYaw * 0.35;
-  const backAngle = stanceSign * 1.38 + deckYaw * 0.35;
+  const frontAngle = -stanceSign * 0.62 + deckYaw * 0.35;
+  const backAngle = -stanceSign * 0.08 + deckYaw * 0.35;
   const footLYaw = isGoofy ? backAngle : frontAngle;
   const footRYaw = isGoofy ? frontAngle : backAngle;
 
