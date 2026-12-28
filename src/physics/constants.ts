@@ -5,8 +5,8 @@ export const SK8_CONSTANTS = {
   slideFrictionForce: 0.42,     // 1 Slide Friction Force
   brakeForce: 15.0,             // 2 Brake Force
   pushForce: 9.75,              // 3 Push Force
-  frontFootForce: 7.85,          // 4 Front Foot Force (Nollie pop)
-  rearFootForce: 8.40,           // 5 Rear Foot Force (Ollie pop)
+  frontFootForce: 7.42,          // 4 Front Foot Force (Nollie pop)
+  rearFootForce: 7.95,           // 5 Rear Foot Force (Ollie pop)
   speedConservationForce: 0.94, // 6 Speed Conservation Force
   manualCorrectiveForce: 1.55,  // 7 Manul Corrective Force
   pumpForce: 8.6,               // 8 Pump Force

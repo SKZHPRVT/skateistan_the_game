@@ -609,12 +609,13 @@ export class BoardPhysicsEngine {
           const contactPulse = this.pushPhase >= 0.26 && this.pushPhase <= 0.78
             ? Math.sin(((this.pushPhase - 0.26) / 0.52) * Math.PI) * 1.65
             : 0.08;
-          const speedRoom = Math.max(0.18, 1 - Math.max(0, forwardSpeed) / SK8_CONSTANTS.maxSpeed);
-
-          forwardSpeed = Math.min(
+          const travelDir = forwardSpeed < -0.5 ? -1 : 1;
+          const speedRoom = Math.max(0.18, 1 - Math.abs(forwardSpeed) / SK8_CONSTANTS.maxSpeed);
+          const nextAbs = Math.min(
             SK8_CONSTANTS.maxSpeed,
-            forwardSpeed + SK8_CONSTANTS.pushForce * contactPulse * (0.45 + 0.85 * speedRoom) * dt
+            Math.abs(forwardSpeed) + SK8_CONSTANTS.pushForce * contactPulse * (0.45 + 0.85 * speedRoom) * dt
           );
+          forwardSpeed = travelDir * nextAbs;
         } else {
           this.isPushing = false;
           this.pushPhase = THREE.MathUtils.lerp(this.pushPhase, 0, dt * 10);
