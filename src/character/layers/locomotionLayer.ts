@@ -81,11 +81,8 @@ export function evaluateLocomotionPose(
     pushPelvisTurn = 0;
     pushLeanFwd = 0.32 + pushCrouch * 0.95;
 
-    if (isGoofy) {
-      footRWorld.set(0.235, footY, footZ);
-    } else {
-      footLWorld.set(-0.235, footY, footZ);
-    }
+    // Левая нога (footLWorld) всегда толкается слева от деки (-0.235), правая опорная на деке
+    footLWorld.set(-0.235, footY, footZ);
   }
 
   // 2. Позиция таза (Pelvis): Regular -> грудь направо (-1.22 рад), Goofy -> грудь налево (+1.22 рад)
