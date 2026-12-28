@@ -54,7 +54,7 @@ export class SetTrickAnalyzer {
     path.setAttribute('stroke-width', '4');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
-    path.setAttribute('style', 'opacity:0;transition:opacity 0.25s;');
+    path.setAttribute('opacity', '0');
     svg.appendChild(path);
     pad.insertBefore(svg, this.knobEl);
     this.trailPathEl = path;
@@ -213,10 +213,16 @@ export class SetTrickAnalyzer {
     const dy = last.y - first.y;
     if (Math.hypot(dx, dy) < 0.32) return false;
 
+    // Late Backfoot Flips (skater.bin: LATEBACKFOOTKICKFLIP / LATEBACKFOOTHEELFLIP) при свайпе вниз-вбок в воздухе
+    if (dy < -0.32 && Math.abs(dx) > 0.26) {
+      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_BACKFOOT_KICKFLIP : TRICK_CATALOG.LATE_BACKFOOT_HEELFLIP);
+      return true;
+    }
+
     if (Math.abs(dx) > Math.abs(dy)) {
-      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.KICKFLIP : TRICK_CATALOG.HEELFLIP);
+      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_KICKFLIP : TRICK_CATALOG.LATE_HEELFLIP);
     } else {
-      this.cb.onAirFlip(dx <= 0 ? TRICK_CATALOG.POP_SHUVIT : TRICK_CATALOG.FS_POP_SHUVIT);
+      this.cb.onAirFlip(dx <= 0 ? TRICK_CATALOG.LATE_SHUVIT : TRICK_CATALOG.LATE_FS_SHUVIT);
     }
     return true;
   }
@@ -247,32 +253,51 @@ export class SetTrickAnalyzer {
     });
 
     const last = this.samples[this.samples.length - 1];
+    const prev = this.samples[Math.max(0, this.samples.length - 2)];
+    const endHoldMs = last.t - prev.t;
+    const isDoubleFlipHold = endHoldMs > 125;
+
     const holdMs = Math.max(SK8_CONSTANTS.anticipationMinMs, last.t - this.downTime);
     const chargeT = Math.min(1, (holdMs - SK8_CONSTANTS.anticipationMinMs) / (SK8_CONSTANTS.anticipationMaxMs - SK8_CONSTANTS.anticipationMinMs));
-    const popMultiplier = 0.88 + chargeT * 0.38;
+    const popMultiplier = 0.86 + chargeT * 0.42;
 
-    // 1. Классический щелчок (вниз -> вверх): порог 0.44 как в отзывчивом Flick-It
+    // 1. Классический щелчок (вниз -> вверх)
     if (minY < -0.26 && last.y - minY > 0.44 && minYIdx < this.samples.length - 1) {
       const endX = last.x;
-      const hasLeftScoop = bottomScoopMinX < -0.42;
-      const hasRightScoop = bottomScoopMaxX > 0.42;
+      const leftScoopDepth = -bottomScoopMinX;
+      const rightScoopDepth = bottomScoopMaxX;
 
       let trick = TRICK_CATALOG.OLLIE;
-      // Классические дуги Skate 3:
-      // Tre Flip: закрутка влево-вниз -> выброс вправо-вверх (или влево-вверх)
-      if (hasLeftScoop && endX > 0.22) trick = TRICK_CATALOG.TRE_FLIP;
-      // Laser Flip: закрутка вправо-вниз -> выброс влево-вверх
-      else if (hasRightScoop && endX < -0.22) trick = TRICK_CATALOG.LASER_FLIP;
-      // Hardflip: короткий уход вправо-вниз -> выброс вправо-вверх
-      else if (hasRightScoop && endX > 0.24 && bottomScoopMaxX < 0.72) trick = TRICK_CATALOG.HARDFLIP;
-      // Inward Heelflip: короткий уход влево-вниз -> выброс влево-вверх
-      else if (hasLeftScoop && endX < -0.24 && bottomScoopMinX > -0.72) trick = TRICK_CATALOG.INWARD_HEEL;
-      // Pop Shuvit / FS Pop Shuvit: закрутка внизу -> ровный выход вверх
-      else if (hasLeftScoop && Math.abs(endX) <= 0.24) trick = TRICK_CATALOG.POP_SHUVIT;
-      else if (hasRightScoop && Math.abs(endX) <= 0.24) trick = TRICK_CATALOG.FS_POP_SHUVIT;
-      // Kickflip / Heelflip: прямой щелчок вниз -> диагональ влево-вверх / вправо-вверх
-      else if (endX < -0.26) trick = TRICK_CATALOG.KICKFLIP;
-      else if (endX > 0.26) trick = TRICK_CATALOG.HEELFLIP;
+
+      if (leftScoopDepth > 0.74 && endX > 0.22) {
+        trick = TRICK_CATALOG.TRE_FLIP;
+      } else if (rightScoopDepth > 0.74 && endX < -0.22) {
+        trick = TRICK_CATALOG.LASER_FLIP;
+      } else if (leftScoopDepth > 0.36 && endX > 0.22) {
+        trick = TRICK_CATALOG.VARIAL_KICKFLIP;
+      } else if (rightScoopDepth > 0.36 && endX < -0.22) {
+        trick = TRICK_CATALOG.VARIAL_HEELFLIP;
+      } else if (rightScoopDepth > 0.68 && endX > 0.24) {
+        trick = TRICK_CATALOG.HARDFLIP_360;
+      } else if (leftScoopDepth > 0.68 && endX < -0.24) {
+        trick = TRICK_CATALOG.INWARD_HEEL_360;
+      } else if (rightScoopDepth > 0.35 && endX > 0.24) {
+        trick = TRICK_CATALOG.HARDFLIP;
+      } else if (leftScoopDepth > 0.35 && endX < -0.24) {
+        trick = TRICK_CATALOG.INWARD_HEEL;
+      } else if (leftScoopDepth > 0.74 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.SHUVIT_360;
+      } else if (rightScoopDepth > 0.74 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.FS_SHUVIT_360;
+      } else if (leftScoopDepth > 0.36 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.POP_SHUVIT;
+      } else if (rightScoopDepth > 0.36 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.FS_POP_SHUVIT;
+      } else if (endX < -0.26) {
+        trick = isDoubleFlipHold ? TRICK_CATALOG.DOUBLE_KICKFLIP : TRICK_CATALOG.KICKFLIP;
+      } else if (endX > 0.26) {
+        trick = isDoubleFlipHold ? TRICK_CATALOG.DOUBLE_HEELFLIP : TRICK_CATALOG.HEELFLIP;
+      }
 
       this.cb.onTrick(trick, popMultiplier);
       return true;
@@ -281,11 +306,36 @@ export class SetTrickAnalyzer {
     // 2. Нолли-щелчок (вверх -> вниз)
     if (maxY > 0.26 && maxY - last.y > 0.44 && maxYIdx < this.samples.length - 1) {
       const endX = last.x;
+      const rightTopDepth = topScoopMaxX;
+      const leftTopDepth = -topScoopMinX;
+
       let trick = TRICK_CATALOG.NOLLIE;
-      if (topScoopMaxX > 0.42 && endX < -0.22) trick = TRICK_CATALOG.NOLLIE_360_FLIP;
-      else if (topScoopMinX < -0.42 && endX < -0.22) trick = TRICK_CATALOG.NOLLIE_HARDFLIP;
-      else if (endX < -0.26) trick = TRICK_CATALOG.NOLLIE_KICKFLIP;
-      else if (endX > 0.26) trick = TRICK_CATALOG.NOLLIE_HEELFLIP;
+
+      if (rightTopDepth > 0.74 && endX < -0.22) {
+        trick = TRICK_CATALOG.NOLLIE_360_FLIP;
+      } else if (leftTopDepth > 0.74 && endX > 0.22) {
+        trick = TRICK_CATALOG.NOLLIE_LASER_FLIP;
+      } else if (rightTopDepth > 0.36 && endX < -0.22) {
+        trick = TRICK_CATALOG.NOLLIE_VARIAL_KICKFLIP;
+      } else if (leftTopDepth > 0.36 && endX > 0.22) {
+        trick = TRICK_CATALOG.NOLLIE_VARIAL_HEELFLIP;
+      } else if (leftTopDepth > 0.35 && endX < -0.24) {
+        trick = TRICK_CATALOG.NOLLIE_HARDFLIP;
+      } else if (rightTopDepth > 0.35 && endX > 0.24) {
+        trick = TRICK_CATALOG.NOLLIE_INWARD_HEEL;
+      } else if (rightTopDepth > 0.74 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.NOLLIE_360_SHUVIT;
+      } else if (leftTopDepth > 0.74 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.NOLLIE_FS_360_SHUVIT;
+      } else if (rightTopDepth > 0.36 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.NOLLIE_POP_SHUVIT;
+      } else if (leftTopDepth > 0.36 && Math.abs(endX) <= 0.24) {
+        trick = TRICK_CATALOG.NOLLIE_FS_POP_SHUVIT;
+      } else if (endX < -0.26) {
+        trick = isDoubleFlipHold ? TRICK_CATALOG.NOLLIE_DOUBLE_KICKFLIP : TRICK_CATALOG.NOLLIE_KICKFLIP;
+      } else if (endX > 0.26) {
+        trick = isDoubleFlipHold ? TRICK_CATALOG.NOLLIE_DOUBLE_HEELFLIP : TRICK_CATALOG.NOLLIE_HEELFLIP;
+      }
 
       this.cb.onTrick(trick, popMultiplier);
       return true;

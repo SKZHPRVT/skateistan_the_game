@@ -16,8 +16,8 @@
 
 ## БЛОК 2. `Flick-It`, тайминги щелчка и 16 базовых флипов (`SetTrickAnalyzer`)
 - [x] **2.1. Визуальный SVG-трейл правого стика (`Flick-It Trail`)** (`src/tricks/flickAnalyzer.ts`).
-- [ ] **2.2. Полная таблица из 16 флипов и шовитов (добавить `Varial Kickflip`, `Varial Heelflip`, `Nollie Varial Kick/Heel`, `Nollie Inward Heel`, `Nollie Laser Flip`)** (`src/tricks/trickCatalog.ts` + `src/tricks/flickAnalyzer.ts`).
-- [ ] **2.3. Реальная зависимость высоты прыжка (`Rear Foot Force` / `Front Foot Force`) и скорости крутки от времени удержания `ollie_antici` (`40..470 мс`)** (`src/physics/boardPhysics.ts`).
+- [x] **2.2. Полная таблица из 16 флипов и шовитов (добавить `Varial Kickflip`, `Varial Heelflip`, `Nollie Varial Kick/Heel`, `Nollie Inward Heel`, `Nollie Laser Flip`)** (`src/tricks/trickCatalog.ts` + `src/tricks/flickAnalyzer.ts`).
+- [x] **2.3. Реальная зависимость высоты прыжка (`Rear Foot Force` / `Front Foot Force`) и скорости крутки от времени удержания `ollie_antici` (`40..470 мс`)** (`src/physics/boardPhysics.ts`).
 - [ ] **2.4. Вращение корпуса в воздухе (`180 / 360 / 540 / 720`) с предварительным закручиванием плеч (`Pre-Wind`) и докруткой при посадке (`Snap-to-Stance`)** (`src/physics/boardPhysics.ts`).
 
 ---
