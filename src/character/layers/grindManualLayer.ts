@@ -20,8 +20,8 @@ export function evaluateGrindManualPose(
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
   const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = isGoofy ? backBolt.clone() : frontBolt.clone();
-  const footRWorld = isGoofy ? frontBolt.clone() : backBolt.clone();
+  const footLWorld = backBolt.clone();
+  const footRWorld = frontBolt.clone();
 
   // Определяем продольное смещение центра тяжести (на ноуз или на тейл)
   let weightBiasZ = 0;
@@ -68,8 +68,8 @@ export function evaluateGrindManualPose(
 
   const frontAngle = 0.72 + deckYaw * 0.35;
   const backAngle = 1.38 + deckYaw * 0.35;
-  const footLYaw = isGoofy ? backAngle : frontAngle;
-  const footRYaw = isGoofy ? frontAngle : backAngle;
+  const footLYaw = backAngle;
+  const footRYaw = frontAngle;
 
   // Активная балансировка руками или хват деки при GrindGrab (T_BluntGrindGrab)
   const armSpread = isGrind ? 0.88 : 0.74;

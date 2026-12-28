@@ -18,20 +18,15 @@ export function evaluateAirTrickPose(
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
   const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = isGoofy ? backBolt.clone() : frontBolt.clone();
-  const footRWorld = isGoofy ? frontBolt.clone() : backBolt.clone();
+  const footLWorld = backBolt.clone();
+  const footRWorld = frontBolt.clone();
 
   let airTuck = 0;
   if (snap.airProgress < 0.15) {
     // Фаза щелчка (Pop Snap): передняя нога скребет вверх к ноузу, задняя щелкает тейлом
     airTuck = 0.08;
-    if (isGoofy) {
-      footRWorld.y += 0.16;
-      footLWorld.y -= 0.03;
-    } else {
-      footLWorld.y += 0.16;
-      footRWorld.y -= 0.03;
-    }
+    footRWorld.y += 0.16;
+    footLWorld.y -= 0.03;
   } else if (!snap.isCaught) {
     // Фаза полета (InAir / Apex): колени реально сгибаются и подтягивают ноги к груди!
     airTuck = Math.sin(Math.min(1, (snap.airProgress - 0.15) / 0.65) * Math.PI) * 0.28;
@@ -73,8 +68,8 @@ export function evaluateAirTrickPose(
 
   const frontAngle = 0.72 + deckYaw * 0.25;
   const backAngle = 1.38 + deckYaw * 0.25;
-  const footLYaw = isGoofy ? backAngle : frontAngle;
-  const footRYaw = isGoofy ? frontAngle : backAngle;
+  const footLYaw = backAngle;
+  const footRYaw = frontAngle;
 
   // Мощный скейтерский взмах руками вверх при щелчке (Pop) и живая балансировка на пике полета
   const popArc = Math.sin(Math.min(1, snap.airProgress / 0.55) * Math.PI);

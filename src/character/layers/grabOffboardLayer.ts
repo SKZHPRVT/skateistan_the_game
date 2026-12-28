@@ -83,8 +83,8 @@ export function evaluateGrabOrOffboardPose(
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
   const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = isGoofy ? backBolt.clone() : frontBolt.clone();
-  const footRWorld = isGoofy ? frontBolt.clone() : backBolt.clone();
+  const footLWorld = backBolt.clone();
+  const footRWorld = frontBolt.clone();
 
   // Вытяжка ноги при One-Foot / Benihana / Christ Air / Stiffy / Nosebone / Tailbone
   if (grabId === 'GRAB_BENIHANA' || grabId === 'GRAB_CHRIST_AIR') {
@@ -146,8 +146,8 @@ export function evaluateGrabOrOffboardPose(
     headRot,
     footLWorld,
     footRWorld,
-    footLYaw: isGoofy ? backAngle : frontAngle,
-    footRYaw: isGoofy ? frontAngle : backAngle,
+    footLYaw: backAngle,
+    footRYaw: frontAngle,
     armLRot,
     elbowLX,
     armRRot,
