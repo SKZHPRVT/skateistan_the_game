@@ -51,6 +51,7 @@ export class BoardPhysicsEngine {
   private isWallriding = false;
   private wallSide = 0;
   private landingCompress = 0;
+  private catchPulse = 0;
 
   private lastSteerDir = 0;
   private lastSteerTapTime = 0;
@@ -224,6 +225,7 @@ export class BoardPhysicsEngine {
   public step(dt: number, world: RAPIER.World, input: FrameInput, rails: RailSegment[], events: PhysicsEvents) {
     const now = performance.now();
     this.landingCompress = Math.max(0, this.landingCompress - dt * 4.5);
+    this.catchPulse = Math.max(0, this.catchPulse - dt * 6.0);
 
     const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -468,6 +470,7 @@ export class BoardPhysicsEngine {
           this.flipX = this.targetFlipX;
           this.spinY = this.targetSpinY;
           this.isCaught = true;
+          this.catchPulse = 1.0;
           events.onCatch();
         }
       }
@@ -606,7 +609,9 @@ export class BoardPhysicsEngine {
       speed,
       steer: input.steer,
       crouch: input.crouch,
+      crouchBias: input.crouchBias,
       landingCompress: this.landingCompress,
+      catchPulse: this.catchPulse,
       state,
       isGrounded: this.isGrounded,
       isPushing: this.isPushing,

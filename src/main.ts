@@ -349,6 +349,7 @@ async function bootstrap() {
 
   let manualState: ManualType = 'NONE';
   let crouchInput = 0;
+  let crouchBiasInput = 0;
 
   function triggerBail() {
     if (crashSystem.active) return;
@@ -465,8 +466,9 @@ async function bootstrap() {
           manualState = m;
         }
       },
-      onCrouchChange: (crouch) => {
+      onCrouchChange: (crouch, bias) => {
         crouchInput = crouch;
+        crouchBiasInput = bias;
       },
       onDarkcatch: () => {
         if (crashSystem.active || skate.isGrounded || skate.activeRail) return;
@@ -577,6 +579,7 @@ async function bootstrap() {
       throttle,
       steer,
       crouch: crouchInput,
+      crouchBias: crouchBiasInput,
       manual: manualState,
       coffin: analyzer.ltPressed && analyzer.rtPressed && !skate.activeGrab,
       ltPressed: analyzer.ltPressed,
@@ -670,7 +673,7 @@ async function bootstrap() {
           balanceMeter.style.display = 'none';
         }
 
-        character.update(snap, elapsedSec);
+        character.update(snap, elapsedSec, frameDt);
 
         const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
         const grabPose = snap.activeGrab?.grabPose;

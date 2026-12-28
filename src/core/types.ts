@@ -58,6 +58,7 @@ export interface FrameInput {
   throttle: number;
   steer: number;
   crouch: number;
+  crouchBias: number; // +1 = вес на тейле (Ollie), -1 = вес на ноузе (Nollie)
   manual: ManualType;
   coffin: boolean;
   ltPressed: boolean;
@@ -71,7 +72,9 @@ export interface SkaterSnapshot {
   speed: number;
   steer: number;
   crouch: number;
+  crouchBias: number;
   landingCompress: number;
+  catchPulse: number;
   state: SkaterActionState;
   isGrounded: boolean;
   isPushing: boolean;

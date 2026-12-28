@@ -12,7 +12,7 @@ export interface FlickCallbacks {
   isAirborne: () => boolean;
   onTrick: (trick: TrickDefinition, popMultiplier: number) => void;
   onManualChange: (manual: ManualType) => void;
-  onCrouchChange: (crouch: number) => void;
+  onCrouchChange: (crouch: number, bias: number) => void;
   onAirFlip: (lateTrick: TrickDefinition) => void;
   onDarkcatch: () => void;
   onGrab: (grab: TrickDefinition | null, tweaked: boolean) => void;
@@ -79,7 +79,7 @@ export class SetTrickAnalyzer {
           this.activeTouchId = null;
           this.knobEl.style.transform = 'translate(0px, 0px)';
           this.knobEl.style.opacity = '0.7';
-          this.cb.onCrouchChange(0);
+          this.cb.onCrouchChange(0, 0);
           if (this.cb.isAirborne()) {
             this.analyzeAirFlick();
             this.cb.onGrab(null, false);
@@ -104,7 +104,7 @@ export class SetTrickAnalyzer {
     const holdMs = performance.now() - this.downTime;
 
     if (this.cb.isAirborne()) {
-      this.cb.onCrouchChange(0);
+      this.cb.onCrouchChange(0, 0);
       if (this.ltPressed || this.rtPressed) {
         const tweaked = Math.hypot(nx, ny) > 0.72;
         const grab = this.resolveGrab(nx, ny, this.ltPressed, this.rtPressed);
@@ -115,15 +115,16 @@ export class SetTrickAnalyzer {
       return;
     }
 
-    // Присед ollie_antici (накапливается от 85 мс до 360 мс)
+    // Присед ollie_antici: ny < 0 -> вес на тейле (+1), ny > 0 -> вес на ноузе (-1)
     if (Math.abs(ny) > 0.22) {
-      const crouchCharge = Math.min(1, Math.max(0.25, holdMs / SK8_CONSTANTS.anticipationMaxMs));
-      this.cb.onCrouchChange(crouchCharge);
+      const crouchCharge = Math.min(1, Math.max(0.28, holdMs / SK8_CONSTANTS.anticipationMaxMs));
+      const bias = ny < 0 ? 1 : -1;
+      this.cb.onCrouchChange(crouchCharge, bias);
     } else {
-      this.cb.onCrouchChange(0);
+      this.cb.onCrouchChange(0, 0);
     }
 
-    // Мягкий вход в Manual/Nose Manual при небольшом удержании (0.28..0.62)
+    // manualHoldTimer из эталона: вход в Manual при легком удержании
     if (holdMs > 260) {
       if (ny < -0.26 && ny > -0.64 && Math.abs(nx) < 0.35) {
         this.setManual('MANUAL');
@@ -194,7 +195,6 @@ export class SetTrickAnalyzer {
     const holdMs = last.t - this.downTime;
     const popMultiplier = Math.min(1.26, Math.max(0.88, 0.88 + (holdMs / SK8_CONSTANTS.anticipationMaxMs) * 0.38));
 
-    // Классический щелчок (вниз -> вверх)
     if (minY < -0.35 && last.y - minY > 0.55 && minYIdx < this.samples.length - 1) {
       const endX = last.x;
       const hasLeftScoop = scoopMinX < -0.45;
@@ -214,7 +214,6 @@ export class SetTrickAnalyzer {
       return;
     }
 
-    // Нолли-щелчок (вверх -> вниз)
     if (maxY > 0.35 && maxY - last.y > 0.55 && maxYIdx < this.samples.length - 1) {
       const endX = last.x;
       let trick = TRICK_CATALOG.NOLLIE;
