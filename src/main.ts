@@ -97,7 +97,7 @@ async function bootstrap() {
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       #btn-walk.active, #btn-walk:active { background: rgba(245, 158, 11, 0.95); color: #0f172a; transform: scale(0.94); }
-      #btn-push.active, #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
+      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
       #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
 
       .xbox-pad {
@@ -564,19 +564,6 @@ async function bootstrap() {
     });
   };
   let pushBtnHeld = false;
-  const btnPush = document.getElementById('btn-push')!;
-  const setPushBtn = (pressed: boolean) => {
-    pushBtnHeld = pressed;
-    btnPush.classList.toggle('active', pressed);
-  };
-  btnPush.addEventListener('touchstart', (e) => { e.preventDefault(); setPushBtn(true); }, { passive: false });
-  btnPush.addEventListener('touchend', (e) => { e.preventDefault(); setPushBtn(false); }, { passive: false });
-  btnPush.addEventListener('touchcancel', () => setPushBtn(false));
-  btnPush.addEventListener('mousedown', () => setPushBtn(true));
-  btnPush.addEventListener('mouseup', () => setPushBtn(false));
-
-
-
   const btnWalk = document.getElementById('btn-walk')!;
   const toggleWalkMode = () => {
     if (crashSystem.active) return;
