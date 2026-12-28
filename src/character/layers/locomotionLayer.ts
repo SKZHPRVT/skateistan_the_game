@@ -60,26 +60,26 @@ export function evaluateLocomotionPose(
     let footY = 0.052;
     const isFootOnGround = p >= 0.26 && p <= 0.74;
 
-    if (p < 0.26) {
-      // Фаза 1: вынос ноги с тейла (+0.21) вперед (-0.30) над землей
-      const t = p / 0.26;
-      footZ = THREE.MathUtils.lerp(0.21, -0.30, t);
-      footY = 0.052 + Math.sin(t * Math.PI) * 0.085;
+    if (p < 0.24) {
+      // Фаза 1: вынос толчковой ноги с тейла (+0.21) к передней подвеске (-0.12)
+      const t = p / 0.24;
+      footZ = THREE.MathUtils.lerp(0.21, -0.12, t);
+      footY = 0.052 + Math.sin(t * Math.PI) * 0.075;
     } else if (p <= 0.74) {
-      // Фаза 2: подошва на асфальте, толкает от -0.30 (спереди) назад до +0.34 (за тейл)!
-      const t = (p - 0.26) / 0.48;
-      footZ = THREE.MathUtils.lerp(-0.30, 0.34, t);
-      footY = 0.026;
+      // Фаза 2: плотный толчок подошвой по асфальту от передней подвески (-0.12) назад за тейл (+0.38)
+      const t = (p - 0.24) / 0.50;
+      footZ = THREE.MathUtils.lerp(-0.12, 0.38, t);
+      footY = 0.025;
     } else {
-      // Фаза 3: возврат ноги сзади (+0.34) обратно на тейл (+0.21)
+      // Фаза 3: возврат ноги сзади (+0.38) на тейл (+0.21)
       const t = (p - 0.74) / 0.26;
-      footZ = THREE.MathUtils.lerp(0.34, 0.21, t);
-      footY = 0.026 + Math.sin(t * Math.PI) * 0.095;
+      footZ = THREE.MathUtils.lerp(0.38, 0.21, t);
+      footY = 0.025 + Math.sin(t * Math.PI) * 0.095;
     }
 
-    pushCrouch = isFootOnGround ? Math.sin(((p - 0.26) / 0.48) * Math.PI) * 0.095 : 0.035;
-    pushPelvisTurn = -stanceSign * 0.76;
-    pushLeanFwd = 0.26 + pushCrouch * 0.8;
+    pushCrouch = isFootOnGround ? Math.sin(((p - 0.24) / 0.50) * Math.PI) * 0.135 : 0.045;
+    pushPelvisTurn = 0;
+    pushLeanFwd = 0.32 + pushCrouch * 0.95;
 
     if (isGoofy) {
       footLWorld.set(-0.235, footY, footZ);
@@ -106,7 +106,7 @@ export function evaluateLocomotionPose(
     snap.crouch * snap.crouchBias * 0.09 + (snap.isPushing ? -0.04 : 0)
   );
 
-  const basePelvisYaw = snap.isPushing ? stanceSign * 0.32 : stanceSign * 1.24;
+  const basePelvisYaw = snap.isPushing ? stanceSign * 0.16 : stanceSign * 1.15;
   const pelvisYaw = basePelvisYaw + deckYaw * 0.88 + snap.upperBodyYaw * 0.38;
   const pelvisRoll = snap.isPowersliding
     ? snap.steer * 0.34

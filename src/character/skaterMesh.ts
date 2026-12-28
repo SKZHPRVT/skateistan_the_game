@@ -38,6 +38,11 @@ export class SkaterCharacter {
 
   constructor() {
     this.root.rotation.order = 'YXZ';
+    this.pelvis.rotation.order = 'YXZ';
+    this.spine.rotation.order = 'YXZ';
+    this.headGroup.rotation.order = 'YXZ';
+    this.armL.rotation.order = 'YXZ';
+    this.armR.rotation.order = 'YXZ';
     this.root.add(this.pelvis);
 
     const hoodieMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
