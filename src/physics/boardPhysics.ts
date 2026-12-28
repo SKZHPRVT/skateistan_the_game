@@ -72,6 +72,8 @@ export class BoardPhysicsEngine {
   private lastSteerTapTime = 0;
   private revertAnimTimer = 0;
   private landingPivotRem = 0;
+  private switchShuffleDelay = 0;
+  private switchShuffleAnim = 0;
 
   public pendingTrick: TrickDefinition | null = null;
   public activeGrab: TrickDefinition | null = null;
@@ -164,6 +166,8 @@ export class BoardPhysicsEngine {
     this.grindBalance = 0;
     this.revertAnimTimer = 0;
     this.landingPivotRem = 0;
+    this.switchShuffleDelay = 0;
+    this.switchShuffleAnim = 0;
   }
 
   /**
@@ -551,6 +555,21 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
+      // Скейтерский шафл (Foot Shuffle) после приземления 180°: плавно разворачивает корпус и деку лицом вперед
+      if (this.switchShuffleDelay > 0) {
+        this.switchShuffleDelay = Math.max(0, this.switchShuffleDelay - dt);
+        if (this.switchShuffleDelay === 0 && this.switchStance) {
+          this.switchShuffleAnim = 0.28;
+          this.switchStance = false;
+          this.landingPivotRem += Math.PI;
+          forwardSpeed = Math.abs(forwardSpeed);
+        }
+      }
+      if (this.switchShuffleAnim > 0) {
+        this.switchShuffleAnim = Math.max(0, this.switchShuffleAnim - dt);
+        this.boardYawOffset = Math.sin((this.switchShuffleAnim / 0.28) * Math.PI) * 0.45;
+      }
+
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
@@ -888,6 +907,10 @@ export class BoardPhysicsEngine {
 
             if (Math.abs(halfTurns) % 2 === 1) {
               this.switchStance = !this.switchStance;
+              if (this.switchStance) {
+                // Запускаем скейтерский шафл (разворот стоп и корпуса лицом вперед по трассе через 0.35 сек после Switch 180)
+                this.switchShuffleDelay = 0.35;
+              }
             }
             const deg = Math.abs(halfTurns) * 180;
             const prefix = deg >= 180 ? `${deg} ` : '';
