@@ -256,13 +256,7 @@ async function bootstrap() {
   window.addEventListener('mousedown', () => audio.unlock());
   let rails: RailSegment[] = [];
 
-  const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
-  if (defaultGlb) {
-    rails = defaultGlb.rails;
-    skate.setSpawn(defaultGlb.spawnPoint);
-  } else {
-    rails = buildCityEnvironment(world, scene);
-  }
+  rails = buildCityEnvironment(world, scene);
   camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
