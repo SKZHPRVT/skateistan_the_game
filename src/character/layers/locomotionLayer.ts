@@ -24,10 +24,10 @@ export function evaluateLocomotionPose(
   const footLWorld = backBolt.clone();
   const footRWorld = frontBolt.clone();
 
-  const isIdleOnGround = !snap.isPushing && snap.speed < 0.35 && snap.crouch < 0.15;
+  const isIdleOnGround = !snap.isPushing && snap.speed < 0.75;
   if (isIdleOnGround) {
-    // Левая нога на дороге слева (-0.185), правая строго по центру деки на передних болтах (0, 0.052, -0.215)
-    footLWorld.set(-0.185, 0.025, 0.06);
+    // Левая нога стоит на дороге слева от скейта (-0.22), правая — на передних болтах деки (0, 0.052, -0.215)
+    footLWorld.set(-0.22, 0.025, 0.05);
     footRWorld.set(0, 0.052, -0.215);
   }
 
@@ -106,7 +106,7 @@ export function evaluateLocomotionPose(
   );
 
   // В покое и при толчке смещаем таз влево (-0.095 / -0.085), чтобы правое бедро было строго над скейтом, а левое над дорогой!
-  const standOffShift = isIdleOnGround ? -0.095 : snap.isPushing ? -0.085 : 0;
+  const standOffShift = isIdleOnGround ? -0.11 : snap.isPushing ? -0.095 : 0;
   const lateralPelvisShift = standOffShift + (snap.isPowersliding
     ? -snap.steer * 0.16
     : snap.steer * (0.06 + speedNorm * 0.055));
@@ -148,8 +148,8 @@ export function evaluateLocomotionPose(
   );
 
   // 4. Углы стоп на деке
-  const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
-  const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;
+  const frontAngle = 0.72 + deckYaw * 0.25;
+  const backAngle = 1.38 + deckYaw * 0.25;
   const footLYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : backAngle;
   const footRYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : frontAngle;
 

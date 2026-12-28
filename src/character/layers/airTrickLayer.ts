@@ -71,8 +71,8 @@ export function evaluateAirTrickPose(
     0
   );
 
-  const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
-  const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;
+  const frontAngle = 0.72 + deckYaw * 0.25;
+  const backAngle = 1.38 + deckYaw * 0.25;
   const footLYaw = isGoofy ? backAngle : frontAngle;
   const footRYaw = isGoofy ? frontAngle : backAngle;
 
