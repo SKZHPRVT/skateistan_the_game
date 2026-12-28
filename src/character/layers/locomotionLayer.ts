@@ -15,10 +15,10 @@ export function evaluateLocomotionPose(
   const footLWorld = backBolt.clone();
   const footRWorld = frontBolt.clone();
 
-  const isIdleOnGround = !snap.isPushing && snap.speed < 0.75;
+  const isIdleOnGround = !snap.isPushing && snap.speed < 0.85;
   if (isIdleOnGround) {
-    // В покое: левая нога на дороге слева от скейта (-0.20), правая на передних болтах деки (0, 0.052, -0.215)
-    footLWorld.set(-0.20, 0.025, 0.05);
+    // В покое: левая нога плотно стоит подошвой на поверхности дороги (y = 0.0), правая на передних болтах скейта
+    footLWorld.set(-0.21, 0.0, 0.04);
     footRWorld.set(0, 0.052, -0.215);
   }
 
@@ -122,18 +122,18 @@ export function evaluateLocomotionPose(
   const footRYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : -0.52 + deckYaw * 0.25;
 
   const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.07 : Math.sin(elapsedSec * 2.1) * 0.03;
-  const armLRot = new THREE.Vector3(0.24 + cruiseWave, 0, -0.26);
+  const armLRot = new THREE.Vector3(0.24 + cruiseWave, Math.PI, 0.28);
   let elbowLX = -0.36;
-  const armRRot = new THREE.Vector3(-0.28 - cruiseWave, 0, 0.26);
+  const armRRot = new THREE.Vector3(-0.28 - cruiseWave, Math.PI, -0.28);
   let elbowRX = -0.46;
 
   if (snap.isPushing) {
     const swing = Math.cos(snap.pushPhase * Math.PI * 2);
     const leftPitch = -swing * 0.44;
     const rightPitch = swing * 0.44;
-    armLRot.set(leftPitch, 0, -0.26);
+    armLRot.set(leftPitch, Math.PI, 0.28);
     elbowLX = leftPitch < 0 ? -0.45 + leftPitch * 0.35 : -0.16;
-    armRRot.set(rightPitch, 0, 0.26);
+    armRRot.set(rightPitch, Math.PI, -0.28);
     elbowRX = rightPitch < 0 ? -0.45 + rightPitch * 0.35 : -0.16;
   } else if (snap.isPowersliding) {
     armLRot.set(0.22, 0, -0.88 + snap.steer * 0.22);
