@@ -74,6 +74,7 @@ export class BoardPhysicsEngine {
   private landingPivotRem = 0;
   private switchShuffleDelay = 0;
   private switchShuffleAnim = 0;
+  private lastSpinSign = 1;
 
   public pendingTrick: TrickDefinition | null = null;
   public activeGrab: TrickDefinition | null = null;
@@ -168,6 +169,7 @@ export class BoardPhysicsEngine {
     this.landingPivotRem = 0;
     this.switchShuffleDelay = 0;
     this.switchShuffleAnim = 0;
+    this.lastSpinSign = 1;
   }
 
   /**
@@ -555,15 +557,21 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      // Перестановка ног на деке при приземлении 180°: скейт едет ровно по курсу, а скейтер подпрыгивает стопами и меняет стойку
+      // Направленный скейтерский шафл после 180°: в ту же сторону, куда крутился, с легким подскоком и разворотом лицом вперед
       if (this.switchShuffleDelay > 0) {
         this.switchShuffleDelay = Math.max(0, this.switchShuffleDelay - dt);
-        if (this.switchShuffleDelay === 0) {
-          this.switchShuffleAnim = 0.22;
+        if (this.switchShuffleDelay === 0 && this.switchStance) {
+          this.switchShuffleAnim = 0.26;
+          this.switchStance = false;
+          this.landingPivotRem += this.lastSpinSign * Math.PI;
+          forwardSpeed = Math.abs(forwardSpeed);
         }
       }
       if (this.switchShuffleAnim > 0) {
         this.switchShuffleAnim = Math.max(0, this.switchShuffleAnim - dt);
+        const hopPhase = Math.sin((this.switchShuffleAnim / 0.26) * Math.PI);
+        this.popSnapPitch = hopPhase * 0.16;
+        this.upperBodyYaw = -this.lastSpinSign * hopPhase * 0.45;
       }
 
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
@@ -904,8 +912,8 @@ export class BoardPhysicsEngine {
             if (Math.abs(halfTurns) % 2 === 1) {
               this.switchStance = !this.switchStance;
               if (this.switchStance) {
-                // Запускаем скейтерский шафл (разворот стоп и корпуса лицом вперед по трассе через 0.35 сек после Switch 180)
-                this.switchShuffleDelay = 0.35;
+                this.lastSpinSign = Math.sign(halfTurns) || 1;
+                this.switchShuffleDelay = 0.24;
               }
             }
             const deg = Math.abs(halfTurns) * 180;

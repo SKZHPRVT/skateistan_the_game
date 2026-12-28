@@ -89,8 +89,7 @@ export function evaluateLocomotionPose(
 
   // При толчке и в покое таз и колени смотрят СТРОГО ВПЕРЕД НА ДОРОГУ (-Z -> 0.0 рад)!
   // При езде корпус в естественной боковой стойке (+1.18 рад влево -X)
-  const swBase = snap.isSwitch ? Math.PI : 0;
-  const basePelvisYaw = (snap.isPushing || isIdleOnGround) ? swBase : swBase + 1.18;
+  const basePelvisYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : 1.18;
   const pelvisYaw = basePelvisYaw + deckYaw * 0.88 + snap.upperBodyYaw * 0.38;
   const pelvisRoll = snap.isPowersliding
     ? snap.steer * 0.34
@@ -114,12 +113,12 @@ export function evaluateLocomotionPose(
 
   const headRot = new THREE.Vector3(
     forwardLean * 0.78 - 0.05,
-    -(pelvisYaw + spineOpenYaw) + swBase - snap.upperBodyYaw * 0.55 - kickturnLead * 0.6,
+    -(pelvisYaw + spineOpenYaw) - snap.upperBodyYaw * 0.55 - kickturnLead * 0.6,
     -pelvisRoll * 0.35
   );
 
-  const footLYaw = (snap.isPushing || isIdleOnGround) ? swBase : swBase + 0.12 + deckYaw * 0.25;
-  const footRYaw = (snap.isPushing || isIdleOnGround) ? swBase : swBase - 0.52 + deckYaw * 0.25;
+  const footLYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : 0.12 + deckYaw * 0.25;
+  const footRYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : -0.52 + deckYaw * 0.25;
 
   const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.07 : Math.sin(elapsedSec * 2.1) * 0.03;
   const armLRot = new THREE.Vector3(0.24 + cruiseWave, Math.PI, 0.28);
