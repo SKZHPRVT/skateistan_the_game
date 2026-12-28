@@ -841,7 +841,7 @@ export class BoardPhysicsEngine {
         this.landingCompress = Math.min(1, impactSpeed / 12.0);
         this.boardPitch = -landGround.slopePitch;
 
-        if (this.isVertAir && Math.abs(landGround.slopePitch) > 0.15) {
+        if (this.isVertAir && landGround.slopePitch < -0.18) {
           this.yaw += Math.PI;
           const exitForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
           const rollOutSpeed = Math.min(SK8_CONSTANTS.maxSpeed, Math.max(6.5, impactSpeed * SK8_CONSTANTS.speedConservationForce));
