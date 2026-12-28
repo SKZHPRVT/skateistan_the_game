@@ -81,7 +81,7 @@ async function bootstrap() {
       #btn-lt { left: 26px; bottom: 154px; }
       #btn-rt { right: 26px; bottom: 154px; }
       #btn-foot {
-        position: fixed; right: 132px; bottom: 136px; z-index: 8;
+        position: fixed; right: 102px; bottom: 112px; z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(16, 185, 129, 0.48);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;

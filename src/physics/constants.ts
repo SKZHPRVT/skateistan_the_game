@@ -4,9 +4,9 @@ export const SK8_CONSTANTS = {
   frictionForce: 0.13,          // 0 Friction Force — долгий скейтерский накат
   slideFrictionForce: 0.42,     // 1 Slide Friction Force
   brakeForce: 15.0,             // 2 Brake Force
-  pushForce: 19.5,              // 3 Push Force
-  frontFootForce: 7.5,          // 4 Front Foot Force (Nollie pop)
-  rearFootForce: 8.1,           // 5 Rear Foot Force (Ollie pop)
+  pushForce: 9.75,              // 3 Push Force
+  frontFootForce: 6.25,          // 4 Front Foot Force (Nollie pop)
+  rearFootForce: 6.75,           // 5 Rear Foot Force (Ollie pop)
   speedConservationForce: 0.94, // 6 Speed Conservation Force
   manualCorrectiveForce: 1.55,  // 7 Manul Corrective Force
   pumpForce: 8.6,               // 8 Pump Force
@@ -17,7 +17,7 @@ export const SK8_CONSTANTS = {
 
   // Общие константы движения (skater.vlt @ 0x4db48: maxSpeed=17.0, gravity=20.0)
   gravity: -20.0,
-  maxSpeed: 17.5,
+  maxSpeed: 11.5,
   turnRate: 2.35,
   bodySpinRate: 5.8,
 
