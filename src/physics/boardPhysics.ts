@@ -67,6 +67,8 @@ export class BoardPhysicsEngine {
   private catchPulse = 0;
 
   private lastSteerDir = 0;
+  private pendingInputLt = false;
+  private pendingInputRt = false;
   private lastSteerTapTime = 0;
   private revertAnimTimer = 0;
   private landingPivotRem = 0;
@@ -140,7 +142,15 @@ export class BoardPhysicsEngine {
     this.landingCompress = 0;
     this.catchPulse = 0;
     this.pendingTrick = null;
-    this.activeGrab = null;
+    if (this.pendingInputLt && this.pendingInputRt) {
+      this.activeGrab = TRICK_CATALOG.GRAB_CHRIST_AIR;
+    } else if (this.pendingInputRt) {
+      this.activeGrab = TRICK_CATALOG.GRAB_INDY;
+    } else if (this.pendingInputLt) {
+      this.activeGrab = TRICK_CATALOG.GRAB_MELON;
+    } else {
+      this.activeGrab = null;
+    }
     this.isGrabTweaked = false;
     this.flipX = 0;
     this.spinY = 0;
