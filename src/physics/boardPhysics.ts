@@ -93,6 +93,8 @@ export class BoardPhysicsEngine {
   private activeGrind: GrindPreset = GRIND_CATALOG.GRIND_FS_50_50;
   private grindElapsed = 0;
   private railCooldownUntil = 0;
+  private lastExitedRail: RailSegment | null = null;
+  private lastExitedRailUntil = 0;
   private grindBalance = 0;
   private grindSideHoldTime = 0;
 
@@ -233,19 +235,20 @@ export class BoardPhysicsEngine {
   public triggerOllie(trick: TrickDefinition, popMultiplier: number) {
     if (this.isOffBoard) return;
     if (this.activeRail) {
-      const wasXRail = this.activeRail.xStart !== undefined && this.activeRail.xEnd !== undefined && Math.abs(this.activeRail.xEnd - this.activeRail.xStart) > Math.abs(this.activeRail.zEnd - this.activeRail.zStart);
-      this.railCooldownUntil = performance.now() + 260;
+      const prevRail = this.activeRail;
+      this.lastExitedRail = prevRail;
+      this.lastExitedRailUntil = performance.now() + 580;
+      this.railCooldownUntil = performance.now() + 180;
       this.activeRail = null;
       this.grindSideHoldTime = 0;
       this.boardYawOffset = 0;
-      if (wasXRail) {
-        this.vel.z += (this.truckSteer || 1) * 3.8;
-      } else {
-        // Мощный подъем вверх + боковой перелёт в сторону левого стика для подъема по ярусам трибун!
-        const sideHop = Math.abs(this.truckSteer) > 0.10 ? Math.sign(this.truckSteer) * 4.8 : 0;
-        this.vel.x += sideHop;
-        this.vel.y = Math.max(this.vel.y, 2.2);
+      this.boardPitch = 0;
+      const hopRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      const steerDir = Math.abs(this.truckSteer) > 0.12 ? Math.sign(this.truckSteer) : 0;
+      if (steerDir !== 0) {
+        this.vel.addScaledVector(hopRight, steerDir * 4.8);
       }
+      this.vel.y = Math.max(this.vel.y, 2.4);
     }
     this.isGrounded = false;
     this.isPowersliding = false;
@@ -565,9 +568,11 @@ export class BoardPhysicsEngine {
       const heldExit = this.grindSideHoldTime >= 0.30;
       if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.18 || heldExit) {
         const hopDir = heldExit ? Math.sign(input.steer) : Math.sign(this.grindBalance || input.steer || 1);
+        this.lastExitedRail = r;
+        this.lastExitedRailUntil = now + 580;
         this.activeRail = null;
         this.grindSideHoldTime = 0;
-        this.railCooldownUntil = now + 380;
+        this.railCooldownUntil = now + 320;
         this.vel.x += hopDir * 3.1;
         this.vel.y = 2.5;
         this.isGrounded = false;
@@ -808,7 +813,7 @@ export class BoardPhysicsEngine {
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
       // Квотерпайпы (высота > 1.25м и крутой радиус) запускают строго вверх над коупингом с возвратом обратно в радиус
-      const reachedVertCoping = ground.slopePitch < -0.24 && Math.abs(forwardSpeed) > 2.6 && this.pos.y > 1.25 && nextGround.slopePitch > -0.14;
+      const reachedVertCoping = ground.slopePitch < -0.20 && Math.abs(forwardSpeed) > 2.4 && this.pos.y > 1.15 && nextGround.slopePitch > -0.18;
       // Низкие пирамиды и фанбоксы (высота <= 1.25м) перебрасывают вперед через стол
       const launchedTransfer = !reachedVertCoping && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 0.55 && this.pos.y <= 1.25 && nextGround.slopePitch > -0.08;
 
@@ -819,7 +824,7 @@ export class BoardPhysicsEngine {
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
-        this.vel.y = Math.max(8.4, Math.abs(forwardSpeed) * 1.18);
+        this.vel.y = Math.max(8.8, Math.abs(forwardSpeed) * 1.22);
         this.expectedAirDuration = Math.max(0.78, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
         this.vel.x = 0;
         this.vel.z = 0;
@@ -961,8 +966,11 @@ export class BoardPhysicsEngine {
 
       if (this.vel.y < 1.8 && now > this.railCooldownUntil) {
         for (const r of rails) {
+          if (r === this.lastExitedRail && now < this.lastExitedRailUntil) continue;
           const isXRail = r.xStart !== undefined && r.xEnd !== undefined && Math.abs(r.xEnd - r.xStart) > Math.abs(r.zEnd - r.zStart);
           if (isXRail) {
+            // В чистом верт-вылете не залипаем в коупинг при спуске, если игрок специально не зажал стик вбок для коупинг-грайнда
+            if (this.isVertAir && Math.abs(input.steer) < 0.35) continue;
             const xMin = Math.min(r.xStart!, r.xEnd!);
             const xMax = Math.max(r.xStart!, r.xEnd!);
             if (this.pos.x >= xMin && this.pos.x <= xMax && Math.abs(this.pos.z - r.zStart) < 0.72 && Math.abs(this.pos.y - r.yStart) < 0.75) {

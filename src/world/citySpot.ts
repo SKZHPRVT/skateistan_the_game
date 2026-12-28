@@ -638,12 +638,80 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
 /**
  * ПАРК №2: Стрит + Верт-Халфпайп Арена (с правильными клин-заездами на фанбокс и подиум, халфпайпом 4.2м и боулом со спайном)
  */
+
+function createArtFloorMaterial(theme: 'neon' | 'venice'): THREE.MeshStandardMaterial {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  if (theme === 'neon') {
+    // Яркий многоцветный арт-бетон кибер-арены: графит + неоновые дуги, геометрические треугольники и полосы разгона
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, size, size);
+
+    const colors = ['#06b6d4', '#ec4899', '#f59e0b', '#10b981', '#8b5cf6'];
+    for (let i = 0; i < 18; i++) {
+      ctx.beginPath();
+      ctx.arc((i * 197) % size, (i * 263) % size, 70 + (i % 4) * 45, 0, Math.PI * 2);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = 0.22;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 10;
+    for (let s = 0; s < 6; s++) {
+      ctx.strokeStyle = colors[s % colors.length];
+      ctx.beginPath();
+      ctx.moveTo(0, 120 + s * 165);
+      ctx.bezierCurveTo(size * 0.33, 40 + s * 165, size * 0.66, 220 + s * 165, size, 120 + s * 165);
+      ctx.stroke();
+    }
+  } else {
+    // Солнечный арт-пол Венис-Бич: тёплый песок, бирюзовые волны океана и знаменитые калифорнийские радужные круги
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(0, 0, size, size);
+
+    const veniceColors = ['#0ea5e9', '#f43f5e', '#f97316', '#10b981', '#a855f7', '#eab308'];
+    for (let c = 0; c < 10; c++) {
+      const cx = ((c * 241) % (size - 160)) + 80;
+      const cy = ((c * 313) % (size - 160)) + 80;
+      for (let r = 4; r >= 1; r--) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 28, 0, Math.PI * 2);
+        ctx.fillStyle = veniceColors[(c + r) % veniceColors.length];
+        ctx.globalAlpha = 0.36;
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 0, 96, size);
+    ctx.fillRect(size - 96, 0, 96, size);
+  }
+  ctx.globalAlpha = 1.0;
+
+  const map = new THREE.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 4);
+  map.anisotropy = 8;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+
+  return new THREE.MeshStandardMaterial({
+    map,
+    roughness: 0.82,
+    metalness: 0.05,
+    side: THREE.DoubleSide
+  });
+}
+
 export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
   const { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe, addCurvedRail, addJumpVehicle } = createParkHelpers(world, scene, rails);
 
   // Палитра Парка №2 («Неон-Арена»): глубокий тёмно-синий бетон, бирюзовые радиусы, неон-циан и маджента!
-  const arenaFloorMat = createArchitecturalConcrete('#1e293b', 'rgba(56,189,248,0.28)', 4, 4, 18, 22, false);
+  const arenaFloorMat = createArtFloorMaterial('neon');
   const tealRampMat = createArchitecturalConcrete('#0f766e', 'rgba(45,212,191,0.35)', 2, 8, 8, 6, false);
   const darkSlateMat = createArchitecturalConcrete('#0f172a', 'rgba(51,65,85,0.55)', 4, 4, 8, 8, false);
   const neonCyanMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.35, metalness: 0.7, roughness: 0.2 });
@@ -683,6 +751,15 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   addCurvedRail(-11.5, 10.0, -14.0, -2.4, 0.52, neonPinkMat, darkSlateMat, 7);
   addJumpVehicle(11.5, -20.0, false, neonPinkMat, tealRampMat, neonCyanMat);
 
+  // Разноцветные арт-стены с граффити и неоновые арки над стадионом (Парк №2)
+  const graffitiWallMat = new THREE.MeshStandardMaterial({ map: createGraffitiTexture(), roughness: 0.78 });
+  const neonLimeMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x4d7c0f, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.25 });
+  const neonPurpleMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.25 });
+  addBox(74, 2.4, 0.4, 0, 1.2, -68.8, graffitiWallMat, 0, false);
+  addBox(0.4, 2.4, 90, -36.8, 1.2, -24, graffitiWallMat, 0, false);
+  addCylinderRail(-18.5, 0.55, 0.55, 4.0, 16.0, neonLimeMat, darkSlateMat, 3);
+  addBox(2.4, 0.34, 8.0, 18.5, 0.17, 6.0, neonPurpleMat, 0, true, neonCyanMat, ['left', 'right']);
+
   // Сплошной 4-сторонний периметр стадиона
   addBox(76, 2.2, 0.8, 0, 1.1, -69.5, darkSlateMat, 0, true, neonCyanMat, ['left', 'right']);
   addBox(76, 2.2, 0.8, 0, 1.1, 21.5, darkSlateMat, 0, true, neonCyanMat, ['left', 'right']);
@@ -697,7 +774,7 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   const { addBox, addWedgeRamp, addCylinderRail, addCurvedRail, addJumpVehicle } = createParkHelpers(world, scene, rails);
 
   // Палитра Парка №3 («Солнечный Венис-Бич»): тёплый песчаный бетон, бирюзовые рейлы, терракота и пальмы!
-  const warmSandMat = createArchitecturalConcrete('#f5deb3', 'rgba(180,130,70,0.35)', 4, 4, 12, 34, false);
+  const warmSandMat = createArtFloorMaterial('venice');
   const boardwalkMat = createArchitecturalConcrete('#fed7aa', 'rgba(194,65,12,0.32)', 4, 4, 14, 30, false);
   const terracottaMat = createArchitecturalConcrete('#ea580c', 'rgba(124,45,18,0.45)', 6, 12, 6, 3, false);
   const turquoiseMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.65, roughness: 0.25 });
@@ -747,6 +824,15 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   addBox(56, 2.6, 0.8, 0, 2.4, 38.0, terracottaMat, 0, true);
   addBox(0.8, 2.6, 110, -27.8, 1.3, -17, terracottaMat, 0, true);
   addBox(0.8, 2.6, 110, 27.8, 1.3, -17, terracottaMat, 0, true);
+
+  // Разноцветные пляжные арт-муралы, мятные/сиреневые рейлы и граффити на стенах Венис-Бич (Парк №3)
+  const veniceGraffitiMat = new THREE.MeshStandardMaterial({ map: createGraffitiTexture(), roughness: 0.78 });
+  const mintMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.55, roughness: 0.25 });
+  const violetMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, metalness: 0.55, roughness: 0.25 });
+  addBox(0.4, 2.4, 108, -27.2, 1.2, -17, veniceGraffitiMat, 0, false);
+  addBox(0.4, 2.4, 108, 27.2, 1.2, -17, veniceGraffitiMat, 0, false);
+  addCylinderRail(11.2, 0.54, 0.54, 6.0, 18.0, mintMat, terracottaMat, 3);
+  addBox(2.2, 0.32, 8.5, -13.5, 0.34, 6.5, violetMat, 0, true, sunGoldMat, ['left', 'right']);
 
   // Пальмы вдоль пляжной набережной
   const dummy = new THREE.Object3D();
