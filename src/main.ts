@@ -56,8 +56,7 @@ async function bootstrap() {
       .actions { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
       button.btn { border: none; border-radius: 10px; padding: 7px 9px; font-weight: 800; font-size: 10px; cursor: pointer; color: #fff; }
       #btn-cam { background: #6366f1; }
-      #btn-stance { background: #0284c7; }
-      #btn-park { background: #f59e0b; color: #0f172a; }
+            #btn-park { background: #f59e0b; color: #0f172a; }
       #btn-spot { background: #8b5cf6; }
       #btn-deck { background: #10b981; }
       #btn-bail { background: #ef4444; }
@@ -82,13 +81,6 @@ async function bootstrap() {
       .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
       #btn-lt { left: 26px; bottom: 154px; }
       #btn-rt { right: 26px; bottom: 154px; }
-      #btn-push {
-        position: fixed; right: 154px; bottom: 26px; z-index: 8;
-        width: 56px; height: 56px; border-radius: 50%;
-        border: 2px solid rgba(255,255,255,0.65); background: rgba(56, 189, 248, 0.48);
-        color: #fff; font-weight: 900; font-size: 11px;
-        display: flex; align-items: center; justify-content: center; touch-action: none;
-      }
       #btn-foot {
         position: fixed; right: 158px; bottom: 92px; z-index: 8;
         width: 46px; height: 46px; border-radius: 50%;
@@ -105,9 +97,7 @@ async function bootstrap() {
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       #btn-walk.active, #btn-walk:active { background: rgba(245, 158, 11, 0.95); color: #0f172a; transform: scale(0.94); }
-      #btn-push.active, #btn-push:active { background: rgba(56, 189, 248, 0.95); color: #0f172a; transform: scale(0.94); }
-
-      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
+      #btn-push.active, #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
       #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
 
       .xbox-pad {
@@ -146,12 +136,11 @@ async function bootstrap() {
       <div class="pill">
         <div>SCORE: <span id="score-val">0</span></div>
         <div id="combo-line"></div>
-        <div id="state-val">READY • REGULAR</div>
+        <div id="state-val">READY</div>
       </div>
       <div class="actions">
         <button class="btn" id="btn-cam">LOW CAM</button>
-        <button class="btn" id="btn-stance">REG</button>
-        <button class="btn" id="btn-park">ПАРК .GLB</button>
+                <button class="btn" id="btn-park">ПАРК .GLB</button>
         <button class="btn" id="btn-spot">СПОТ</button>
         <button class="btn" id="btn-deck">ДЕКА</button>
         <button class="btn" id="btn-bail">BAIL</button>
@@ -162,8 +151,7 @@ async function bootstrap() {
     <div id="balance-meter"><div id="balance-needle"></div></div>
     <div class="trig-btn" id="btn-lt">LT</div>
     <div class="trig-btn" id="btn-rt">RT</div>
-    <div id="btn-push">PUSH</div>
-    <div id="btn-walk">WALK</div>
+        <div id="btn-walk">WALK</div>
     <div id="btn-foot">FOOT</div>
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
@@ -293,14 +281,6 @@ async function bootstrap() {
   btnCam.addEventListener('click', () => {
     const isLow = camRig.toggleMode();
     btnCam.textContent = isLow ? 'LOW CAM' : 'HIGH CAM';
-    hapticImpact('light');
-  });
-
-  const btnStance = document.getElementById('btn-stance')!;
-  btnStance.addEventListener('click', () => {
-    skate.isGoofy = !skate.isGoofy;
-    btnStance.textContent = skate.isGoofy ? 'GFY' : 'REG';
-    showBanner(skate.isGoofy ? 'STANCE: GOOFY' : 'STANCE: REGULAR', '#38bdf8');
     hapticImpact('light');
   });
 
@@ -756,7 +736,7 @@ async function bootstrap() {
           if (boardGroup.parent !== character.rightHandSocket) {
             character.rightHandSocket.add(boardGroup);
           }
-          boardGroup.position.set(0, 0, 0);
+          boardGroup.position.set(0, 0, 0.21);
           boardGroup.rotation.set(0, 0, 0);
           visualPivot.position.set(0, 0, 0);
           visualPivot.rotation.set(0, 0, 0);
