@@ -1,0 +1,657 @@
+# Полный реверс-аудит структуры оригинальных ресурсов Skate. и Skate 3
+
+## 1. Файловая структура дистрибутивов
+
+### `../Skate./PS3_GAME/USRDIR`
+- `./EBOOT.BIN` (19982128 bytes)
+- `data/audio/MixMapCOMPETITION.mxb` (11680 bytes)
+- `data/audio/MixMapSTREET.mxb` (11680 bytes)
+- `data/audio/ambience.big` (35936000 bytes)
+- `data/audio/ambienceresident.big` (1168 bytes)
+- `data/audio/crowds.big` (8570100 bytes)
+- `data/audio/emitters.big` (29920168 bytes)
+- `data/audio/emitters2.big` (600440 bytes)
+- `data/audio/fe.big` (5317196 bytes)
+- `data/audio/grains.big` (3186508 bytes)
+- `data/audio/pedestrian.big` (686344 bytes)
+- `data/audio/rolling.big` (1023536 bytes)
+- `data/audio/skate.ems` (24588 bytes)
+- `data/audio/skateboard.big` (7425908 bytes)
+- `data/audio/splicercollision.big` (5287453 bytes)
+- `data/audio/splicerskateboard.big` (3131251 bytes)
+- `data/audio/vehicle.big` (2267352 bytes)
+- `data/audio/music/Game_Stream.mus` (25804544 bytes)
+- `data/audio/music/Ipod_Stream.mus` (295023488 bytes)
+- `data/audio/music/World_Stream.mus` (480959104 bytes)
+- `data/audio/music/game.mpf` (28656 bytes)
+- `data/audio/music/ipod.mpf` (44888 bytes)
+- `data/audio/music/world.mpf` (32216 bytes)
+- `data/audio/english/announcerspeech.big` (44276736 bytes)
+- `data/audio/english/cameramanspeech.big` (141666816 bytes)
+- `data/audio/english/englishSk8AnnHals.hla` (10576 bytes)
+- `data/audio/english/englishSk8CMHals.hla` (37288 bytes)
+- `data/audio/english/englishSk8LWHals.hla` (8572 bytes)
+- `data/audio/english/englishSk8MCHals.hla` (56104 bytes)
+- `data/audio/english/livingworldspeech.big` (149623104 bytes)
+- `data/audio/english/maincastspeech.big` (91828224 bytes)
+- `data/audio/english/nis.big` (177022016 bytes)
+- `data/db/skater.bin` (3293800 bytes)
+- `data/db/skater.vlt` (1330880 bytes)
+- `data/movies/Attract_english_ntsc.vp6` (74427704 bytes)
+- `data/movies/Board_Promo_AWS_english_ntsc.vp6` (23830384 bytes)
+- `data/movies/Board_Promo_Almost_english_ntsc.vp6` (19317920 bytes)
+- `data/movies/Board_Promo_Baker_english_ntsc.vp6` (17698504 bytes)
+- `data/movies/Board_Promo_Flip_english_ntsc.vp6` (19657424 bytes)
+- `data/movies/Board_Promo_Girl_english_ntsc.vp6` (21091460 bytes)
+- `data/movies/Board_Promo_Mystery_english_ntsc.vp6` (21220084 bytes)
+- `data/movies/Board_Promo_PlanB_english_ntsc.vp6` (18952960 bytes)
+- `data/movies/Board_Promo_Real_english_ntsc.vp6` (20480196 bytes)
+- `data/movies/Board_Promo_Zero_english_ntsc.vp6` (22119684 bytes)
+- `data/movies/Credits_english_ntsc.vp6` (181438100 bytes)
+- `data/movies/EAHD_Bumper_english_ntsc.vp6` (1792588 bytes)
+- `data/movies/EA_ID_english_ntsc.vp6` (1337740 bytes)
+- `data/movies/Game_Intro_1Thumb.jpg` (40329 bytes)
+- `data/movies/Game_Intro_1_english_ntsc.vp6` (142049672 bytes)
+- `data/movies/Game_Intro_3Thumb.jpg` (37310 bytes)
+- `data/movies/Game_Intro_3_english_ntsc.vp6` (68253824 bytes)
+- `data/movies/ROP_2003_english_ntsc.vp6` (22149476 bytes)
+- `data/movies/ROP_2004_english_ntsc.vp6` (15675216 bytes)
+- `data/movies/ROP_2006_english_ntsc.vp6` (10043176 bytes)
+- `data/movies/ROP_2007_english_ntsc.vp6` (15443620 bytes)
+- `data/movies/ROP_2011_english_ntsc.vp6` (23480264 bytes)
+- `data/movies/ROP_2012_english_ntsc.vp6` (22547492 bytes)
+- `data/movies/ROP_2013_english_ntsc.vp6` (26859336 bytes)
+- `data/movies/ROP_2014_english_ntsc.vp6` (24428392 bytes)
+- `data/movies/SPONSOR_ALIENThumb.jpg` (36835 bytes)
+- `data/movies/SPONSOR_ALMOSTThumb.jpg` (39498 bytes)
+- `data/movies/SPONSOR_BAKERThumb.jpg` (37022 bytes)
+- `data/movies/SPONSOR_ENJOIThumb.jpg` (37666 bytes)
+- `data/movies/SPONSOR_FLIPThumb.jpg` (41521 bytes)
+- `data/movies/SPONSOR_GIRLThumb.jpg` (35563 bytes)
+- `data/movies/SPONSOR_MYSTERYThumb.jpg` (34038 bytes)
+- `data/movies/SPONSOR_PLANBThumb.jpg` (32831 bytes)
+- `data/movies/SPONSOR_REALThumb.jpg` (37489 bytes)
+- `data/movies/SPONSOR_ZEROThumb.jpg` (37790 bytes)
+- `data/movies/Skate_EA_Intro_english_ntsc.vp6` (2402320 bytes)
+- `data/movies/VIRAL_BUSENITZThumb.jpg` (43722 bytes)
+- `data/movies/VIRAL_CARROLLThumb.jpg` (40728 bytes)
+- `data/movies/VIRAL_COLEThumb.jpg` (44860 bytes)
+- `data/movies/VIRAL_DILLThumb.jpg` (38733 bytes)
+- `data/movies/VIRAL_EIGHTThumb.jpg` (37298 bytes)
+- `data/movies/VIRAL_GONZThumb.jpg` (38316 bytes)
+- `data/movies/VIRAL_HSUThumb.jpg` (31489 bytes)
+- `data/movies/VIRAL_PJLADThumb.jpg` (45155 bytes)
+- `data/movies/VIRAL_PJThumb.jpg` (45155 bytes)
+- `data/movies/Viral_Busenitz_english_ntsc.vp6` (43630948 bytes)
+- `data/movies/Viral_Carroll_english_ntsc.vp6` (38126076 bytes)
+- `data/movies/Viral_Cole_english_ntsc.vp6` (40437904 bytes)
+- `data/movies/Viral_Dill_english_ntsc.vp6` (47529456 bytes)
+- `data/movies/Viral_Gonz_english_ntsc.vp6` (47146636 bytes)
+- `data/movies/Viral_Hsu_english_ntsc.vp6` (46457440 bytes)
+- `data/movies/Viral_PJ_english_ntsc.vp6` (49694964 bytes)
+- `data/fe/screens.big` (57052993 bytes)
+- `data/fe/memcard/ICON0.PNG` (47029 bytes)
+- `data/fe/memcard/ICON1.PAM` (1007616 bytes)
+- `data/fe/memcard/PIC1.PNG` (409817 bytes)
+- `data/fe/source/images/mediasave/MEDIASAVEEMPTY.JPG` (2764 bytes)
+- `data/capture/readme.txt` (166 bytes)
+- `data/content/assettoc.big` (223826 bytes)
+- `data/content/createacharacter.bh` (131904 bytes)
+- `data/content/createacharacter.big` (521185200 bytes)
+- `data/content/livingworld.bh` (5776 bytes)
+- `data/content/livingworld.big` (16887343 bytes)
+- `data/content/marquee.bh` (20592 bytes)
+- `data/content/marquee.big` (85065419 bytes)
+- `data/content/missing_model.psg` (63856 bytes)
+- `data/content/textures/cubemap.psg` (131712 bytes)
+- `data/content/textures/globaltextures.psg` (304384 bytes)
+- `data/content/textures/missingtexture.psg` (44600 bytes)
+- `data/content/textures/particletextures.psg` (260464 bytes)
+- `data/content/textures/splashtextures.psg` (263168 bytes)
+- `data/content/world/stream/BAM.loc` (277845 bytes)
+- `data/content/world/stream/BAM.pmm` (7384 bytes)
+- `data/content/world/stream/BAM.psf` (1816269312 bytes)
+- `data/content/world/stream/BAM.psm` (17232 bytes)
+- `data/content/world/stream/BAM.pss` (34344 bytes)
+- `data/content/world/stream/BAM.pst` (505464 bytes)
+- `data/content/world/stream/DIST_ProxyHulls.loc` (352 bytes)
+- `data/content/world/stream/DIST_ProxyHulls.pmm` (24 bytes)
+- `data/content/world/stream/DIST_ProxyHulls.psf` (976640 bytes)
+- `data/content/world/stream/DIST_ProxyHulls.psm` (15552 bytes)
+- `data/content/world/stream/DIST_ProxyHulls.pss` (30984 bytes)
+- `data/content/world/stream/DIST_ProxyHulls.pst` (28392 bytes)
+- `data/content/world/models/DIST_ProxyWorld.psg` (260976 bytes)
+- `data/content/world/models/DIST_ProxyWorld_Textures.psg` (240600 bytes)
+- `data/content/world/models/DIST_skybox.psg` (10836 bytes)
+- `data/content/world/models/DIST_skybox_Textures.psg` (569168 bytes)
+- `data/content/world/models/visual_treatments.psg` (26772 bytes)
+- `data/content/world/models/visual_treatments_Textures.psg` (212960 bytes)
+- `data/big/aipaths.bh` (1056 bytes)
+- `data/big/aipaths.big` (4065481 bytes)
+- `data/big/anim.bh` (368 bytes)
+- `data/big/anim.big` (11848784 bytes)
+- `data/big/english.bh` (96 bytes)
+- `data/big/english.big` (338612 bytes)
+- `data/big/miscboot.bh` (432 bytes)
+- `data/big/miscboot.big` (1205032 bytes)
+- `data/big/miscgame.bh` (1584 bytes)
+- `data/big/miscgame.big` (38829 bytes)
+- `data/big/miscload.bh` (3872 bytes)
+- `data/big/miscload.big` (209835 bytes)
+- `data/big/missions.bh` (4176 bytes)
+- `data/big/missions.big` (920384 bytes)
+- `data/big/render.bh` (7488 bytes)
+- `data/big/render.big` (859746 bytes)
+- `data/big/ropa2.bh` (784 bytes)
+- `data/big/ropa2.big` (3865157 bytes)
+- `data/big/scene.bh` (3696 bytes)
+- `data/big/scene.big` (55674613 bytes)
+### `../Skate 3 PC/Skate3Recomp-Windows/game`
+- `./default.xex` (6615040 bytes)
+- `./default.xexp` (1701888 bytes)
+- `./nxeart` (614400 bytes)
+- `$SystemUpdate/su20076000_00000000` (7983104 bytes)
+- `$SystemUpdate/system.manifest` (2372 bytes)
+- `data/audio/MixMapSK8.mxb` (25252 bytes)
+- `data/audio/ambience.big` (143708256 bytes)
+- `data/audio/ambienceresident.big` (1568 bytes)
+- `data/audio/audiofiles.big` (104748800 bytes)
+- `data/audio/grains.big` (3446976 bytes)
+- `data/audio/post.big` (16821296 bytes)
+- `data/audio/wheels.big` (256304 bytes)
+- `data/audio/german/announcerspeech.big` (34875328 bytes)
+- `data/audio/german/cameramanspeech.big` (12877600 bytes)
+- `data/audio/german/livingworldspeech.big` (121050768 bytes)
+- `data/audio/german/maincastspeech.big` (61164144 bytes)
+- `data/audio/german/nis.big` (75830256 bytes)
+- `data/audio/music/Game_Stream.mus` (28052480 bytes)
+- `data/audio/music/Ipod_Stream.mus` (180580480 bytes)
+- `data/audio/music/World_Stream.mus` (220346880 bytes)
+- `data/audio/music/game.mpf` (39160 bytes)
+- `data/audio/music/ipod.mpf` (57560 bytes)
+- `data/audio/music/overlays.bh` (336 bytes)
+- `data/audio/music/overlays.big` (333236 bytes)
+- `data/audio/music/world.mpf` (198860 bytes)
+- `data/audio/french/announcerspeech.big` (30439456 bytes)
+- `data/audio/french/cameramanspeech.big` (13197728 bytes)
+- `data/audio/french/livingworldspeech.big` (110227280 bytes)
+- `data/audio/french/maincastspeech.big` (59269936 bytes)
+- `data/audio/french/nis.big` (73723392 bytes)
+- `data/audio/english/announcerspeech.big` (71081488 bytes)
+- `data/audio/english/cameramanspeech.big` (37312384 bytes)
+- `data/audio/english/livingworldspeech.big` (342752832 bytes)
+- `data/audio/english/maincastspeech.big` (162622352 bytes)
+- `data/audio/english/nis.big` (77985456 bytes)
+- `data/movies/Attract_english_ntsc.vp6` (185003612 bytes)
+- `data/movies/Coach_frank_intro_english_ntsc.vp6` (42392672 bytes)
+- `data/movies/EA_Blackbox_english_ntsc.vp6` (14001720 bytes)
+- `data/movies/cameraHigh_english_ntsc.vp6` (4863320 bytes)
+- `data/movies/cameraLow_english_ntsc.vp6` (4536488 bytes)
+- `data/movies/create_industrial_intro_english_ntsc.vp6` (15937176 bytes)
+- `data/movies/create_plaza_intro_english_ntsc.vp6` (16852372 bytes)
+- `data/movies/create_stadium_intro_english_ntsc.vp6` (16936008 bytes)
+- `data/movies/film_ender_outro_english_ntsc.vp6` (78204928 bytes)
+- `data/movies/intro_movie_english_ntsc.vp6` (647557372 bytes)
+- `data/movies/skate_park_english_ntsc.vp6` (32551148 bytes)
+- `data/fe/subtitles/subtitles.big` (22592 bytes)
+- `data/anim/cac_edit_female.abin` (3165904 bytes)
+- `data/anim/cac_edit_male.abin` (3191520 bytes)
+- `data/content/createacharacter.big` (472328128 bytes)
+- `data/content/livingworld.big` (27549248 bytes)
+- `data/content/marquee.big` (142019712 bytes)
+- `data/content/missions.big` (64577152 bytes)
+- `data/content/parkassets.big` (35185728 bytes)
+- `data/content/proxyDowntown_100_Proxy.big` (10271328 bytes)
+- `data/content/proxyIndustrial_100_Proxy.big` (11181664 bytes)
+- `data/content/proxyUniversity_100_Proxy.big` (12034240 bytes)
+- `data/content/worldDIST_BlackBoxPark.big` (5339184 bytes)
+- `data/content/worldDIST_DownTown.big` (843137744 bytes)
+- `data/content/worldDIST_DownTownSkatePark.big` (11066304 bytes)
+- `data/content/worldDIST_Industrial.big` (477452272 bytes)
+- `data/content/worldDIST_IndustrialSkatePark.big` (5846640 bytes)
+- `data/content/worldDIST_MaloofMoneyCup.big` (14546800 bytes)
+- `data/content/worldDIST_MegaPark.big` (3593232 bytes)
+- `data/content/worldDIST_SkateSchool.big` (18202656 bytes)
+- `data/content/worldDIST_StartPark.big` (2581520 bytes)
+- `data/content/worldDIST_University.big` (798165184 bytes)
+- `data/content/worlddmo.big` (9917056 bytes)
+- `data/content/worldmisc.big` (9917056 bytes)
+- `data/content/world/AssetList_AdInventory.bin` (239 bytes)
+- `data/content/global_locators/DYRDEK_FANTASY_PLAZA_PACK/DLC_Rob_Fantasy_Plaza/DLC_Rob_Fant_[0x2a2c7864e22311ee].loc` (9363 bytes)
+- `data/content/global_locators/DYRDEK_FANTASY_PLAZA_PACK/DLC_Rob_Fantasy_Plaza/DLC_Rob_Fant_[0x2a2c7864e22311ee].rx2` (26692 bytes)
+- `data/content/global_locators/DYRDEK_FANTASY_PLAZA_PACK/DLC_Rob_Fantasy_Plaza/DLC_Rob_Fant_[0xa8d9acfc91645a51].loc` (338 bytes)
+- `data/content/global_locators/DYRDEK_FANTASY_PLAZA_PACK/DLC_Rob_Fantasy_Plaza/DLC_Rob_Fant_[0xa8d9acfc91645a51].rx2` (1092 bytes)
+- `data/content/global_locators/PARK/DIST_MaloofMoneyCup/DIST_MaloofM_[0xb4028543cd9b301f].rx2` (1324 bytes)
+- `data/content/global_locators/PARK/DIST_MaloofMoneyCup/DIST_MaloofM_[0xc878a97cee8114fb].rx2` (19644 bytes)
+- `data/content/global_locators/PARK/DIST_DownTownSkatePark/DIST_DownTow_[0x4a711835c131688c].rx2` (5044 bytes)
+- `data/content/global_locators/PARK/DIST_DownTownSkatePark/DIST_DownTow_[0x78e95157d9628868].rx2` (2572 bytes)
+- `data/content/global_locators/PARK/DIST_SkateSchool/DIST_SkateSc_[0x54d11766c4a11cd8].rx2` (10492 bytes)
+- `data/content/global_locators/PARK/DIST_SkateSchool/DIST_SkateSc_[0x6f5440986f22c2ee].rx2` (1852 bytes)
+- `data/content/global_locators/PARK/DIST_StartPark/DIST_StartPa_[0x18f5bf0dd72c75c8].rx2` (2692 bytes)
+- `data/content/global_locators/PARK/DIST_StartPark/DIST_StartPa_[0x2d6ee7cbd96c117c].rx2` (7764 bytes)
+- `data/content/global_locators/PARK/DIST_MegaPark/DIST_MegaPar_[0xa38a90e48e59656a].rx2` (2964 bytes)
+- `data/content/global_locators/PARK/DIST_MegaPark/DIST_MegaPar_[0xc0eb00ffefbfeae4].rx2` (1124 bytes)
+- `data/content/global_locators/PARK/DIST_IndustrialSkatePark/DIST_Industr_[0x78cfdc08494b5d10].rx2` (2636 bytes)
+- `data/content/global_locators/PARK/DIST_IndustrialSkatePark/DIST_Industr_[0xa67b50e3de238af8].rx2` (2692 bytes)
+- `data/content/global_locators/BAM/DIST_University/DIST_Univers_[0x0f7a42a9282864ac].rx2` (133908 bytes)
+- `data/content/global_locators/BAM/DIST_University/DIST_Univers_[0xa4559629f882658f].rx2` (44548 bytes)
+- `data/content/global_locators/BAM/DIST_University/DIST_Univers_[0xa86e159463e1e83b].rx2` (1340 bytes)
+- `data/content/global_locators/BAM/DIST_DownTown/DIST_DownTow_[0x71ff8817a4de4033].rx2` (123948 bytes)
+- `data/content/global_locators/BAM/DIST_DownTown/DIST_DownTow_[0x8927ff0fa1ae5f27].rx2` (28220 bytes)
+- `data/content/global_locators/BAM/DIST_BlackBoxPark/DIST_BlackBo_[0x5d330daf3d22bc79].rx2` (1124 bytes)
+- `data/content/global_locators/BAM/DIST_BlackBoxPark/DIST_BlackBo_[0x70ff3e686b15552e].rx2` (15308 bytes)
+- `data/content/global_locators/BAM/DIST_Industrial/DIST_Industr_[0x468f25c970048ddc].rx2` (39692 bytes)
+- `data/content/global_locators/BAM/DIST_Industrial/DIST_Industr_[0xa5cc938d0194a85d].rx2` (121228 bytes)
+- `data/big/db.big` (2615040 bytes)
+- `data/big/fedata.big` (1050624 bytes)
+- `data/big/fedynamic.big` (28716480 bytes)
+- `data/big/fetexture.big` (2170368 bytes)
+- `data/big/miscboot.big` (4347200 bytes)
+- `data/big/miscload.big` (44920384 bytes)
+- `data/big/scene.big` (276683968 bytes)
+- `data/big/shaders_final.big` (533184 bytes)
+- `data/webkit/EAWebkit.xex` (4923392 bytes)
+- `data/webkit/EAWebkit.xexp` (4096 bytes)
+
+## 2. Внутренние ресурсы архивов `.big` / `.bh`
+
+### `../Skate./PS3_GAME/USRDIR/data/big/miscgame.big` (magic=`b'BIG4'`, size=38829)
+  - `2data/boundary/ol_deathrace_urbanres_upper.xml`
+  - `Pdata/boundary/ol_deathrace_suburbs_lower.xml`
+  - `Zdata/boundary/ol_deathrace_oldtown_upper.xml`
+  - `data/boundary/besttrick_financial_library.xml`
+  - `data/boundary/deathrace_artgallery.xml`
+  - `data/boundary/deathrace_diy.xml`
+  - `data/boundary/dist_urbanres_freeskate.xml`
+  - `data/boundary/elementaryschool_freeskate.xml`
+  - `data/boundary/fp_u1_ownspot18.xml`
+  - `data/boundary/freeskate_financial_matrix.xml`
+  - `data/boundary/freeskate_financial_xgames.xml`
+  - `data/boundary/freeskate_parkade.xml`
+  - `data/boundary/freeskate_planb.xml`
+  - `data/boundary/freeskate_regs_skatepark.xml`
+  - `data/boundary/freeskate_suburbs_communitycenter.xml`
+  - `data/boundary/freeskate_suburbs_mansion.xml`
+  - `data/boundary/jam_financial_library.xml`
+  - `data/boundary/jam_financial_parkade.xml`
+  - `data/boundary/jam_financial_xgames.xml`
+  - `data/boundary/jam_financial_zen.xml`
+  - `data/boundary/jam_finanical_xgames_test.xml`
+  - `data/boundary/jam_oldtown_minipark.xml`
+  - `data/boundary/jam_oldtown_planb.xml`
+  - `data/boundary/jam_suburbs_communitycenter.xml`
+  - `data/boundary/jam_suburbs_megapark.xml`
+  - `data/boundary/jam_suburbs_school.xml`
+  - `data/boundary/jam_urbanres_skatepark.xml`
+  - `data/boundary/library_freeskate.xml`
+  - `data/boundary/ol_ah_p1_jam02.xml`
+  - `data/boundary/ol_besttrick_financial_xgames.xml`
+  - `data/boundary/ol_besttrick_suburbs_school.xml`
+  - `data/boundary/ol_deathrace_financial_park.xml`
+  - `data/boundary/ol_deathrace_oldtown_lower.xml`
+  - `data/boundary/ol_deathrace_oldtown_spillway.xml`
+  - `data/boundary/ol_deathrace_suburbs_upper.xml`
+  - `data/boundary/ol_fp_u1_ownspot01.xml`
+  - `data/boundary/ol_fp_u1_ownspot02.xml`
+  - `data/boundary/ol_fp_u1_ownspot03.xml`
+  - `data/boundary/ol_fp_u1_ownspot08.xml`
+  - `data/boundary/ol_fp_u1_ownspot09.xml`
+  - `data/boundary/ol_fp_u1_ownspot10.xml`
+  - `data/boundary/ol_fp_u1_ownspot11.xml`
+  - `data/boundary/ol_fp_u1_ownspot12.xml`
+  - `data/boundary/ol_fp_u1_ownspot13.xml`
+  - `data/boundary/ol_fp_u1_ownspot14.xml`
+  - `data/boundary/ol_fp_u1_ownspot15.xml`
+  - `data/boundary/ol_fp_u1_ownspot19.xml`
+  - `data/boundary/ol_fp_u1_ownspot_04.xml`
+  - `data/boundary/ol_fp_u1_ownspot_05.xml`
+  - `data/boundary/ol_fp_u1_ownspot_06.xml`
+  - `data/boundary/ol_fp_u1_ownspot_07.xml`
+  - `data/boundary/ol_fp_u1_ownspot_16.xml`
+  - `data/boundary/ol_fp_u1_ownspot_17.xml`
+  - `data/boundary/ol_fp_u1_ownspot_18.xml`
+  - `data/boundary/ol_fp_u1_ownspot_20.xml`
+  - `data/boundary/ol_he_a1_jam01.xml`
+  - `data/boundary/ol_he_a1_skate02.xml`
+  - `data/boundary/ol_he_a4_besttrick03.xml`
+  - `data/boundary/ol_he_p1_besttrick03.xml`
+  - `data/boundary/ol_he_p3_jamo01.xml`
+  - `data/boundary/ol_he_u4_besttrick01.xml`
+  - `data/boundary/ol_spotbattle_financial_matrixrail.xml`
+  - `data/boundary/ol_spotbattle_oldtown_warehouststeps.xml`
+  - `data/boundary/ol_spotbattle_suburbs_dumpsters.xml`
+  - `data/boundary/ol_spotbattle_urbanres_minimega.xml`
+  - `data/boundary/oldtown_freeskate_cityhall.xml`
+  - `data/boundary/oldtown_freeskate_diy.xml`
+  - `data/boundary/oldtown_freeskate_industrial_warehouse.xml`
+  - `data/boundary/oldtown_freeskate_marketplace.xml`
+  - `data/boundary/outskirts_megapark_freeskate.xml`
+  - `data/boundary/skate_financial_library.xml`
+  - `data/boundary/skate_financial_matrix.xml`
+  - `data/boundary/skate_financial_parkade.xml`
+  - `data/boundary/skate_financial_xgames.xml`
+  - `data/boundary/skate_suburbs_communitycenter.xml`
+  - `data/boundary/skate_suburbs_mansion.xml`
+  - `data/boundary/skate_suburbs_school.xml`
+  - `data/boundary/skate_urbanres_artgallery.xml`
+  - `data/boundary/spotbattle_financial_xgames.xml`
+  - `data/boundary/spotbattle_outskirts_megapark.xml`
+  - `data/boundary/spotrace_financial_library.xml`
+  - `data/boundary/spotrace_financial_matrix.xml`
+  - `data/boundary/spotrace_financial_park.xml`
+  - `data/boundary/spotrace_financial_stadium.xml`
+  - `data/boundary/spotrace_financial_zen.xml`
+  - `data/boundary/spotrace_oldtown_upper.xml`
+  - `data/boundary/spotrace_oldtown_warehouse.xml`
+  - `data/boundary/spotrace_parkade.xml`
+  - `data/boundary/spotrace_test.xml`
+  - `data/boundary/zen_freeskate.xml`
+  - `data/camera/1.shk`
+  - `ydata/boundary/spotrace_suburbs_communitycenter.xml`
+### `../Skate./PS3_GAME/USRDIR/data/big/render.big` (magic=`b'BIG4'`, size=859746)
+### `../Skate./PS3_GAME/USRDIR/data/content/assettoc.big` (magic=`b'BIGF'`, size=223826)
+  - `212b03e38744.psg`
+  - `262003e38744.psg`
+  - `2d1603e38744.psg`
+  - `3nmarquee_texture.toc`
+  - `cac_model.toc`
+  - `cac_texture.toc`
+  - `livingworld_model.toc`
+  - `marquee_model.toc`
+  - `ulivingworld_texture.toc`
+  - `vehicle_model.toc`
+  - `vehicle_texture.toc`
+### `../Skate 3 PC/Skate3Recomp-Windows/game/data/big/miscboot.big` (magic=`b'EB\x00\x03'`, size=4347200)
+  - `LOCALE_DUTCH.loc`
+  - `LOCALE_ENGLISH.loc`
+  - `LOCALE_FRENCH.loc`
+  - `LOCALE_GERMAN.loc`
+  - `LOCALE_ITALIAN.loc`
+  - `LOCALE_SPANISH.loc`
+  - `cac01stampingtextures.rx2`
+  - `cac02stampingtextures.rx2`
+  - `cac03stampingtextures.rx2`
+  - `cac04stampingtextures.rx2`
+  - `cac05stampingtextures.rx2`
+  - `cac06stampingtextures.rx2`
+  - `cac07stampingtextures.rx2`
+  - `cac08stampingtextures.rx2`
+  - `cubemap.rx2`
+  - `debug.rx2`
+  - `downtownlightmap.rx2`
+  - `futuraglow.rx2`
+  - `futuraheavy.rx2`
+  - `futuraoverprint.rx2`
+  - `futurashadow.rx2`
+  - `globaltextures.rx2`
+  - `industriallightmap.rx2`
+  - `input.cfg`
+  - `megaparklightmap.rx2`
+  - `particletextures.rx2`
+  - `scene_000.bin`
+  - `spaceparklightmap.rx2`
+  - `startparklightmap.rx2`
+  - `vitextures.rx2`
+### `../Skate 3 PC/Skate3Recomp-Windows/game/data/big/miscload.big` (magic=`b'EB\x00\x03'`, size=44920384)
+  - `.minimap.rx2`
+  - `/DemoRecipe0.bin`
+  - `/DemoRecipe1.bin`
+  - `/DemoRecipe2.bin`
+  - `/DemoRecipe3.bin`
+  - `/DemoRecipe4.bin`
+  - `/SavedRecipe0.bin`
+  - `/SavedRecipe1.bin`
+  - `/SavedRecipe10.bin`
+  - `/SavedRecipe2.bin`
+  - `/SavedRecipe3.bin`
+  - `/SavedRecipe4.bin`
+  - `/SavedRecipe5.bin`
+  - `/SavedRecipe6.bin`
+  - `/SavedRecipe7.bin`
+  - `/SavedRecipe8.bin`
+  - `/SavedRecipe9.bin`
+  - `/SavedRecipeFallbackFemale.bin`
+  - `/SavedRecipeFallbackMale.bin`
+  - `/sit.xml`
+  - `/useatm.xml`
+  - `/usenewspaperbox.xml`
+  - `/usetrashbin.xml`
+  - `1up_bbx_01.xml`
+  - `1up_dwtn_01.xml`
+  - `1up_dwtn_02.xml`
+  - `1up_dwtn_03.xml`
+  - `1up_dwtn_04.xml`
+  - `1up_dwtn_05.xml`
+  - `1up_indu_01.xml`
+  - `1up_indu_02.xml`
+  - `1up_indu_03.xml`
+  - `1up_indu_04.xml`
+  - `1up_online.xml`
+  - `1up_sani_01.xml`
+  - `1up_sksc_01.xml`
+  - `1up_univ_01.xml`
+  - `1up_univ_02.xml`
+  - `1up_univ_03.xml`
+  - `1up_univ_04.xml`
+  - `AIPATH_Challenge_ch_1up_bbpk_01.rx2`
+  - `AIPATH_Challenge_ch_1up_dwtn_01.rx2`
+  - `AIPATH_Challenge_ch_1up_dwtn_05.rx2`
+  - `AIPATH_Challenge_ch_1up_sksc_01.rx2`
+  - `AIPATH_Challenge_ch_1up_univ_01.rx2`
+  - `AIPATH_Challenge_ch_cap_univ_01.rx2`
+  - `AIPATH_Challenge_ch_demo_indu_01.rx2`
+  - `AIPATH_Challenge_ch_film_dwtn_05.rx2`
+  - `AIPATH_Challenge_ch_film_dwtn_06.rx2`
+  - `AIPATH_Challenge_ch_film_indu_02.rx2`
+  - `AIPATH_Challenge_ch_film_indu_03.rx2`
+  - `AIPATH_Challenge_ch_film_indu_05.rx2`
+  - `AIPATH_Challenge_ch_film_univ_03.rx2`
+  - `AIPATH_Challenge_ch_ftl_dwtn_01.rx2`
+  - `AIPATH_Challenge_ch_ftl_indu_01.rx2`
+  - `AIPATH_Challenge_ch_ftl_indu_02.rx2`
+  - `AIPATH_Challenge_ch_ftl_univ_01.rx2`
+  - `AIPATH_Challenge_ch_ftl_univ_02.rx2`
+  - `AIPATH_Challenge_ch_ftl_univ_03.rx2`
+  - `AIPATH_Challenge_ch_photo_dwtn_01.rx2`
+  - `AIPATH_Challenge_ch_photo_dwtn_02.rx2`
+  - `AIPATH_Challenge_ch_photo_dwtn_03.rx2`
+  - `AIPATH_Challenge_ch_photo_dwtn_04.rx2`
+  - `AIPATH_Challenge_ch_photo_indu_01.rx2`
+  - `AIPATH_Challenge_ch_photo_indu_02.rx2`
+  - `AIPATH_Challenge_ch_photo_indu_03.rx2`
+  - `AIPATH_Challenge_ch_photo_indu_05.rx2`
+  - `AIPATH_Challenge_ch_race_dwtn_01.rx2`
+  - `AIPATH_Challenge_ch_race_dwtn_02.rx2`
+  - `AIPATH_Challenge_ch_race_dwtn_03.rx2`
+  - `AIPATH_Challenge_ch_race_indu_01.rx2`
+  - `AIPATH_Challenge_ch_race_indu_02.rx2`
+  - `AIPATH_Challenge_ch_race_indu_03.rx2`
+  - `AIPATH_Challenge_ch_race_univ_01.rx2`
+  - `AIPATH_Challenge_ch_race_univ_02.rx2`
+  - `AIPATH_Challenge_ch_race_univ_03.rx2`
+  - `AIPATH_Challenge_ch_race_univ_04.rx2`
+  - `AIPATH_Challenge_ch_street_dwtn_01.rx2`
+  - `AIPATH_Challenge_ch_street_dwtn_02.rx2`
+  - `AIPATH_Challenge_ch_street_dwtn_03.rx2`
+  - `AIPATH_Challenge_ch_street_indu_01.rx2`
+  - `AIPATH_Challenge_ch_street_indu_02.rx2`
+  - `AIPATH_Challenge_ch_street_indu_03.rx2`
+  - `AIPATH_Challenge_ch_street_mmcp_01.rx2`
+  - `AIPATH_Challenge_ch_street_univ_01.rx2`
+  - `AIPATH_Challenge_ch_street_univ_02.rx2`
+  - `AIPATH_Challenge_ch_street_univ_03.rx2`
+  - `AIPATH_Challenge_ch_vert_dwtn_01.rx2`
+  - `AIPATH_Challenge_ch_vert_dwtn_02.rx2`
+  - `AIPATH_Challenge_ch_vert_dwtn_03.rx2`
+  - `AIPATH_Challenge_ch_vert_indu_01.rx2`
+  - `AIPATH_Challenge_ch_vert_indu_02.rx2`
+  - `AIPATH_Challenge_ch_vert_indu_03.rx2`
+  - `AIPATH_Challenge_ch_vert_mmcp_01.rx2`
+  - `AIPATH_Challenge_ch_vert_skp5_01.rx2`
+  - `AIPATH_Challenge_ch_vert_univ_01.rx2`
+  - `AIPATH_Challenge_ch_vert_univ_02.rx2`
+  - `AIPATH_Challenge_ch_vert_univ_03.rx2`
+  - `AIPATH_Challenge_ch_vert_univ_04.rx2`
+  - `ActionGraph_OnBoard.xml`
+  - `AnticCyc.xml`
+  - `AnticInto.xml`
+  - `AnticOut.xml`
+  - `BSGrab.xml`
+  - `BoardAdjustDown.xml`
+  - `BoardAdjustLeft.xml`
+  - `BoardAdjustRight.xml`
+  - `BoardAdjustUp.xml`
+  - `Brake.xml`
+  - `CAC_female.abin`
+  - `CAC_male.abin`
+  - `Coffin.xml`
+  - `DBLGrab.xml`
+  - `DEMO.xml`
+  - `DIST_CreateSakter.rx2`
+  - `DIST_CreateSakter_Textures.rx2`
+  - `DIST_TrickGuide.rx2`
+  - `DIST_TrickGuide_Textures.rx2`
+  - `DIST_Water.rx2`
+  - `DIST_Water_DownTown.rx2`
+### `../Skate 3 PC/Skate3Recomp-Windows/game/data/big/db.big` (magic=`b'EB\x00\x03'`, size=2615040)
+  - `.class/1up_bbpk_01_complete.xml`
+  - `/challenge_contest_round.class/default.xml`
+  - `/challenge_local_data.class/1up_bbpk_01.xml`
+  - `/challenge_local_data.class/1up_dwtn_01.xml`
+  - `/challenge_local_data.class/1up_dwtn_02.xml`
+  - `/challenge_local_data.class/1up_dwtn_03.xml`
+  - `/challenge_local_data.class/1up_dwtn_04.xml`
+  - `/challenge_local_data.class/1up_dwtn_05.xml`
+  - `/challenge_local_data.class/1up_indu_01.xml`
+  - `/challenge_local_data.class/1up_indu_02.xml`
+  - `/challenge_local_data.class/1up_indu_03.xml`
+  - `/challenge_local_data.class/1up_indu_04.xml`
+  - `/challenge_local_data.class/1up_sksc_01.xml`
+  - `/challenge_local_data.class/1up_univ_01.xml`
+  - `/challenge_local_data.class/1up_univ_02.xml`
+  - `/challenge_local_data.class/1up_univ_03.xml`
+  - `/challenge_local_data.class/1up_univ_04.xml`
+  - `/challenge_local_data.class/1ups.xml`
+  - `/challenge_local_data.class/demos.xml`
+  - `/challenge_local_data.class/dom_dwtn_01.xml`
+  - `/challenge_local_data.class/dom_dwtn_02.xml`
+  - `/challenge_local_data.class/dom_dwtn_03.xml`
+  - `/challenge_local_data.class/dom_dwtn_04.xml`
+  - `/challenge_local_data.class/dom_dwtn_05.xml`
+  - `/challenge_local_data.class/dom_indu_01.xml`
+  - `/challenge_local_data.class/dom_indu_02.xml`
+  - `/challenge_local_data.class/dom_indu_03.xml`
+  - `/challenge_local_data.class/dom_indu_04.xml`
+  - `/challenge_local_data.class/dom_univ_01.xml`
+  - `/challenge_local_data.class/dom_univ_02.xml`
+  - `/challenge_local_data.class/dom_univ_03.xml`
+  - `/challenge_local_data.class/dom_univ_04.xml`
+  - `/challenge_local_data.class/domination_test_01.xml`
+  - `/challenge_local_data.class/film_anyw_01.xml`
+  - `/challenge_local_data.class/film_anyw_02.xml`
+  - `/challenge_local_data.class/film_anyw_11.xml`
+  - `/challenge_local_data.class/film_anyw_12.xml`
+  - `/challenge_local_data.class/film_anyw_21.xml`
+  - `/challenge_local_data.class/film_anyw_22.xml`
+  - `/challenge_local_data.class/film_anyw_31.xml`
+  - `/challenge_local_data.class/film_anyw_32.xml`
+  - `/challenge_local_data.class/film_anyw_41.xml`
+  - `/challenge_local_data.class/film_anyw_42.xml`
+  - `/challenge_local_data.class/film_dwtn_01.xml`
+  - `/challenge_local_data.class/film_dwtn_02.xml`
+  - `/challenge_local_data.class/film_dwtn_03.xml`
+  - `/challenge_local_data.class/film_dwtn_04.xml`
+  - `/challenge_local_data.class/film_dwtn_05.xml`
+  - `/challenge_local_data.class/film_dwtn_06.xml`
+  - `/challenge_local_data.class/film_dwtn_07.xml`
+  - `/challenge_local_data.class/film_dwtn_08.xml`
+  - `/challenge_local_data.class/film_dwtn_cplaza_01.xml`
+  - `/challenge_local_data.class/film_ind_01.xml`
+  - `/challenge_local_data.class/film_indu_01.xml`
+  - `/challenge_local_data.class/film_indu_02.xml`
+  - `/challenge_local_data.class/film_indu_03.xml`
+  - `/challenge_local_data.class/film_indu_03_0.xml`
+  - `/challenge_local_data.class/film_indu_04.xml`
+  - `/challenge_local_data.class/film_indu_05.xml`
+  - `/challenge_local_data.class/film_indu_06.xml`
+  - `/challenge_local_data.class/film_skpk_univ_01.xml`
+  - `/challenge_local_data.class/film_univ_01.xml`
+  - `/challenge_local_data.class/film_univ_02.xml`
+  - `/challenge_local_data.class/film_univ_03.xml`
+  - `/challenge_local_data.class/film_univ_04.xml`
+  - `/challenge_local_data.class/film_univ_05.xml`
+  - `/challenge_local_data.class/film_univ_06.xml`
+  - `/challenge_local_data.class/film_univ_07.xml`
+  - `/challenge_local_data.class/film_univ_08.xml`
+  - `/challenge_local_data.class/film_univ_09.xml`
+  - `/challenge_local_data.class/flow.xml`
+  - `/challenge_local_data.class/freeskate_activities_accumulation.xml`
+  - `/challenge_local_data.class/freeskate_activities_gap_tag.xml`
+  - `/challenge_local_data.class/freeskate_activities_simultrick.xml`
+  - `/challenge_local_data.class/freeskate_activities_survival.xml`
+  - `/challenge_local_data.class/freeskate_activities_tricklist.xml`
+  - `/challenge_local_data.class/freeskate_dlc_blackbox.xml`
+  - `/challenge_local_data.class/freeskate_dlc_maloof.xml`
+  - `/challenge_local_data.class/freeskate_dmo_limit_test.xml`
+  - `/challenge_local_data.class/freeskate_downtown_central.xml`
+  - `/challenge_local_data.class/freeskate_downtown_commercial.xml`
+  - `/challenge_local_data.class/freeskate_downtown_memorial.xml`
+  - `/challenge_local_data.class/freeskate_downtown_north.xml`
+  - `/challenge_local_data.class/freeskate_downtown_south.xml`
+  - `/challenge_local_data.class/freeskate_downtown_west.xml`
+  - `/challenge_local_data.class/freeskate_industrial_docks.xml`
+  - `/challenge_local_data.class/freeskate_industrial_east.xml`
+  - `/challenge_local_data.class/freeskate_industrial_north.xml`
+  - `/challenge_local_data.class/freeskate_industrial_south.xml`
+  - `/challenge_local_data.class/freeskate_industrial_spillway.xml`
+  - `/challenge_local_data.class/freeskate_park_startpark.xml`
+  - `/challenge_local_data.class/freeskate_sksc_hub.xml`
+  - `/challenge_local_data.class/freeskate_testdmo.xml`
+  - `/challenge_local_data.class/freeskate_univ_dmotest.xml`
+  - `/challenge_local_data.class/freeskate_university_central.xml`
+  - `/challenge_local_data.class/freeskate_university_east.xml`
+  - `/challenge_local_data.class/freeskate_university_megapark.xml`
+  - `/challenge_local_data.class/freeskate_university_south.xml`
+  - `/challenge_local_data.class/freeskate_university_west.xml`
+  - `/challenge_local_data.class/ftl_dwtn_01.xml`
+  - `/challenge_local_data.class/ftl_ind_01.xml`
+  - `/challenge_local_data.class/ftl_indu_01.xml`
+  - `/challenge_local_data.class/ftl_indu_02.xml`
+  - `/challenge_local_data.class/ftl_univ_01.xml`
+  - `/challenge_local_data.class/ftl_univ_02.xml`
+  - `/challenge_local_data.class/ftl_univ_03.xml`
+  - `/challenge_local_data.class/goto_ind_01.xml`
+  - `/challenge_local_data.class/hall_of_meat_sp_flow_manager.xml`
+  - `/challenge_local_data.class/hom_dwtn_01.xml`
+  - `/challenge_local_data.class/hom_dwtn_01_sp.xml`
+  - `/challenge_local_data.class/hom_dwtn_02.xml`
+  - `/challenge_local_data.class/hom_dwtn_02_sp.xml`
+  - `/challenge_local_data.class/hom_dwtn_03.xml`
+  - `/challenge_local_data.class/hom_dwtn_03_sp.xml`
+  - `/challenge_local_data.class/hom_dwtn_04.xml`
+  - `/challenge_local_data.class/hom_dwtn_04_sp.xml`
+  - `/challenge_local_data.class/hom_dwtn_05.xml`
+  - `/challenge_local_data.class/hom_dwtn_05_sp.xml`
+  - `/challenge_local_data.class/hom_dwtn_06_sp.xml`
+  - `/challenge_local_data.class/hom_dwtn_07_sp.xml`
+### `../Skate 3 PC/Skate3Recomp-Windows/game/data/big/fedata.big` (magic=`b'EB\x00\x03'`, size=1050624)
+
+## 3. Все игровые идентификаторы из `skater.bin`
+
+### Physics & Forces (30)
+`BoardSlide`, `Collision`, `CollisionResponseForce`, `DeckForceTuning`, `Force`, `ForceLocalPlayerAndAIStop`, `ForceLocalPlayerStop`, `Forced`, `Friction`, `GetPlayerSpeed`, `GrindAlignForce`, `GrindBalanceForce`, `Physics`, `PhysicsControllerData`, `Pump`, `Pumping`, `Push`, `PushAttempts`, `Pushed`, `Slide`, `Speed`, `TimesPushed`, `TriggerEnterCollision`, `TriggerExitCollision`, `WallForce`, `lastCollision`, `maxPushes`, `prevCollision`, `tLocomotionSpeedIntentMapping`, `tRecoveryCollisionIntervals`
+
+### Grinds & Slides (FS/BS) (55)
+`BoardSlide`, `Boardslide`, `GRIND5_O`, `GRIND_BS_50_50`, `GRIND_BS_5_0`, `GRIND_BS_BLUNT_SLIDE`, `GRIND_BS_BOARD_SLIDE`, `GRIND_BS_CROOKED`, `GRIND_BS_FEEBLE`, `GRIND_BS_LIP_SLIDE`, `GRIND_BS_NOSE`, `GRIND_BS_NOSE_BLUNT`, `GRIND_BS_NOSE_SLIDE`, `GRIND_BS_OVER_CROOKED`, `GRIND_BS_OVER_WILLY`, `GRIND_BS_SALAD`, `GRIND_BS_SMITH`, `GRIND_BS_TAIL_SLIDE`, `GRIND_BS_WILLY`, `GRIND_CLASS`, `GRIND_FS_50_50`, `GRIND_FS_5_0`, `GRIND_FS_BLUNT_SLIDE`, `GRIND_FS_BOARD_SLIDE`, `GRIND_FS_CROOKED`, `GRIND_FS_FEEBLE`, `GRIND_FS_LIP_SLIDE`, `GRIND_FS_NOSE`, `GRIND_FS_NOSE_BLUNT`, `GRIND_FS_NOSE_SLIDE`, `GRIND_FS_OVER_CROOKED`, `GRIND_FS_OVER_WILLY`, `GRIND_FS_SALAD`, `GRIND_FS_SMITH`, `GRIND_FS_TAIL_SLIDE`, `GRIND_FS_WILLY`, `bs_nosegrind`, `fs_nosegrind`, `grind`, `grind5050`, `grind5_o`, `grind_class`, `grindcomplete`, `grindcompleted`, `grindcrooks`, `grindfeeble`, `grinding`, `grindnose`, `grindovercrooks`, `grindoverwilly`, `grinds`, `grindsalad`, `grindsmith`, `grindwilly`, `tutorial_grinds`
+
+### Tricks, Flips, Grabs, Manuals, Reverts (183)
+`AreaNameTrick`, `Basic_Air_Tutorial`, `Basic_Flicktrick_Tutorial`, `BestTrickRegionNumber`, `BestTrickRegions`, `BestTrickRound`, `BestTrickRoundSpotCounts`, `BestTrickRoundTimes`, `BestTrickSpectatorWaypoint`, `BestTrickSpotVolumes`, `BestTrickStartLocations`, `BestTrickWaypointCounts`, `CalledTrickCount`, `CalledTrickCountCheck`, `CalledTrickDataDone`, `CalledTrickText`, `CalledTrickTimeCheck`, `CalledTricksAudioCalled`, `CalledTricksAudioDone`, `CalledTricksCash`, `CalledTricksChance`, `CalledTricksChances`, `CalledTricksEnabled`, `CalledTricksList`, `CalledTricksTimeCount`, `CalledTricksTimes`, `ChallengeRequiresSpecificTrick`, `ChristAir`, `ClearTrickTypeMultiplier`, `DidCompletedAirStartSwitched`, `DidFirstFlip`, `ETrickDifficulty`, `ETrickInput`, `ETrickMetricType`, `ETrickType`, `FSPopShuvit`, `FailedBecauseRepeatedTrick`, `Flip`, `Flip360`, `Flips`, `FollowTrickPattern`, `Foot`, `GeneralTrickObjective`, `GetAirMeasurementObjectivesSatisfied`, `GetCharacterPercentageWillDoABDTrick`, `GetCompletedAir180Count`, `GetCompletedAirDegreesOfSpin`, `GetCompletedAirGrabOccured`, `GetCompletedAirGrabTime`, `GetCompletedAirHeight`, `GetCompletedAirHorizontalDistance`, `GetCompletedAirTime`, `GetManualMeasurementObjectivesSatisfied`, `GetNumTrickType`, `GetTrickIndexFromScorableID`, `GetTrickMeasurementObjectivesSatisfied`, `GetTrickName`, `GetTrickTypeFromScorableID`, `Grab`, `HUDStateFailWrongTrick`, `HUDStateTrickCallout`, `HeelFlip`, `InTrickSpot`, `IncrementRequiredTrickTypeNumDone`, `IsCompletedTrick`, `IsDoingTrick`, `IsDoingTrickType`, `IsInAirWithValidLaunchTrick`, `IsSkaterInAir`, `IsSkaterInAirOrGrinding`, `KickFlip`, `LastTrick`, `Later`, `LeaderDidTrickInRegularStance`, `LineSpotTrick`, `LookingForTrickType`, `Manual`, `MarkAllTrickObjectives`, `MatchTrickFlag`, `MessageCopyTrick`, `MessageSetTrick`, `MessageTrickABD`, `MessageTrickCopied`, `MessageTrickNotCopied`, `MessageTrickNotSet`, `MessageTrickSet`, `MessageTrickWrong`, `MissionBestTrickChallenge`, `NPCLandsTrickSpeech`, `NPCMissesTrickSpeech`, `Nollie`, `NumTrickType`, `Ollie`, `OnFollowDoOnlyTricksInRecordedPaths`, `PlayerLandsTrickSpeech`, `PlayerMissesTrickSpeech`, `PopShuvit`, `PopShuvit360`, `PrepareForExactTrick`, `PrepareForTrickType`, `ProInTrickRegion`, `ProTrickLineSpotRequirement`, `ProTrickLineTimeFlag`, `ProTrickPattern`, `ProfileTrickEntry`, `RefreshTrickDisplay`, `RequiredTrickType`, `RoundTrick`, `RoundTrickActive`, `SPCH2Type_Add_Trick`, `SecuritySecondaryDoTrickLine`, `SecuritySecondaryTrickLine`, `SecuritySecondaryTrickPoints`, `SecuritySecondaryTrickSpotCount`, `SecuritySecondaryTrickSpots`, `SetCalledTrickData`, `SetCompletedGeneralTrickObjective`, `SetManualsAreConnectors`, `SetNollieTutorialObjective`, `SetPatternLastTrick`, `SetPatternLastTrickType`, `SetTrickTypeMultiplier`, `Spin`, `SpotTrickTypes`, `Stored180SpinCount`, `StreetSkatingBestTrickRunNumber`, `TotalTrickRegionTotal`, `Trick`, `TrickAreaCount`, `TrickAreaCountCheck`, `TrickCallout`, `TrickCheckCount`, `TrickCount`, `TrickGrindFlag`, `TrickIndex`, `TrickLineSuccess`, `TrickLineTimerFlag`, `TrickListEnd`, `TrickListStart`, `TrickMetricPoints`, `TrickMetricTypes`, `TrickMultiplierCount`, `TrickName`, `TrickObjectiveMarker`, `TrickPatternMatched`, `TrickPoints`, `TrickReversed`, `TrickScore`, `TrickSequence`, `TrickSequenceFlag`, `TrickSpot`, `TrickSpotCount`, `TrickSpotDone`, `TrickSpotSuccess`, `TrickSpotTick`, `TrickSpotsCount`, `TrickTimeEnd`, `TrickTimeIndex`, `TrickTimeStart`, `TrickTimerID`, `TrickType`, `TrickTypeBonusPenalty`, `TrickTypeSequence`, `Tricked`, `Tricks`, `TricksDoneToolTimerID`, `WayPointTrickDone`, `WrongTrick`, `WrongTrickText`, `airGrabOccured`, `canDoTrick`, `didTrick`, `eFootDragSurface`, `eFootStepSurface`, `eSk8HUDBestTrickState`, `eTrickType`, `kickFlipTrickName`, `speechPlayedForNoNollie`, `tTrickSequenceInfo`, `tTrickTypeBonus`, `totalAirTime`, `totalGrabTime`, `totalSpin`
+
+### Skater States, Stance, Bail, Animations (164)
+`ActiveSkaterIdx`, `Ambient_Skater_01`, `Ambient_Skater_02`, `Ambient_Skater_03`, `Ambient_Skater_04`, `Ambient_Skater_05`, `Ambient_Skater_06`, `Ambient_Skater_07`, `Ambient_Skater_08`, `Ambient_Skater_09`, `Ambient_Skater_10`, `Ambient_Skater_11`, `Ambient_Skater_12`, `Bailed`, `BriskWalk`, `ChallengeStop`, `ChangeHUDState`, `ChangeSkateShopHUDState`, `ChangeState`, `ChangeTeleportHUDState`, `DoesSkaterExist`, `EnterAmbientSkaterChallenge`, `ExitAmbientSkaterChallenge`, `FailedBailed`, `FilmLoseBailedSpeech`, `FindAnActiveSkater`, `ForceLocalPlayerAndAIStop`, `ForceLocalPlayerStop`, `GetIfSkaterIsRegularStance`, `GetNumHumanSkaters`, `GetNumOnlineSkaters`, `GetSkaterCount`, `GetSkaterName`, `HUDStateActive`, `HUDStateCash`, `HUDStateCountdown`, `HUDStateCountdown1`, `HUDStateCountdown2`, `HUDStateCurrentStandings`, `HUDStateDisplayTimeLeft`, `HUDStateFailMissedSpot`, `HUDStateFailWipeOut`, `HUDStateFailWrongTrick`, `HUDStateFailed`, `HUDStateFailedABD`, `HUDStateFirstSpot`, `HUDStateHide`, `HUDStateInfo`, `HUDStateIntroCompetitors`, `HUDStateIntroduce`, `HUDStateLeaderBoard`, `HUDStateLeftArea`, `HUDStateLoad`, `HUDStateMagazine`, `HUDStateNIS`, `HUDStateOnlineBoundaryWarning`, `HUDStateOptions`, `HUDStateOwnedIntro`, `HUDStateOwnedOutro`, `HUDStatePressAToContinue`, `HUDStateRoundLeaderboard`, `HUDStateSetup`, `HUDStateSignUpPoster`, `HUDStateStandings`, `HUDStateSuccess`, `HUDStateTrickCallout`, `Idle`, `IsSkaterInAir`, `IsSkaterInAirOrGrinding`, `Land`, `Landed`, `LeaderDidTrickInRegularStance`, `MarkerState`, `MessageBailed`, `NPCBailsSpeech`, `NPCLandsTrickSpeech`, `NPCSkaterHitCounter`, `NPCSkaterHitThreshold`, `NPCSkatersList`, `NextState`, `NumNPCSkaters`, `NumOfSkaters`, `NumSkaters`, `NumSkatersWithoutRank`, `OnSkaterCreated`, `OnStateEnter`, `OnStateExit`, `OnlineSkaterEnded`, `PlaySkaterSpeech`, `PlayerBailsSpeech`, `PlayerLandsTrickSpeech`, `PostOutroState`, `PrepareCashState`, `PrepareFilmFailState`, `PrepareOwnSpotFailState`, `PreparePhotoFailState`, `ResetBoundaryState`, `ResetTriggerVolumeState`, `ReturnState`, `SeqEndTurnLeadingTime`, `SetWinState`, `Skater`, `SkaterFinished`, `SkaterName`, `SkaterPctCompleted`, `SkaterRaceTime`, `SkaterScore`, `Skaters`, `SkatersList`, `SkatersRankingList`, `SpawnSkaterRegular`, `State`, `StateActive`, `StateActiveAndHideLeavingArea`, `StateCountDown`, `StateCrossFinishLine`, `StateEnter`, `StateGateComplete`, `StateGateMissed`, `StateHide`, `StateLeftArea`, `StateLoad`, `StateLose`, `StateRoundWin`, `StateSpectator`, `StateTimeExpiring`, `StateWin`, `StopCameramanSpeech`, `StopDistanceUpdates`, `StopFrame`, `StopTakingPhotos`, `TurnTimeLimit`, `TurnTimerID`, `UpdateBoundaryState`, `Walk`, `addLetterToSkater`, `eCaCState`, `eSk8HUDBestTrickState`, `eSk8HUDDeathRaceState`, `eSk8HUDDemoState`, `eSk8HUDFilmFailedState`, `eSk8HUDFilmState`, `eSk8HUDFollowMeState`, `eSk8HUDGeneralState`, `eSk8HUDJamState`, `eSk8HUDMegarampState`, `eSk8HUDPhotoFailedState`, `eSk8HUDPhotoState`, `eSk8HUDProState`, `eSk8HUDSkateState`, `eSk8HUDSpotFailedState`, `eSk8HUDSpotRaceState`, `eSk8HUDSpotState`, `eSk8HUDState`, `eSk8HUDStreetSkatingState`, `eSk8HUDTutorialState`, `getNextSkaterIdx`, `inFailedState`, `isAnySkaterInRound`, `oldState`, `oobState`, `removeNPCSkaterFromMainList`, `removeSkaterFromMainList`, `subState`
+
+### Camera & Replay (109)
+`AskIfCameramanIsSpeaking`, `AudioCameramanIntro`, `AudioCameramanLeftChallenge`, `AudioCameramanLoss`, `AudioCameramanWin`, `Camera`, `CameraAreaTick`, `CameraCount`, `CameraEnterCount`, `CameraInfo`, `CameraIntroDelayTime`, `CameraIntroMovieEnd`, `CameraOutroFP2`, `CameraOutroFarPlane`, `CameraOutroMovieSetupWithCameraInfo`, `CameraShutter`, `CameraSpeechFailureID`, `CameraSpeechIntroID`, `CameraSpeechSuccessID`, `CameraZone`, `CameraZone2_SGC_1001`, `CameraZone3_SGC_1002`, `CameraZone5_SGC_1004`, `CameraZone6_SGC_1005`, `CameraZone7_SGC_1006`, `CameraZone8_SGC_1007`, `CameraZoneCount`, `Camera_Zone1_SGC_1000`, `Cameraman`, `CameramanFailureSpeech`, `CameramanIntroID`, `CameramanSuccessSpeech`, `Cameras`, `CamerasLeft`, `CamerazZone4_SGC_1003`, `ChallengeReplay`, `EndOfFollowers`, `EndReplay`, `EnterFilmReplay`, `EnterReplayNIS`, `FollowDestination`, `FollowDistance`, `FollowMeTarget`, `FollowTheLeader`, `FollowTheLeaderDestinationBoundary`, `FollowTheLeaderFailureDistance`, `FollowTheLeaderWarningInfo`, `FollowTrickPattern`, `Follower`, `FollowerFail`, `FollowerIndex`, `FollowerOrder`, `FollowerSpawnLocation`, `FollowerSuccess`, `GetLogbookReplayFlag`, `GetWarningFollowee`, `InCameraArea`, `IntroCameraDir`, `IntroCameraFOV`, `IntroCameraPos`, `IntroCameraTime`, `IntroCameraTimer`, `IntroFOV`, `LogbookReplayFlag`, `MissionFollowMeChallenge`, `NISCameraInfo`, `OnFollowDoOnlyTricksInRecordedPaths`, `OutroCameraDir`, `OutroCameraFOV`, `OutroCameraPos`, `PlayCameramanSpeech`, `PlayFollowMeWarningSpeech`, `PreReplayTimerID`, `Replay`, `ReplayDelayTimerID`, `ReplayFlag`, `ReplayTime`, `ReplayWaitID`, `ResetGameplayCamera`, `SPCH2Type_Cam_Progression`, `SPCH2Type_Follow_ID`, `SecurityCameraAddCamera`, `SecurityCameraAddTransition`, `SecurityCameraCheckTransitions`, `SecurityCameraFlush`, `SecurityCameraZones`, `SecurityReplay`, `SecurityReplayCameras`, `SecurityReplayStart`, `SecuritySecondaryMustEnterAllCameraZones`, `SetGameplayCamera`, `ShowReplay`, `StartFollower`, `StartReplay`, `StopCameramanSpeech`, `SwitchCamera`, `SwitchOffFollowMeRubberBanding`, `TellBackEndInReplay`, `TellBackEndNotInReplay`, `TimeToWaitBeforeReplay`, `TimeToWaitUntilReplay`, `eSk8HUDFollowMeState`, `eSk8Spch_Follow_ID`, `removeFromFollowerOrderList`, `tCameraPanInfo`, `tCameraVector`, `tFollowMeSpeechInfo`, `tFollowTheLeaderWarningInfo`, `warningFollowee`
+
+### Audio & Surface (51)
+`AudBoard`, `Audio`, `AudioAnnouncerCountdown`, `AudioAnnouncerCountdownRoundCount`, `AudioAnnouncerDemoBeatsMeter`, `AudioAnnouncerDemoBelowMeter`, `AudioAnnouncerGapAverage`, `AudioAnnouncerGapGood`, `AudioAnnouncerGapPoor`, `AudioAnnouncerLoss`, `AudioAnnouncerNewCAIWinning`, `AudioAnnouncerOB`, `AudioAnnouncerPlayerCountdown`, `AudioAnnouncerPlayerPipeAverage`, `AudioAnnouncerPlayerPipeGood`, `AudioAnnouncerPlayerPipePoor`, `AudioAnnouncerPlayerWinning`, `AudioAnnouncerResultsNewCAI`, `AudioAnnouncerResultsNewPlayer`, `AudioAnnouncerResultsNoChange`, `AudioAnnouncerRoundEnd`, `AudioAnnouncerRoundEndRoundCount`, `AudioAnnouncerRoundIntro`, `AudioAnnouncerRoundIntroCount`, `AudioAnnouncerRoundStart`, `AudioAnnouncerRoundStartRoundCount`, `AudioAnnouncerSignUp`, `AudioAnnouncerTimeEnding`, `AudioAnnouncerWin`, `AudioCameramanIntro`, `AudioCameramanLeftChallenge`, `AudioCameramanLoss`, `AudioCameramanWin`, `AudioIndexEnd`, `AudioIndexStart`, `AudioLeftProChallenge`, `AudioNISiSpeech`, `AudioSurfaceMap`, `AudioWonProChallenge`, `CalledTricksAudioCalled`, `CalledTricksAudioDone`, `FEMessageToSoundTrigger`, `PlayedFailureAudio`, `eAudioMaterialTypes`, `eFESoundMessage`, `eFootDragSurface`, `eFootStepSurface`, `eMenuSound`, `eSurfacePatternStyle`, `eSurfaceTypes`, `tAudioReflectedSurfaces`
