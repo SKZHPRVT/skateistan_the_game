@@ -88,14 +88,14 @@ export function evaluateLocomotionPose(
     }
   }
 
-  // 2. Позиция таза (Pelvis)
+  // 2. Позиция таза (Pelvis): Regular -> грудь направо (-1.22 рад), Goofy -> грудь налево (+1.22 рад)
+  // При толчке (isPushing) таз и грудь разворачиваются ЛИЦОМ ВПЕРЕД (-0.28 / +0.28 рад к -Z)!
   const baseSquat = 0.105;
   const squat = Math.min(
     0.36,
     baseSquat + snap.crouch * 0.23 + snap.landingCompress * 0.25 + hardTurnDip + powerslideSquat + pushCrouch + idleBreath + roadVib
   );
 
-  // В HardTurn таз смещается внутрь дуги, в Powerslide — отклоняется назад от заноса
   const lateralPelvisShift = snap.isPowersliding
     ? -snap.steer * 0.16
     : snap.steer * (0.06 + speedNorm * 0.055);
@@ -106,7 +106,8 @@ export function evaluateLocomotionPose(
     snap.crouch * snap.crouchBias * 0.09 + (snap.isPushing ? -0.04 : 0)
   );
 
-  const pelvisYaw = stanceSign * 1.28 + pushPelvisTurn + deckYaw * 0.88 + snap.upperBodyYaw * 0.38;
+  const basePelvisYaw = snap.isPushing ? stanceSign * 0.32 : stanceSign * 1.24;
+  const pelvisYaw = basePelvisYaw + deckYaw * 0.88 + snap.upperBodyYaw * 0.38;
   const pelvisRoll = snap.isPowersliding
     ? snap.steer * 0.34
     : -snap.steer * (0.18 + speedNorm * 0.16);
@@ -117,19 +118,21 @@ export function evaluateLocomotionPose(
     pelvisRoll
   );
 
-  // 3. Торс (Spine) и Голова (Head) — HardTurn / KickTurn / Powerslide / Cruise
+  // 3. Торс (Spine) и Голова (Head) — плечи чуть открыты по ходу движения, взгляд строго вперед (-Z)!
   const kickturnLead = isKickturn ? -snap.steer * 0.42 : 0;
   const forwardLean = 0.14 + squat * 0.85 + pushLeanFwd + snap.landingCompress * 0.24 + (snap.isPowersliding ? 0.18 : 0);
+  const spineOpenYaw = snap.isPushing ? -stanceSign * 0.18 : -stanceSign * 0.26;
 
   const spineRot = new THREE.Vector3(
     forwardLean,
-    -stanceSign * 0.28 + snap.upperBodyYaw * 0.72 + kickturnLead,
+    spineOpenYaw + snap.upperBodyYaw * 0.72 + kickturnLead,
     snap.isPowersliding ? snap.steer * 0.24 : -snap.steer * (0.14 + speedNorm * 0.12)
   );
 
+  // Голова компенсирует суммарный поворот таза и торса, чтобы смотреть точно вперед по траектории!
   const headRot = new THREE.Vector3(
     -forwardLean * 0.72 + 0.06,
-    -pelvisYaw + stanceSign * 0.28 - snap.upperBodyYaw * 0.55 - kickturnLead * 0.6,
+    -(pelvisYaw + spineOpenYaw) - snap.upperBodyYaw * 0.55 - kickturnLead * 0.6,
     -pelvisRoll * 0.35
   );
 
