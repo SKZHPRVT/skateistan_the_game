@@ -579,7 +579,7 @@ export class BoardPhysicsEngine {
         this.yaw += dYaw;
         const pivotArc = Math.sin(nextT * Math.PI);
         this.popSnapPitch = pivotArc * 0.24; // приподнимаем ноуз на задней подвеске
-        this.upperBodyYaw = this.lastSpinSign * pivotArc * 0.35;
+        this.upperBodyYaw = -this.lastSpinSign * pivotArc * 0.45; // плечи ведут поворот в ту же сторону!
         if (nextT >= 0.5 && forwardSpeed < 0) {
           forwardSpeed = Math.abs(forwardSpeed) * 0.96;
         }
@@ -923,8 +923,9 @@ export class BoardPhysicsEngine {
             if (Math.abs(halfTurns) % 2 === 1) {
               this.switchStance = !this.switchStance;
               if (this.switchStance) {
-                this.lastSpinSign = Math.sign(halfTurns) || 1;
-                this.switchShuffleDelay = 0.24;
+                // В Three.js: вправо = отрицательный yaw (-1), влево = положительный yaw (+1)
+                this.lastSpinSign = halfTurns < 0 ? -1 : 1;
+                this.switchShuffleDelay = 0.22;
               }
             }
             const deg = Math.abs(halfTurns) * 180;
