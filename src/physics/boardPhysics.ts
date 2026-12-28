@@ -68,6 +68,7 @@ export class BoardPhysicsEngine {
   private lastSteerDir = 0;
   private lastSteerTapTime = 0;
   private revertAnimTimer = 0;
+  private landingPivotRem = 0;
 
   public pendingTrick: TrickDefinition | null = null;
   public activeGrab: TrickDefinition | null = null;
@@ -150,6 +151,7 @@ export class BoardPhysicsEngine {
     this.activeRail = null;
     this.grindBalance = 0;
     this.revertAnimTimer = 0;
+    this.landingPivotRem = 0;
   }
 
   /**
@@ -485,6 +487,11 @@ export class BoardPhysicsEngine {
         this.revertAnimTimer = Math.max(0, this.revertAnimTimer - dt);
         this.boardYawOffset = Math.sin((this.revertAnimTimer / 0.28) * Math.PI) * 0.85;
       }
+      if (Math.abs(this.landingPivotRem) > 0.005) {
+        const stepYaw = this.landingPivotRem * Math.min(1, dt * 18);
+        this.yaw += stepYaw;
+        this.landingPivotRem -= stepYaw;
+      }
 
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
 
@@ -794,8 +801,9 @@ export class BoardPhysicsEngine {
             const halfTurns = Math.round(this.bodyAirSpin / Math.PI);
             const snappedSpin = halfTurns * Math.PI;
             const snapDelta = snappedSpin - this.bodyAirSpin;
-            this.yaw += snapDelta;
-            this.upperBodyYaw = -snapDelta * 0.65;
+            // Плавный скейтерский докрут на колесах (Pivot) за 0.12 сек вместо рывка за 1 кадр
+            this.landingPivotRem = snapDelta;
+            this.upperBodyYaw = -snapDelta * 0.75;
 
             if (Math.abs(halfTurns) % 2 === 1) {
               this.switchStance = !this.switchStance;

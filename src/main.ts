@@ -756,7 +756,7 @@ async function bootstrap() {
           if (boardGroup.parent !== character.rightHandSocket) {
             character.rightHandSocket.add(boardGroup);
           }
-          boardGroup.position.set(0, 0, 0);
+          boardGroup.position.set(0, 0, 0.22);
           boardGroup.rotation.set(0, 0, 0);
           visualPivot.position.set(0, 0, 0);
           visualPivot.rotation.set(0, 0, 0);

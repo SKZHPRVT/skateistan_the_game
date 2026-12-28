@@ -1,0 +1,347 @@
+{
+  "physics_param_names": [
+    "CameraMan",
+    "Speed"
+  ],
+  "vault_samples": [
+    {
+      "vault_idx": 1,
+      "offset": "0x68c86",
+      "labels": [],
+      "values": [
+        1.5
+      ]
+    },
+    {
+      "vault_idx": 2,
+      "offset": "0xd0a86",
+      "labels": [],
+      "values": [
+        3.1,
+        1.76,
+        11.11
+      ]
+    },
+    {
+      "vault_idx": 4,
+      "offset": "0xdb646",
+      "labels": [
+        "StrE",
+        "default",
+        "contest",
+        "EndC"
+      ],
+      "values": [
+        -7.0625,
+        1.75,
+        6.0625,
+        -32.375
+      ]
+    },
+    {
+      "vault_idx": 5,
+      "offset": "0xe6506",
+      "labels": [],
+      "values": [
+        58.1875,
+        2.3675
+      ]
+    },
+    {
+      "vault_idx": 6,
+      "offset": "0xe9e06",
+      "labels": [],
+      "values": [
+        -0.375,
+        0.375,
+        -0.035,
+        -54.385,
+        0.0125
+      ]
+    },
+    {
+      "vault_idx": 7,
+      "offset": "0xeab06",
+      "labels": [
+        "StrE",
+        "default",
+        "EndC"
+      ],
+      "values": [
+        1.75,
+        -2.4375
+      ]
+    },
+    {
+      "vault_idx": 8,
+      "offset": "0xefdc6",
+      "labels": [],
+      "values": [
+        -88.875,
+        -0.0675,
+        3.4925
+      ]
+    },
+    {
+      "vault_idx": 9,
+      "offset": "0xf1146",
+      "labels": [
+        "XSYG"
+      ],
+      "values": [
+        1.5,
+        -0.0075
+      ]
+    },
+    {
+      "vault_idx": 10,
+      "offset": "0xf1506",
+      "labels": [
+        "StrE",
+        "default",
+        "flow",
+        "EndC"
+      ],
+      "values": [
+        2.0
+      ]
+    },
+    {
+      "vault_idx": 11,
+      "offset": "0xf17c6",
+      "labels": [
+        "vars",
+        "hare",
+        "glob"
+      ],
+      "values": [
+        2.0
+      ]
+    },
+    {
+      "vault_idx": 12,
+      "offset": "0xf54c6",
+      "labels": [],
+      "values": [
+        97.3975,
+        55.8475
+      ]
+    },
+    {
+      "vault_idx": 13,
+      "offset": "0xf9a86",
+      "labels": [],
+      "values": [
+        0.1275
+      ]
+    },
+    {
+      "vault_idx": 17,
+      "offset": "0x10c306",
+      "labels": [],
+      "values": [
+        41.6875,
+        0.76
+      ]
+    },
+    {
+      "vault_idx": 18,
+      "offset": "0x10dc06",
+      "labels": [],
+      "values": [
+        2.365
+      ]
+    },
+    {
+      "vault_idx": 20,
+      "offset": "0x114286",
+      "labels": [
+        "B098"
+      ],
+      "values": [
+        0.375,
+        0.27,
+        8.0625
+      ]
+    },
+    {
+      "vault_idx": 22,
+      "offset": "0x11b406",
+      "labels": [],
+      "values": [
+        0.375,
+        0.375,
+        0.0975,
+        2.37
+      ]
+    },
+    {
+      "vault_idx": 23,
+      "offset": "0x11c686",
+      "labels": [
+        "StrE",
+        "default",
+        "no_skate_zones",
+        "EndC"
+      ],
+      "values": [
+        1.75
+      ]
+    },
+    {
+      "vault_idx": 24,
+      "offset": "0x11c846",
+      "labels": [
+        "StrE",
+        "default",
+        "objectives",
+        "EndC"
+      ],
+      "values": [
+        1.75,
+        -2.4375
+      ]
+    },
+    {
+      "vault_idx": 25,
+      "offset": "0x121246",
+      "labels": [],
+      "values": [
+        2.36
+      ]
+    },
+    {
+      "vault_idx": 26,
+      "offset": "0x125f06",
+      "labels": [],
+      "values": [
+        87.7725
+      ]
+    },
+    {
+      "vault_idx": 27,
+      "offset": "0x12d6c6",
+      "labels": [],
+      "values": [
+        -0.06,
+        2.37,
+        2.3675
+      ]
+    },
+    {
+      "vault_idx": 28,
+      "offset": "0x132106",
+      "labels": [
+        "gGJCo"
+      ],
+      "values": [
+        2.365
+      ]
+    },
+    {
+      "vault_idx": 29,
+      "offset": "0x139d86",
+      "labels": [],
+      "values": [
+        -0.375,
+        6.0,
+        -3.4775,
+        17.4375
+      ]
+    },
+    {
+      "vault_idx": 30,
+      "offset": "0x13b146",
+      "labels": [
+        "StrE",
+        "default",
+        "race_based",
+        "EndC"
+      ],
+      "values": [
+        -8.0
+      ]
+    },
+    {
+      "vault_idx": 31,
+      "offset": "0x1465c6",
+      "labels": [],
+      "values": [
+        -0.08
+      ]
+    },
+    {
+      "vault_idx": 32,
+      "offset": "0x147806",
+      "labels": [
+        "StrE",
+        "default",
+        "services",
+        "EndC"
+      ],
+      "values": [
+        12.0625
+      ]
+    },
+    {
+      "vault_idx": 33,
+      "offset": "0x148486",
+      "labels": [],
+      "values": [
+        -1.0625
+      ]
+    },
+    {
+      "vault_idx": 34,
+      "offset": "0x149546",
+      "labels": [],
+      "values": [
+        3.74,
+        -2.0
+      ]
+    },
+    {
+      "vault_idx": 36,
+      "offset": "0x156c86",
+      "labels": [],
+      "values": [
+        -0.3425,
+        17.4375,
+        -43.3675
+      ]
+    },
+    {
+      "vault_idx": 37,
+      "offset": "0x1586c6",
+      "labels": [],
+      "values": [
+        -0.5,
+        -2.6175
+      ]
+    },
+    {
+      "vault_idx": 38,
+      "offset": "0x159286",
+      "labels": [
+        "XSYG"
+      ],
+      "values": [
+        2.0
+      ]
+    },
+    {
+      "vault_idx": 39,
+      "offset": "0x159706",
+      "labels": [
+        "StrE",
+        "default",
+        "turn_based",
+        "EndC"
+      ],
+      "values": [
+        -2.045,
+        -32.75
+      ]
+    }
+  ]
+}
