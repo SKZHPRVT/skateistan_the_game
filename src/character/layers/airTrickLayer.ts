@@ -66,8 +66,8 @@ export function evaluateAirTrickPose(
   const popArc = Math.sin(Math.min(1, snap.airProgress / 0.55) * Math.PI);
   const armSpread = 0.56 + popArc * 0.44;
   const armFwd = -0.22 + popArc * 0.38;
-  const armLRot = new THREE.Vector3(armFwd, 0, -armSpread);
-  const armRRot = new THREE.Vector3(armFwd * 0.6, 0, armSpread);
+  const armLRot = new THREE.Vector3(armFwd, Math.PI, armSpread);
+  const armRRot = new THREE.Vector3(armFwd * 0.6, Math.PI, -armSpread);
   const elbowBend = -0.56 + popArc * 0.22;
 
   return {
