@@ -59,8 +59,7 @@ async function bootstrap() {
             #btn-park { background: #f59e0b; color: #0f172a; }
       #btn-spot { background: #8b5cf6; }
       #btn-deck { background: #10b981; }
-      #btn-bail { background: #ef4444; }
-      #btn-reset { background: #3b82f6; }
+            #btn-reset { background: #3b82f6; }
 
       #balance-meter {
         display: none; position: fixed; bottom: 138px; left: 50%; transform: translateX(-50%);
@@ -143,8 +142,7 @@ async function bootstrap() {
                 <button class="btn" id="btn-park">ПАРК .GLB</button>
         <button class="btn" id="btn-spot">СПОТ</button>
         <button class="btn" id="btn-deck">ДЕКА</button>
-        <button class="btn" id="btn-bail">BAIL</button>
-        <button class="btn" id="btn-reset">R</button>
+                <button class="btn" id="btn-reset">R</button>
       </div>
     </div>
     <div id="trick-banner">KICKFLIP</div>
