@@ -94,6 +94,7 @@ export class BoardPhysicsEngine {
   private grindElapsed = 0;
   private railCooldownUntil = 0;
   private grindBalance = 0;
+  private grindSideHoldTime = 0;
 
   public setParkBounds(bounds: THREE.Box3) {
     this.parkBounds = {
@@ -176,6 +177,7 @@ export class BoardPhysicsEngine {
     this.isDarkCatch = false;
     this.activeRail = null;
     this.grindBalance = 0;
+    this.grindSideHoldTime = 0;
     this.revertAnimTimer = 0;
     this.landingPivotRem = 0;
     this.switchShuffleDelay = 0;
@@ -231,11 +233,17 @@ export class BoardPhysicsEngine {
   public triggerOllie(trick: TrickDefinition, popMultiplier: number) {
     if (this.isOffBoard) return;
     if (this.activeRail) {
-      this.railCooldownUntil = performance.now() + 420;
+      const wasXRail = this.activeRail.xStart !== undefined && this.activeRail.xEnd !== undefined && Math.abs(this.activeRail.xEnd - this.activeRail.xStart) > Math.abs(this.activeRail.zEnd - this.activeRail.zStart);
+      this.railCooldownUntil = performance.now() + 260;
       this.activeRail = null;
-      if (Math.abs(this.truckSteer) > 0.15) {
-        const exitRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        this.vel.addScaledVector(exitRight, this.truckSteer * 2.4);
+      this.grindSideHoldTime = 0;
+      this.boardYawOffset = 0;
+      if (wasXRail) {
+        this.vel.z += (this.truckSteer || 1) * 3.8;
+      } else {
+        // Боковой перелёт в сторону левого стика (позволяет перепрыгивать с яруса на ярус на трибунах!)
+        const sideHop = Math.abs(this.truckSteer) > 0.12 ? Math.sign(this.truckSteer) * 4.3 : 0;
+        this.vel.x += sideHop;
       }
     }
     this.isGrounded = false;
@@ -546,15 +554,22 @@ export class BoardPhysicsEngine {
       const wobble = Math.sin(now * 0.0065) * 0.32 * techDifficulty * graceFactor;
       this.grindBalance += (this.grindBalance * 1.25 * graceFactor + wobble + input.steer * SK8_CONSTANTS.grindBalanceForce) * dt;
 
-      const manualZExit = this.grindElapsed > 0.12 && Math.abs(input.steer) > 0.65;
-      if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.15 || manualZExit) {
-        const hopSide = Math.sign(manualZExit ? input.steer : (this.grindBalance || input.steer)) * 2.75;
+      if (Math.abs(input.steer) > 0.72) {
+        this.grindSideHoldTime += dt;
+      } else {
+        this.grindSideHoldTime = Math.max(0, this.grindSideHoldTime - dt * 2.5);
+      }
+      const heldExit = this.grindSideHoldTime >= 0.30;
+      if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.18 || heldExit) {
+        const hopDir = heldExit ? Math.sign(input.steer) : Math.sign(this.grindBalance || input.steer || 1);
         this.activeRail = null;
-        this.railCooldownUntil = now + 420;
-        this.vel.addScaledVector(right, hopSide);
-        this.vel.y = 2.1;
+        this.grindSideHoldTime = 0;
+        this.railCooldownUntil = now + 380;
+        this.vel.x += hopDir * 3.1;
+        this.vel.y = 2.5;
         this.isGrounded = false;
         this.boardYawOffset = 0;
+        this.boardPitch = 0;
         return;
       }
 
@@ -586,6 +601,8 @@ export class BoardPhysicsEngine {
         this.activeGrab = null;
       }
 
+      this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, this.activeGrind.pitchX, dt * 16);
+      this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, this.activeGrind.yawY, dt * 16);
       this.boardRoll = this.grindBalance * 0.30;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -this.grindBalance * 0.45, dt * 8);
       events.onGrindTick(Math.round(speedAlongRail * 0.55));
@@ -635,7 +652,7 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      if (!input.pushHeld && input.throttle <= 0.58) { forwardSpeed += Math.sin(ground.slopePitch) * 5.2 * dt; }
+      if (ground.slopePitch > 0.04) { forwardSpeed += Math.sin(ground.slopePitch) * 14.2 * dt; } else if (!input.pushHeld && input.throttle <= 0.58) { forwardSpeed += Math.sin(ground.slopePitch) * 4.2 * dt; }
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
         const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);
@@ -758,7 +775,7 @@ export class BoardPhysicsEngine {
       this.vel.z = newForward.z * forwardSpeed * slopeMoveScale + newRight.z * lateralSpeed;
 
       const skSpd = Math.hypot(this.vel.x, this.vel.z);
-      if (skSpd > 0.05) {
+      if (skSpd > 0.05 && ground.slopePitch <= 0.06) {
         const sdx = this.vel.x / skSpd;
         const sdz = this.vel.z / skSpd;
         const spx = -sdz * 0.16;
@@ -948,6 +965,7 @@ export class BoardPhysicsEngine {
             if (this.pos.x >= xMin && this.pos.x <= xMax && Math.abs(this.pos.z - r.zStart) < 0.72 && Math.abs(this.pos.y - r.yStart) < 0.75) {
               this.activeRail = r;
               this.grindBalance = 0;
+    this.grindSideHoldTime = 0;
               this.grindElapsed = 0;
               this.activeGrab = null;
               if (Math.abs(this.vel.x) < 3.4) {
@@ -971,6 +989,7 @@ export class BoardPhysicsEngine {
             if (Math.abs(this.pos.x - r.x) < SK8_CONSTANTS.grindAlignForce && Math.abs(this.pos.y - railY) < SK8_CONSTANTS.boardSlideAlignForce) {
               this.activeRail = r;
               this.grindBalance = 0;
+    this.grindSideHoldTime = 0;
               this.grindElapsed = 0;
               this.activeGrab = null;
               if (this.pendingTrick) {

@@ -346,7 +346,80 @@ function createParkHelpers(world: RAPIER.World, scene: THREE.Scene, rails: RailS
     rails.push({ x, xStart: x - width / 2, xEnd: x + width / 2, yStart: lipY + 0.02, yEnd: lipY + 0.02, zStart: zLip, zEnd: zLip });
   }
 
-  return { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe };
+  /**
+   * Закруглённый / дуговой рейл из плавных сегментов (каждый сегмент регистрируется в rails для скольжения по дуге!)
+   */
+  function addCurvedRail(
+    xCenter: number,
+    zStart: number,
+    zEnd: number,
+    arcOffsetX: number,
+    yHeight: number,
+    railMat: THREE.Material,
+    postMat: THREE.Material,
+    segments = 6
+  ) {
+    for (let i = 0; i < segments; i++) {
+      const t0 = i / segments;
+      const t1 = (i + 1) / segments;
+      const z0 = THREE.MathUtils.lerp(zStart, zEnd, t0);
+      const z1 = THREE.MathUtils.lerp(zStart, zEnd, t1);
+      const x0 = xCenter + Math.sin(t0 * Math.PI) * arcOffsetX;
+      const x1 = xCenter + Math.sin(t1 * Math.PI) * arcOffsetX;
+
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const segLen = Math.hypot(dx, dz);
+      const yawAng = Math.atan2(dx, dz);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, segLen + 0.04, 10).rotateX(Math.PI / 2), railMat);
+      mesh.position.set((x0 + x1) / 2, yHeight, (z0 + z1) / 2);
+      mesh.rotation.y = yawAng;
+      mesh.castShadow = true;
+      scene.add(mesh);
+
+      if (i % 2 === 0 || i === segments - 1) {
+        addBox(0.055, yHeight, 0.055, x1, yHeight / 2, z1, postMat, 0, false);
+      }
+      rails.push({ x: (x0 + x1) / 2, yStart: yHeight, yEnd: yHeight, zStart: z0, zEnd: z1 });
+    }
+  }
+
+  /**
+   * Объёмный автомобиль / автобус с грайнд-рейлом на крыше и двумя трамплинами-заездами для перелёта!
+   */
+  function addJumpVehicle(
+    x: number,
+    z: number,
+    isBus: boolean,
+    bodyMat: THREE.Material,
+    rampMat: THREE.Material,
+    trimMat: THREE.Material
+  ) {
+    const w = isBus ? 2.5 : 2.0;
+    const h = isBus ? 1.55 : 0.95;
+    const d = isBus ? 5.6 : 4.2;
+    // Кузов и кабина (сплошные объёмы без сквозных текстур)
+    addBox(w, h, d, x, h / 2, z, bodyMat, 0, true, trimMat, ['left', 'right']);
+    if (!isBus) {
+      addBox(w * 0.88, 0.52, d * 0.52, x, h + 0.26, z, bodyMat, 0, true, trimMat, ['left', 'right']);
+    }
+    // Колёса по бокам
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+    for (const wz of [-d * 0.32, d * 0.32]) {
+      for (const wx of [-w / 2 - 0.05, w / 2 + 0.05]) {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 12).rotateZ(Math.PI / 2), wheelMat);
+        wh.position.set(x + wx, 0.36, z + wz);
+        scene.add(wh);
+      }
+    }
+    // Два встречных трамплина спереди и сзади для перелёта через крышу!
+    const rampH = isBus ? 1.35 : 0.95;
+    const rampLen = isBus ? 4.8 : 3.8;
+    addWedgeRamp(w + 0.6, rampH, rampLen, x, z + d / 2 + rampLen + 0.6, -1, rampMat, trimMat, ['left', 'right']);
+    addWedgeRamp(w + 0.6, rampH, rampLen, x, z - d / 2 - rampLen - 0.6, 1, rampMat, trimMat, ['left', 'right']);
+  }
+
+  return { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe, addCurvedRail, addJumpVehicle };
 }
 
 /**
@@ -567,7 +640,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
  */
 export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
-  const { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe } = createParkHelpers(world, scene, rails);
+  const { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe, addCurvedRail, addJumpVehicle } = createParkHelpers(world, scene, rails);
 
   const arenaConcreteMat = createArchitecturalConcrete('#e2e8f0', 'rgba(100,116,139,0.35)', 4, 4, 18, 22, false);
   const birchWoodMat = createArchitecturalConcrete('#f59e0b', 'rgba(146,64,14,0.38)', 2, 8, 8, 6, false);
@@ -603,8 +676,11 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   // Передний квотерпайп за спавном + 4-уровневые грайндабельные трибуны с синим металлическим кантом справа!
   addQuarterPipe(0, 18, 36, 3.4, 4.2, 1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.4, 0);
   for (let t = 0; t < 4; t++) {
-    addBox(1.4, 0.6 + t * 0.55, 56, 33.5 + t * 1.1, (0.6 + t * 0.55) / 2, -24, darkSlateMat, 0, true, blueMetalMat, ['left']);
+    addBox(1.4, 0.55 + t * 0.52, 56, 31.8 + t * 1.35, (0.55 + t * 0.52) / 2, -24, darkSlateMat, 0, true, blueMetalMat, ['left']);
   }
+  // Закруглённый дуговой рейл + спортивный автомобиль с трамплинами для перелёта (Car Gap) во 2-м парке!
+  addCurvedRail(-11.5, 10.0, -14.0, -2.4, 0.55, orangeMetalMat, darkSlateMat, 7);
+  addJumpVehicle(11.5, -20.0, false, orangeMetalMat, birchWoodMat, blueMetalMat);
 
   // Дополнительный каскад во 2-м парке: длинный радужный кинк-рейл + два грайнд-леджа + вылетной трамплин в центр!
   addCylinderRail(-10.5, 0.45, 1.05, 12.0, 4.0, orangeMetalMat, darkSlateMat, 3);
@@ -642,7 +718,7 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
 
 export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
-  const { addBox, addWedgeRamp, addCylinderRail } = createParkHelpers(world, scene, rails);
+  const { addBox, addWedgeRamp, addCylinderRail, addCurvedRail, addJumpVehicle } = createParkHelpers(world, scene, rails);
 
   const roadAsphaltMat = createArchitecturalConcrete('#1e293b', 'rgba(15,23,42,0.55)', 2, 4, 8, 36, false);
   const sidewalkGraniteMat = createArchitecturalConcrete('#cbd5e1', 'rgba(71,85,105,0.45)', 4, 4, 12, 30, false);
@@ -684,6 +760,10 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   addBox(56, 2.1, 14.0, 0, 1.05, -65.5, sidewalkGraniteMat, 0, true, goldRailMat, ['left', 'right']);
   addWedgeRamp(16, 2.1, 6.5, 0, 22.0, 1, darkIronMat, steelEdgeMat, ['left', 'right']);
   addBox(56, 2.1, 10.0, 0, 1.05, 33.5, sidewalkGraniteMat, 0, true, goldRailMat, ['left', 'right']);
+
+  // Городской автобус с трамплинами для перелёта через крышу (Bus Gap) + закруглённый рейл на проспекте!
+  addJumpVehicle(0, -18.0, true, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }), sidewalkGraniteMat, goldRailMat);
+  addCurvedRail(-11.2, 6.0, -12.0, -2.1, 0.65, goldRailMat, darkIronMat, 6);
 
   // Дополнительный уличный спот в 3-м парке: длинный золотой рейл на левом тротуаре + бетонный пикник-стол для грайндов
   addCylinderRail(-10.2, 0.62, 0.62, -32.0, -18.0, goldRailMat, darkIronMat, 4);
