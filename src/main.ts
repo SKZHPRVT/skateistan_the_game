@@ -81,7 +81,7 @@ async function bootstrap() {
       #btn-lt { left: 26px; bottom: 154px; }
       #btn-rt { right: 26px; bottom: 154px; }
       #btn-foot {
-        position: fixed; right: 118px; bottom: 118px; z-index: 8;
+        position: fixed; right: 132px; bottom: 136px; z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(16, 185, 129, 0.48);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
@@ -89,7 +89,7 @@ async function bootstrap() {
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
       #btn-walk {
-        position: fixed; right: 138px; bottom: 48px; z-index: 8;
+        position: fixed; right: 156px; bottom: 56px; z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(245, 158, 11, 0.45);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
