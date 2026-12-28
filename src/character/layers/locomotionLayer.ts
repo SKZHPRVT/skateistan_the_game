@@ -23,6 +23,12 @@ export function evaluateLocomotionPose(
   const footLWorld = isGoofy ? backBolt.clone() : frontBolt.clone();
   const footRWorld = isGoofy ? frontBolt.clone() : backBolt.clone();
 
+  // В покое (Idle, скорость < 0.35) левая нога стоит на асфальте рядом с декой, правая на передних болтах
+  if (!snap.isPushing && snap.speed < 0.35 && snap.crouch < 0.15) {
+    footLWorld.set(-0.17, 0.025, 0.08);
+    footRWorld.copy(frontBolt);
+  }
+
   // T_Antic_Ollie / T_Antic_PopShuv (Skate 3): смещение стоп на край деки при подготовке к флипу/шовиту
   if (snap.crouch > 0.18 && !snap.isPushing) {
     const anticFactor = Math.min(1, snap.crouch);
@@ -143,12 +149,12 @@ export function evaluateLocomotionPose(
   const footLYaw = isGoofy ? (snap.isPushing ? 0.0 : backAngle) : (snap.isPushing ? 0.0 : frontAngle);
   const footRYaw = isGoofy ? (snap.isPushing ? 0.0 : frontAngle) : (snap.isPushing ? 0.0 : backAngle);
 
-  // 5. Выразительная, живая работа рук и плеч (скейтер постоянно балансирует руками!)
+  // 5. Естественное положение рук в покое и при езде: разведены от туловища наружу, как при разгоне
   const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.08 : Math.sin(elapsedSec * 2.1) * 0.04;
-  const armLRot = new THREE.Vector3(0.22 + cruiseWave, 0, isGoofy ? 0.34 : 0.68);
-  let elbowLX = isGoofy ? -0.58 : -0.78;
-  const armRRot = new THREE.Vector3(0.22 - cruiseWave, 0, isGoofy ? -0.68 : -0.34);
-  let elbowRX = isGoofy ? -0.78 : -0.58;
+  const armLRot = new THREE.Vector3(-0.14 + cruiseWave, 0, -0.34);
+  let elbowLX = -0.34;
+  const armRRot = new THREE.Vector3(0.14 - cruiseWave, 0, 0.34);
+  let elbowRX = -0.34;
 
   if (snap.isPushing) {
     // Разворот маха рук на 180° — руки расходятся ОТ туловища наружу
