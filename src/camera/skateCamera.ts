@@ -8,6 +8,7 @@ export class SkateCameraRig {
   private smoothLook = new THREE.Vector3(0, 1.0, 14);
   private steerLag = 0;
   private lateralShift = 0.24;
+  private trackYaw = 0;
 
   public toggleMode(): boolean {
     this.lowCamMode = !this.lowCamMode;
@@ -16,6 +17,7 @@ export class SkateCameraRig {
 
   public snapTo(pos: THREE.Vector3, yaw: number) {
     this.steerLag = 0;
+    this.trackYaw = yaw;
     this.smoothPos.set(
       pos.x + Math.sin(yaw) * 2.5,
       pos.y + 0.92,
@@ -24,16 +26,37 @@ export class SkateCameraRig {
     this.smoothLook.set(pos.x, pos.y + 0.72, pos.z);
   }
 
+  private shortestAngleDelta(from: number, to: number): number {
+    return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  }
+
   public update(camera: THREE.PerspectiveCamera, snap: SkaterSnapshot, frameDt: number) {
     const dt = Math.min(frameDt, 0.05);
     const speedRatio = Math.min(1, snap.speed / SK8_CONSTANTS.maxSpeed);
+    const horizSpeed = Math.hypot(snap.vel.x, snap.vel.z);
 
-    // Плавное отставание камеры в дуге поворота + ракурс оператора со стороны пятки (фишай Skate 3)
-    this.steerLag = THREE.MathUtils.lerp(this.steerLag, snap.steer * 0.24, 1 - Math.exp(-6.5 * dt));
+    // Канон Skate 3: в воздухе камера оператора НЕ крутится на 360/540 вместе со скейтером,
+    // а летит вдоль вектора скорости (vel) и плавно доворачивает уже после приземления!
+    let targetCourseYaw = snap.yaw;
+    if (!snap.isGrounded && !snap.isOffBoard) {
+      if (horizSpeed > 1.2) {
+        targetCourseYaw = Math.atan2(-snap.vel.x, -snap.vel.z);
+      } else {
+        targetCourseYaw = this.trackYaw;
+      }
+    }
+
+    const yawFollowRate = snap.isGrounded ? 9.5 : 2.2;
+    const yawDiff = this.shortestAngleDelta(this.trackYaw, targetCourseYaw);
+    this.trackYaw += yawDiff * (1 - Math.exp(-yawFollowRate * dt));
+
+    const targetLag = snap.isGrounded ? snap.steer * 0.22 : 0;
+    this.steerLag = THREE.MathUtils.lerp(this.steerLag, targetLag, 1 - Math.exp(-6.5 * dt));
+    const camYaw = this.trackYaw + this.steerLag;
+
     const targetSide = this.lowCamMode ? (snap.isGoofy ? -0.24 : 0.24) : 0;
     this.lateralShift = THREE.MathUtils.lerp(this.lateralShift, targetSide, 1 - Math.exp(-5.0 * dt));
 
-    const camYaw = snap.yaw + this.steerLag;
     const rightX = Math.cos(camYaw);
     const rightZ = -Math.sin(camYaw);
 
@@ -50,7 +73,6 @@ export class SkateCameraRig {
     );
     const desiredLook = new THREE.Vector3(snap.pos.x, snap.pos.y + lookY, snap.pos.z);
 
-    // В воздухе вертикальный трекинг более эластичный, чтобы чувствовалась высота вылета
     const xzAlpha = 1 - Math.exp(-(this.lowCamMode ? 14 : 11) * dt);
     const yAlpha = 1 - Math.exp(-(!snap.isGrounded ? 8.5 : 13.5) * dt);
     const lookAlpha = 1 - Math.exp(-18 * dt);
@@ -63,7 +85,6 @@ export class SkateCameraRig {
     camera.position.copy(this.smoothPos);
     camera.lookAt(this.smoothLook);
 
-    // Динамический фишай-FOV как в Skate 3 на разгоне
     const targetFov = (this.lowCamMode ? 76 : 63) + speedRatio * 6.5;
     if (Math.abs(camera.fov - targetFov) > 0.05) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-8 * dt));

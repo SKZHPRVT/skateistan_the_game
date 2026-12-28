@@ -199,6 +199,10 @@ export class BoardPhysicsEngine {
     if (this.activeRail) {
       this.railCooldownUntil = performance.now() + 420;
       this.activeRail = null;
+      if (Math.abs(this.truckSteer) > 0.15) {
+        const exitRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        this.vel.addScaledVector(exitRight, this.truckSteer * 2.4);
+      }
     }
     this.isGrounded = false;
     this.isPowersliding = false;
