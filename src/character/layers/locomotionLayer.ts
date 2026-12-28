@@ -17,9 +17,13 @@ export function evaluateLocomotionPose(
 
   const isIdleOnGround = !snap.isPushing && snap.speed < 0.85;
   if (isIdleOnGround) {
-    // В покое: левая нога плотно стоит подошвой на поверхности дороги (y = 0.0), правая на передних болтах скейта
-    footLWorld.set(-0.21, 0.0, 0.04);
-    footRWorld.set(0, 0.052, -0.215);
+    if (snap.isSwitch) {
+      footLWorld.set(0, 0.052, 0.215);
+      footRWorld.set(0.21, 0.0, -0.04);
+    } else {
+      footLWorld.set(-0.21, 0.0, 0.04);
+      footRWorld.set(0, 0.052, -0.215);
+    }
   }
 
   if (snap.crouch > 0.18 && !snap.isPushing) {
@@ -65,8 +69,13 @@ export function evaluateLocomotionPose(
     pushCrouch = isFootOnGround ? Math.sin(((p - 0.24) / 0.50) * Math.PI) * 0.13 : 0.045;
     pushLeanFwd = 0.30 + pushCrouch * 0.90;
 
-    footLWorld.set(-0.175, footY, footZ);
-    footRWorld.copy(frontBolt);
+    if (snap.isSwitch) {
+      footLWorld.copy(frontBolt);
+      footRWorld.set(0.175, footY, -footZ);
+    } else {
+      footLWorld.set(-0.175, footY, footZ);
+      footRWorld.copy(frontBolt);
+    }
   }
 
   const baseSquat = 0.105;
@@ -76,7 +85,8 @@ export function evaluateLocomotionPose(
   );
 
   // В покое и при толчке смещаем таз влево (-0.105 / -0.095), чтобы правое бедро было строго над скейтом, а левое — над дорогой!
-  const standOffShift = isIdleOnGround ? -0.105 : snap.isPushing ? -0.095 : 0;
+  const swSide = snap.isSwitch ? -1 : 1;
+  const standOffShift = (isIdleOnGround ? -0.105 : snap.isPushing ? -0.095 : 0) * swSide;
   const lateralPelvisShift = standOffShift + (snap.isPowersliding
     ? -snap.steer * 0.16
     : snap.steer * (0.06 + speedNorm * 0.055));
