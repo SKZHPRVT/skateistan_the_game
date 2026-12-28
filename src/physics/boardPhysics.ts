@@ -1,45 +1,56 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { RailSegment } from './citySpot';
-import { GRIND_CATALOG, GrindPreset, SK8_PHYSICS_TUNING, TRICK_CATALOG, TrickDefinition } from './physicsConfig';
-import { ManualType } from './flick';
+import {
+  FrameInput,
+  GrindPreset,
+  RailSegment,
+  SkaterActionState,
+  SkaterSnapshot,
+  TrickDefinition
+} from '../core/types';
+import { GRIND_CATALOG, TRICK_CATALOG } from '../tricks/trickCatalog';
+import { SK8_CONSTANTS } from './constants';
 
-export interface SkateInput {
-  throttle: number;
-  steer: number;
-  crouch: number;
-  manual: ManualType;
-  coffin: boolean;
+export interface PhysicsEvents {
+  onLandTrick: (name: string, pts: number, clean: boolean) => void;
+  onBail: () => void;
+  onGrindStart: (name: string, pts: number) => void;
+  onGrindTick: (pts: number) => void;
+  onPump: () => void;
+  onWallride: (isWallie: boolean) => void;
+  onPushStep: () => void;
+  onRevert: () => void;
+  onCatch: () => void;
 }
 
-export class SkatePhysicsEngine {
+export class BoardPhysicsEngine {
   public spawnPos = new THREE.Vector3(0, 0.3, 14);
   public pos = new THREE.Vector3(0, 0.3, 14);
   public vel = new THREE.Vector3(0, 0, 0);
   public yaw = 0;
-  public boardYawOffset = 0;
-  public boardRoll = 0;
-  public boardPitch = 0;
 
-  // Биомеханика и фазы трюка
+  private boardYawOffset = 0;
+  private boardRoll = 0;
+  private boardPitch = 0;
+  private popSnapPitch = 0;
+
   public isGoofy = false;
-  public switchStance = false;
-  public pushPhase = 0;
-  public isPushing = false;
-  public shoulderPreWind = 0;
-  public upperBodyYaw = 0;
-  public manualBalance = 0;
-  public airProgress = 0;
-  public popSnapPitch = 0;
-  public isCaught = false;
+  private switchStance = false;
+  private pushPhase = 0;
+  private isPushing = false;
+  private shoulderPreWind = 0;
+  private upperBodyYaw = 0;
+  private manualBalance = 0;
+  private airProgress = 0;
   private airElapsed = 0;
+  private isCaught = false;
 
   public isGrounded = true;
-  public isVertAir = false;
-  public isPowersliding = false;
-  public isWallriding = false;
-  public wallSide = 0;
-  public landingCompress = 0;
+  private isVertAir = false;
+  private isPowersliding = false;
+  private isWallriding = false;
+  private wallSide = 0;
+  private landingCompress = 0;
 
   private lastSteerDir = 0;
   private lastSteerTapTime = 0;
@@ -52,13 +63,13 @@ export class SkatePhysicsEngine {
   public spinY = 0;
   public targetFlipX = 0;
   public targetSpinY = 0;
-  public bodyAirSpin = 0;
+  private bodyAirSpin = 0;
   public isDarkCatch = false;
 
   public activeRail: RailSegment | null = null;
-  public activeGrind: GrindPreset = GRIND_CATALOG[0];
-  public railCooldownUntil = 0;
-  public grindBalance = 0;
+  private activeGrind: GrindPreset = GRIND_CATALOG[0];
+  private railCooldownUntil = 0;
+  private grindBalance = 0;
 
   public setSpawn(p: THREE.Vector3) {
     this.spawnPos.copy(p);
@@ -79,22 +90,22 @@ export class SkatePhysicsEngine {
     this.pos.set(safeX, ground.y, safeZ);
     this.vel.set(0, 0, 0);
     this.clearTransientState();
-    this.landingCompress = 0.4;
+    this.landingCompress = 0.35;
   }
 
   private clearTransientState() {
     this.boardYawOffset = 0;
     this.boardRoll = 0;
     this.boardPitch = 0;
+    this.popSnapPitch = 0;
     this.pushPhase = 0;
     this.isPushing = false;
     this.shoulderPreWind = 0;
     this.upperBodyYaw = 0;
     this.manualBalance = 0;
     this.airProgress = 0;
-    this.popSnapPitch = 0;
-    this.isCaught = false;
     this.airElapsed = 0;
+    this.isCaught = false;
     this.isGrounded = true;
     this.isVertAir = false;
     this.isPowersliding = false;
@@ -145,7 +156,7 @@ export class SkatePhysicsEngine {
       this.bodyAirSpin += windImpulse * 0.25;
     }
 
-    const basePop = trick.isNollie ? SK8_PHYSICS_TUNING.frontFootForce : SK8_PHYSICS_TUNING.rearFootForce;
+    const basePop = trick.isNollie ? SK8_CONSTANTS.frontFootForce : SK8_CONSTANTS.rearFootForce;
     this.vel.y = Math.max(this.vel.y, 0) + basePop * trick.popForce * popMultiplier;
   }
 
@@ -188,13 +199,9 @@ export class SkatePhysicsEngine {
     }
 
     let special = TRICK_CATALOG.HIPPIE_JUMP;
-    if (Math.abs(steer) > 0.35) {
-      special = TRICK_CATALOG.NO_COMPLY;
-    } else if (throttle > 0.35) {
-      special = TRICK_CATALOG.BONELESS;
-    } else if (throttle < -0.35) {
-      special = TRICK_CATALOG.FASTPLANT;
-    }
+    if (Math.abs(steer) > 0.35) special = TRICK_CATALOG.NO_COMPLY;
+    else if (throttle > 0.35) special = TRICK_CATALOG.BONELESS;
+    else if (throttle < -0.35) special = TRICK_CATALOG.FASTPLANT;
 
     this.triggerOllie(special, 1.0);
     onAction(special);
@@ -204,33 +211,17 @@ export class SkatePhysicsEngine {
     const originY = y + 1.25;
     const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
     const hit = world.castRayAndGetNormal(ray, 5.0, true);
-    if (!hit) return { y: 0.08, slopePitch: 0, normal: new THREE.Vector3(0, 1, 0) };
+    if (!hit) return { y: 0.08, slopePitch: 0 };
 
     const surfaceY = originY - hit.timeOfImpact;
     const n = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z).normalize();
     const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const slopePitch = Math.asin(THREE.MathUtils.clamp(-(n.x * forward.x + n.z * forward.z), -0.92, 0.92));
 
-    return { y: surfaceY + 0.08, slopePitch, normal: n };
+    return { y: surfaceY + 0.08, slopePitch };
   }
 
-  public step(
-    dt: number,
-    world: RAPIER.World,
-    input: SkateInput,
-    rails: RailSegment[],
-    events: {
-      onLandTrick: (name: string, pts: number, clean: boolean) => void;
-      onBail: () => void;
-      onGrindStart: (name: string, pts: number) => void;
-      onGrindTick: (pts: number) => void;
-      onPump: () => void;
-      onWallride: (isWallie: boolean) => void;
-      onPushStep: () => void;
-      onRevert: () => void;
-      onCatch: () => void;
-    }
-  ) {
+  public step(dt: number, world: RAPIER.World, input: FrameInput, rails: RailSegment[], events: PhysicsEvents) {
     const now = performance.now();
     this.landingCompress = Math.max(0, this.landingCompress - dt * 4.5);
 
@@ -246,7 +237,7 @@ export class SkatePhysicsEngine {
       const zMax = Math.max(r.zStart, r.zEnd);
 
       const wobble = Math.sin(now * 0.006) * 0.35;
-      this.grindBalance += (this.grindBalance * 1.4 + wobble + input.steer * SK8_PHYSICS_TUNING.grindBalanceForce) * dt;
+      this.grindBalance += (this.grindBalance * 1.4 + wobble + input.steer * SK8_CONSTANTS.grindBalanceForce) * dt;
 
       if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.15) {
         const hopSide = Math.sign(this.grindBalance || input.steer) * 2.3;
@@ -266,7 +257,7 @@ export class SkatePhysicsEngine {
       const slopeAccel = -(slopeDeltaY / railLen) * 14.0;
 
       const dirSign = this.vel.z <= 0 ? -1 : 1;
-      const speedAlongRail = Math.max(2.8, Math.abs(this.vel.z) + (slopeAccel * dirSign - SK8_PHYSICS_TUNING.slideFrictionForce) * dt);
+      const speedAlongRail = Math.max(2.8, Math.abs(this.vel.z) + (slopeAccel * dirSign - SK8_CONSTANTS.slideFrictionForce) * dt);
 
       this.pos.x = r.x;
       this.pos.y = railY + 0.08;
@@ -279,7 +270,7 @@ export class SkatePhysicsEngine {
       return;
     }
 
-    // 2. Езда по земле и радиусам квотерпайпов
+    // 2. Езда по бетону и радиусам квотерпайпов
     const ground = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
 
     if (this.isGrounded && ground) {
@@ -313,7 +304,7 @@ export class SkatePhysicsEngine {
       forwardSpeed += Math.sin(ground.slopePitch) * 18.5 * dt;
 
       if (Math.abs(ground.slopePitch) > 0.08 && input.crouch > 0.25 && Math.abs(forwardSpeed) > 2.2) {
-        forwardSpeed += Math.sign(forwardSpeed || 1) * SK8_PHYSICS_TUNING.pumpForce * 1.25 * dt;
+        forwardSpeed += Math.sign(forwardSpeed || 1) * SK8_CONSTANTS.pumpForce * 1.25 * dt;
         events.onPump();
       }
 
@@ -321,7 +312,7 @@ export class SkatePhysicsEngine {
 
       if (this.isPowersliding) {
         this.isPushing = false;
-        forwardSpeed *= Math.max(0, 1 - SK8_PHYSICS_TUNING.powerslideForce * dt);
+        forwardSpeed *= Math.max(0, 1 - SK8_CONSTANTS.powerslideForce * dt);
         this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, Math.sign(input.steer) * (Math.PI / 2), dt * 10);
         this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -Math.sign(input.steer) * 0.35, dt * 10);
       } else {
@@ -347,24 +338,23 @@ export class SkatePhysicsEngine {
             : 0.4;
 
           forwardSpeed = Math.min(
-            SK8_PHYSICS_TUNING.maxSpeed,
-            forwardSpeed + input.throttle * SK8_PHYSICS_TUNING.pushForce * pulse * dt
+            SK8_CONSTANTS.maxSpeed,
+            forwardSpeed + input.throttle * SK8_CONSTANTS.pushForce * pulse * dt
           );
         } else {
           this.isPushing = false;
           this.pushPhase = THREE.MathUtils.lerp(this.pushPhase, 0, dt * 8);
 
           if (input.throttle < -0.14) {
-            forwardSpeed = Math.max(-7.5, forwardSpeed + input.throttle * SK8_PHYSICS_TUNING.brakeForce * dt);
+            forwardSpeed = Math.max(-7.5, forwardSpeed + input.throttle * SK8_CONSTANTS.brakeForce * dt);
           } else {
-            // Долгий скейтерский накат (как на качественных подшипниках!)
-            forwardSpeed *= Math.max(0, 1 - 0.14 * dt);
+            forwardSpeed *= Math.max(0, 1 - SK8_CONSTANTS.frictionForce * dt);
           }
         }
 
-        const speedNorm = Math.min(1, Math.abs(forwardSpeed) / SK8_PHYSICS_TUNING.maxSpeed);
+        const speedNorm = Math.min(1, Math.abs(forwardSpeed) / SK8_CONSTANTS.maxSpeed);
         const turnCurve = 1.25 - 0.62 * speedNorm;
-        const turnRate = SK8_PHYSICS_TUNING.turnRate * turnCurve;
+        const turnRate = SK8_CONSTANTS.turnRate * turnCurve;
         if (Math.abs(input.steer) > 0.05) {
           this.yaw -= input.steer * turnRate * dt;
         }
@@ -410,7 +400,7 @@ export class SkatePhysicsEngine {
 
         let targetPitch = -nextGround.slopePitch;
         if (input.manual !== 'NONE') {
-          this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * 1.6) * dt;
+          this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * SK8_CONSTANTS.manualCorrectiveForce) * dt;
           this.manualBalance = THREE.MathUtils.clamp(this.manualBalance, -0.95, 0.95);
           const sign = input.manual === 'MANUAL' ? 1 : -1;
           targetPitch += sign * (0.24 + this.manualBalance * 0.08);
@@ -420,13 +410,11 @@ export class SkatePhysicsEngine {
         this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, targetPitch, dt * 14);
       }
     } else {
-      // 3. Полет в воздухе (Pop Snap -> Flip/Grab -> Catch)
+      // 3. Полет в воздухе
       this.isGrounded = false;
       this.isPushing = false;
       this.airElapsed += dt;
       this.airProgress = THREE.MathUtils.clamp(this.airElapsed / 0.72, 0.04, 0.98);
-
-      // Затухание начального задира носа деки после щелчка тейлом
       this.popSnapPitch = THREE.MathUtils.lerp(this.popSnapPitch, 0, dt * 8.5);
 
       const nearWestWall = this.pos.x < -20.6 && this.vel.length() > 5.0 && this.pos.y > 0.4 && this.pos.y < 2.5;
@@ -447,7 +435,7 @@ export class SkatePhysicsEngine {
           this.vel.x -= this.wallSide * 3.2;
           events.onWallride(true);
         }
-        this.vel.y += SK8_PHYSICS_TUNING.gravity * dt;
+        this.vel.y += SK8_CONSTANTS.gravity * dt;
         this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, 0, dt * 6);
       }
 
@@ -461,7 +449,7 @@ export class SkatePhysicsEngine {
 
       if (Math.abs(input.steer) > 0.08) {
         const spinBoost = 1 + Math.abs(this.shoulderPreWind) * 0.35;
-        const dSpin = -input.steer * SK8_PHYSICS_TUNING.bodySpinRate * spinBoost * dt;
+        const dSpin = -input.steer * SK8_CONSTANTS.bodySpinRate * spinBoost * dt;
         this.yaw += dSpin;
         this.bodyAirSpin += dSpin;
         this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.35, dt * 10);
@@ -471,13 +459,12 @@ export class SkatePhysicsEngine {
       this.shoulderPreWind = THREE.MathUtils.lerp(this.shoulderPreWind, 0, dt * 6);
 
       if (this.pendingTrick && !this.isDarkCatch) {
-        this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * 19.5);
-        this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * 19.5);
+        this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * SK8_CONSTANTS.flipAngularSpeed);
+        this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * SK8_CONSTANTS.flipAngularSpeed);
 
-        // Ловля доски ногами в воздухе (Catch) как только оборот завершен
         const flipRem = Math.abs(this.targetFlipX - this.flipX);
         const spinRem = Math.abs(this.targetSpinY - this.spinY);
-        if (!this.isCaught && this.airProgress > 0.18 && flipRem < 0.16 && spinRem < 0.16) {
+        if (!this.isCaught && this.airProgress > 0.18 && flipRem < SK8_CONSTANTS.catchThresholdRad && spinRem < SK8_CONSTANTS.catchThresholdRad) {
           this.flipX = this.targetFlipX;
           this.spinY = this.targetSpinY;
           this.isCaught = true;
@@ -494,7 +481,7 @@ export class SkatePhysicsEngine {
           if (this.pos.z >= zMin && this.pos.z <= zMax) {
             const t = r.zEnd === r.zStart ? 0 : (this.pos.z - r.zStart) / (r.zEnd - r.zStart);
             const railY = r.yStart + (r.yEnd - r.yStart) * t;
-            if (Math.abs(this.pos.x - r.x) < SK8_PHYSICS_TUNING.grindAlignForce && Math.abs(this.pos.y - railY) < SK8_PHYSICS_TUNING.boardSlideAlignForce) {
+            if (Math.abs(this.pos.x - r.x) < SK8_CONSTANTS.grindAlignForce && Math.abs(this.pos.y - railY) < SK8_CONSTANTS.boardSlideAlignForce) {
               this.activeRail = r;
               this.grindBalance = 0;
               this.activeGrab = null;
@@ -528,7 +515,7 @@ export class SkatePhysicsEngine {
         if (this.isVertAir && Math.abs(landGround.slopePitch) > 0.15) {
           this.yaw += Math.PI;
           const exitForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-          const rollOutSpeed = Math.min(SK8_PHYSICS_TUNING.maxSpeed, Math.max(6.5, impactSpeed * 0.9));
+          const rollOutSpeed = Math.min(SK8_CONSTANTS.maxSpeed, Math.max(6.5, impactSpeed * 0.9));
           this.vel.set(exitForward.x * rollOutSpeed, 0, exitForward.z * rollOutSpeed);
         } else {
           this.vel.y = 0;
@@ -586,5 +573,64 @@ export class SkatePhysicsEngine {
     if (steer < -0.45) return GRIND_CATALOG[3];
     if (steer > 0.45) return GRIND_CATALOG[4];
     return GRIND_CATALOG[Math.floor(Math.random() * GRIND_CATALOG.length)];
+  }
+
+  public getSnapshot(input: FrameInput, isBailing: boolean): SkaterSnapshot {
+    const speed = this.vel.length();
+    const effectiveGoofy = this.isGoofy !== this.switchStance;
+    const grabSide = !this.activeGrab
+      ? 'NONE'
+      : input.ltPressed && input.rtPressed
+        ? 'BOTH'
+        : input.rtPressed
+          ? 'RT'
+          : 'LT';
+
+    let state: SkaterActionState = 'IDLE';
+    if (isBailing) state = 'BAIL';
+    else if (input.coffin) state = 'COFFIN';
+    else if (this.activeRail) state = 'GRINDING';
+    else if (this.isWallriding) state = 'WALLRIDE';
+    else if (!this.isGrounded) {
+      state = this.isCaught ? 'AIR_CAUGHT' : this.airProgress > 0.35 ? 'AIR_APEX' : 'AIR_ASCENT';
+    } else if (input.manual !== 'NONE') state = 'MANUALING';
+    else if (this.isPowersliding) state = 'POWERSLIDE';
+    else if (input.crouch > 0.15) state = 'CROUCH_ANTICIPATION';
+    else if (this.isPushing) state = 'PUSHING';
+    else if (speed > 0.6) state = 'CRUISING';
+
+    return {
+      pos: this.pos,
+      vel: this.vel,
+      yaw: this.yaw,
+      speed,
+      steer: input.steer,
+      crouch: input.crouch,
+      landingCompress: this.landingCompress,
+      state,
+      isGrounded: this.isGrounded,
+      isPushing: this.isPushing,
+      pushPhase: this.pushPhase,
+      isGoofy: effectiveGoofy,
+      isSwitch: this.switchStance,
+      upperBodyYaw: this.upperBodyYaw,
+      boardRoll: this.boardRoll,
+      boardPitch: this.boardPitch,
+      popSnapPitch: this.popSnapPitch,
+      flipX: this.flipX,
+      spinY: this.spinY,
+      boardYawOffset: this.boardYawOffset,
+      airProgress: this.airProgress,
+      isCaught: this.isCaught,
+      activeGrab: this.activeGrab,
+      isGrabTweaked: this.isGrabTweaked,
+      grabSide,
+      activeGrind: this.activeGrind,
+      grindBalance: this.grindBalance,
+      manualBalance: this.manualBalance,
+      isVertAir: this.isVertAir,
+      isPowersliding: this.isPowersliding,
+      isWallriding: this.isWallriding
+    };
   }
 }

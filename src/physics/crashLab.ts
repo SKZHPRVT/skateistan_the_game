@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CRASH_BONES } from './physicsConfig';
+import { SK8_CONSTANTS } from './constants';
+
+const CRASH_BONES = [
+  { id: 'SKULL', label: 'Череп', thresholdG: 14, points: 450 },
+  { id: 'SPINE', label: 'Позвоночник', thresholdG: 12, points: 400 },
+  { id: 'PELVIS', label: 'Таз', thresholdG: 11, points: 320 },
+  { id: 'FEMUR', label: 'Бедро', thresholdG: 10, points: 280 },
+  { id: 'RIB', label: 'Ребра', thresholdG: 9, points: 240 }
+];
 
 interface RagdollPart {
   name: string;
@@ -17,12 +25,7 @@ export class CrashLabSystem {
   private elapsed = 0;
   private lastPosition = new THREE.Vector3();
 
-  public startBail(
-    world: RAPIER.World,
-    scene: THREE.Scene,
-    pos: THREE.Vector3,
-    vel: THREE.Vector3
-  ) {
+  public startBail(world: RAPIER.World, scene: THREE.Scene, pos: THREE.Vector3, vel: THREE.Vector3) {
     this.clear(world, scene);
     this.active = true;
     this.elapsed = 0;
@@ -81,7 +84,6 @@ export class CrashLabSystem {
   ) {
     if (!this.active) return;
     this.elapsed += dt;
-
     let totalSpeed = 0;
 
     for (const p of this.parts) {
@@ -113,8 +115,7 @@ export class CrashLabSystem {
       p.prevVel.copy(curVel);
     }
 
-    // Автоматическое вставание на скейт через 2.2 сек или когда тело остановилось
-    if ((this.elapsed > 1.3 && totalSpeed < 1.8) || this.elapsed > 2.4) {
+    if ((this.elapsed > 1.2 && totalSpeed < 1.8) || this.elapsed > SK8_CONSTANTS.autoRecoverDelaySec) {
       if (onAutoRecover) {
         onAutoRecover(this.lastPosition.clone());
       }

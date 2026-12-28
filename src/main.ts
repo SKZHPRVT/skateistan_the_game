@@ -1,15 +1,19 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { initTelegram, hapticImpact, hapticNotify } from './telegram';
-import { FlickController, ManualType } from './flick';
-import { createDefaultDeckTexture, applyPhotoToDeck } from './deckCustom';
-import { SK8_PHYSICS_TUNING, TRICK_CATALOG } from './physicsConfig';
-import { CrashLabSystem } from './crashLab';
-import { scanSpotFromPhoto } from './spotScanner';
-import { buildCityEnvironment, RailSegment } from './citySpot';
-import { SkatePhysicsEngine } from './skatePhysics';
-import { loadGlbSkatepark } from './parkLoader';
-import { SkaterRig } from './skaterRig';
+import { FrameInput, ManualType, RailSegment } from './core/types';
+import { FixedStepLoop } from './core/gameLoop';
+import { SK8_CONSTANTS } from './physics/constants';
+import { BoardPhysicsEngine } from './physics/boardPhysics';
+import { CrashLabSystem } from './physics/crashLab';
+import { TRICK_CATALOG } from './tricks/trickCatalog';
+import { SetTrickAnalyzer } from './tricks/flickAnalyzer';
+import { SkaterCharacter } from './character/skaterMesh';
+import { SkateCameraRig } from './camera/skateCamera';
+import { createDefaultDeckTexture, applyPhotoToDeck } from './world/deckCustom';
+import { scanSpotFromPhoto } from './world/spotScanner';
+import { buildCityEnvironment } from './world/citySpot';
+import { loadGlbSkatepark } from './world/parkLoader';
 
 async function bootstrap() {
   initTelegram();
@@ -197,7 +201,7 @@ async function bootstrap() {
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
 
-  const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -217,9 +221,10 @@ async function bootstrap() {
   sun.shadow.camera.bottom = -d;
   scene.add(sun);
 
-  let world = new RAPIER.World({ x: 0, y: SK8_PHYSICS_TUNING.gravity, z: 0 });
+  let world = new RAPIER.World({ x: 0, y: SK8_CONSTANTS.gravity, z: 0 });
   const crashSystem = new CrashLabSystem();
-  const skate = new SkatePhysicsEngine();
+  const skate = new BoardPhysicsEngine();
+  const camRig = new SkateCameraRig();
   let rails: RailSegment[] = [];
 
   const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
@@ -230,6 +235,7 @@ async function bootstrap() {
   } else {
     rails = buildCityEnvironment(world, scene);
   }
+  camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
   const visualPivot = new THREE.Group();
@@ -260,16 +266,13 @@ async function bootstrap() {
     });
   });
 
-  const skaterRig = new SkaterRig();
-  boardGroup.add(skaterRig.root);
+  const character = new SkaterCharacter();
+  boardGroup.add(character.root);
 
-  let lowCamMode = true;
   const btnCam = document.getElementById('btn-cam')!;
   btnCam.addEventListener('click', () => {
-    lowCamMode = !lowCamMode;
-    btnCam.textContent = lowCamMode ? 'LOW CAM' : 'HIGH CAM';
-    camera.fov = lowCamMode ? 76 : 64;
-    camera.updateProjectionMatrix();
+    const isLow = camRig.toggleMode();
+    btnCam.textContent = isLow ? 'LOW CAM' : 'HIGH CAM';
     hapticImpact('light');
   });
 
@@ -295,18 +298,20 @@ async function bootstrap() {
     });
     toRemove.forEach((c) => scene.remove(c));
 
-    world = new RAPIER.World({ x: 0, y: SK8_PHYSICS_TUNING.gravity, z: 0 });
+    world = new RAPIER.World({ x: 0, y: SK8_CONSTANTS.gravity, z: 0 });
     const loaded = await loadGlbSkatepark(blobUrl, world, scene);
     URL.revokeObjectURL(blobUrl);
 
     if (loaded) {
       rails = loaded.rails;
       skate.setSpawn(loaded.spawnPoint);
+      camRig.snapTo(skate.pos, skate.yaw);
       hapticNotify('success');
       showBanner(`ПАРК ЗАГРУЖЕН (РЕЙЛОВ: ${rails.length})`, '#4ade80');
     } else {
       rails = buildCityEnvironment(world, scene);
       skate.reset();
+      camRig.snapTo(skate.pos, skate.yaw);
       showBanner('ОШИБКА ЧТЕНИЯ .GLB', '#f87171');
     }
   });
@@ -350,7 +355,7 @@ async function bootstrap() {
     skate.activeRail = null;
     manualState = 'NONE';
     balanceMeter.style.display = 'none';
-    skaterRig.root.visible = false;
+    character.root.visible = false;
     boardGroup.visible = false;
     stateEl.textContent = 'CRASH LAB!';
     failLine();
@@ -359,18 +364,19 @@ async function bootstrap() {
 
   function recoverFromBail(recoverPos: THREE.Vector3) {
     crashSystem.clear(world, scene);
-    skaterRig.root.visible = true;
+    character.root.visible = true;
     boardGroup.visible = true;
     manualState = 'NONE';
     crouchInput = 0;
     balanceMeter.style.display = 'none';
     skate.recoverAt(world, recoverPos);
+    camRig.snapTo(skate.pos, skate.yaw);
     stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
   }
 
   function resetSkater() {
     crashSystem.clear(world, scene);
-    skaterRig.root.visible = true;
+    character.root.visible = true;
     boardGroup.visible = true;
     manualState = 'NONE';
     crouchInput = 0;
@@ -380,6 +386,7 @@ async function bootstrap() {
     lineNames = [];
     comboEl.textContent = '';
     skate.reset();
+    camRig.snapTo(skate.pos, skate.yaw);
     stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
   }
 
@@ -448,7 +455,7 @@ async function bootstrap() {
   steerZone.addEventListener('touchend', onLeftTouchEnd);
   steerZone.addEventListener('touchcancel', onLeftTouchEnd);
 
-  const flick = new FlickController(
+  const analyzer = new SetTrickAnalyzer(
     document.getElementById('flick-zone')!,
     document.getElementById('stick-dot')!,
     {
@@ -507,16 +514,16 @@ async function bootstrap() {
   const btnRt = document.getElementById('btn-rt')!;
   const updateTriggerState = (side: 'LT' | 'RT', pressed: boolean) => {
     if (side === 'LT') {
-      flick.ltPressed = pressed;
+      analyzer.ltPressed = pressed;
       btnLt.classList.toggle('active', pressed);
     } else {
-      flick.rtPressed = pressed;
+      analyzer.rtPressed = pressed;
       btnRt.classList.toggle('active', pressed);
     }
     if (!pressed) {
       skate.activeGrab = null;
       skate.isGrabTweaked = false;
-    } else if (flick.ltPressed && flick.rtPressed && !crashSystem.active) {
+    } else if (analyzer.ltPressed && analyzer.rtPressed && !crashSystem.active) {
       addLineTrick(TRICK_CATALOG.SPECIAL_COFFIN.name, TRICK_CATALOG.SPECIAL_COFFIN.points);
       showBanner('COFFIN!', '#fb923c');
       hapticImpact('medium');
@@ -558,38 +565,48 @@ async function bootstrap() {
     if (e.code === 'KeyE') updateTriggerState('RT', false);
   });
 
-  const clock = new THREE.Clock();
+  function readInput(): FrameInput {
+    let throttle = stickY;
+    let steer = stickX;
+    if (keys['KeyW'] || keys['ArrowUp']) throttle = 1;
+    if (keys['KeyS'] || keys['ArrowDown']) throttle = -1;
+    if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
+    if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
+
+    return {
+      throttle,
+      steer,
+      crouch: crouchInput,
+      manual: manualState,
+      coffin: analyzer.ltPressed && analyzer.rtPressed && !skate.activeGrab,
+      ltPressed: analyzer.ltPressed,
+      rtPressed: analyzer.rtPressed
+    };
+  }
+
   let grindTick = 0;
-  let camSteerLag = 0;
+  let lastRenderTime = performance.now() / 1000;
 
-  function animate() {
-    requestAnimationFrame(animate);
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const elapsed = clock.elapsedTime;
+  // Фиксированный шаг физики 120 Гц (полностью устраняет дергания на телефоне!)
+  const loop = new FixedStepLoop(
+    (fixedDt) => {
+      if (crashSystem.active) {
+        world.step();
+        crashSystem.update(
+          fixedDt,
+          (boneLabel, gForce, pts) => {
+            scoreEl.textContent = `${totalScore} (+${pts} CRASH)`;
+            showBanner(`${boneLabel} • ${gForce}G!`, '#f87171');
+          },
+          (recoverPos) => {
+            recoverFromBail(recoverPos);
+          }
+        );
+        return;
+      }
 
-    if (crashSystem.active) {
-      world.step();
-      crashSystem.update(
-        dt,
-        (boneLabel, gForce, pts) => {
-          scoreEl.textContent = `${totalScore} (+${pts} CRASH)`;
-          showBanner(`${boneLabel} • ${gForce}G!`, '#f87171');
-        },
-        (recoverPos) => {
-          recoverFromBail(recoverPos);
-        }
-      );
-    } else {
-      let throttle = stickY;
-      let steer = stickX;
-      if (keys['KeyW'] || keys['ArrowUp']) throttle = 1;
-      if (keys['KeyS'] || keys['ArrowDown']) throttle = -1;
-      if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
-      if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
-
-      const isCoffin = flick.ltPressed && flick.rtPressed && !skate.activeGrab;
-
-      skate.step(dt, world, { throttle, steer, crouch: crouchInput, manual: manualState, coffin: isCoffin }, rails, {
+      const input = readInput();
+      skate.step(fixedDt, world, input, rails, {
         onLandTrick: (name, pts, clean) => {
           if (name) {
             addLineTrick(name, pts);
@@ -607,7 +624,7 @@ async function bootstrap() {
           linePoints += pts;
           comboEl.textContent = `${linePoints} × ${lineMultiplier} (${lineNames.slice(-2).join(' → ')})`;
           grindTick++;
-          if (grindTick % 5 === 0) hapticImpact('rigid');
+          if (grindTick % 10 === 0) hapticImpact('rigid');
         },
         onPump: () => {
           stateEl.textContent = 'PUMPING!';
@@ -634,111 +651,66 @@ async function bootstrap() {
           hapticImpact('light');
         }
       });
+    },
+    (_alpha, elapsedSec) => {
+      const frameDt = Math.max(0.001, elapsedSec - lastRenderTime);
+      lastRenderTime = elapsedSec;
 
-      if (skate.activeRail || (skate.isGrounded && manualState !== 'NONE')) {
-        balanceMeter.style.display = 'block';
-        const bal = skate.activeRail ? skate.grindBalance : skate.manualBalance;
-        const pct = 50 + THREE.MathUtils.clamp(bal, -1, 1) * 44;
-        balanceNeedle.style.left = `${pct}%`;
-        balanceNeedle.style.background = Math.abs(bal) > 0.72 ? '#f87171' : '#fde047';
-      } else {
-        balanceMeter.style.display = 'none';
+      const input = readInput();
+      const snap = skate.getSnapshot(input, crashSystem.active);
+
+      if (!crashSystem.active) {
+        if (snap.state === 'GRINDING' || snap.state === 'MANUALING') {
+          balanceMeter.style.display = 'block';
+          const bal = snap.state === 'GRINDING' ? snap.grindBalance : snap.manualBalance;
+          const pct = 50 + THREE.MathUtils.clamp(bal, -1, 1) * 44;
+          balanceNeedle.style.left = `${pct}%`;
+          balanceNeedle.style.background = Math.abs(bal) > 0.72 ? '#f87171' : '#fde047';
+        } else {
+          balanceMeter.style.display = 'none';
+        }
+
+        character.update(snap, elapsedSec);
+
+        const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
+        const grabPose = snap.activeGrab?.grabPose;
+        const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
+        const airLiftDeck = !snap.isGrounded && snap.state !== 'GRINDING' ? Math.sin(snap.airProgress * Math.PI) * 0.19 : 0;
+
+        if (snap.state === 'GRINDING') {
+          stateEl.textContent = `${snap.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
+          visualPivot.position.set(0, 0, 0);
+          visualPivot.rotation.set(snap.activeGrind.pitchX, snap.activeGrind.yawY, snap.activeGrind.rollZ + snap.boardRoll);
+        } else {
+          if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN • ${stanceLabel}`;
+          else if (snap.state === 'WALLRIDE') stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
+          else if (snap.activeGrab) stateEl.textContent = `${snap.isGrabTweaked ? 'TWEAKED ' : ''}${snap.activeGrab.name.toUpperCase()}`;
+          else if (snap.isVertAir) stateEl.textContent = `VERT AIR • ${stanceLabel}`;
+          else if (snap.state === 'POWERSLIDE') stateEl.textContent = `POWERSLIDE! • ${stanceLabel}`;
+          else if (!snap.isGrounded) stateEl.textContent = `${snap.isCaught ? 'CAUGHT • ' : 'AIR • '}${stanceLabel}`;
+          else if (snap.state === 'MANUALING') stateEl.textContent = `${input.manual} • ${stanceLabel}`;
+          else stateEl.textContent = `${snap.isPushing ? 'PUSHING' : snap.speed > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
+
+          const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
+          const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
+          const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
+
+          visualPivot.position.y = airLiftDeck + (grabPose ? 0.12 * tweakMult : 0);
+          visualPivot.rotation.set(
+            snap.boardPitch + snap.popSnapPitch + gPitch,
+            snap.spinY + snap.boardYawOffset + gYaw,
+            snap.flipX + snap.boardRoll + gRoll
+          );
+        }
+
+        boardGroup.position.copy(snap.pos);
+        boardGroup.rotation.y = snap.yaw;
       }
 
-      const grabPose = skate.activeGrab?.grabPose;
-      const tweakMult = skate.isGrabTweaked ? 1.25 : 1.0;
-      const effectiveGoofy = skate.isGoofy !== skate.switchStance;
-      const grabSide = !grabPose
-        ? 'NONE'
-        : flick.ltPressed && flick.rtPressed
-          ? 'BOTH'
-          : flick.rtPressed
-            ? 'RT'
-            : 'LT';
-
-      skaterRig.update({
-        time: elapsed,
-        speed: skate.vel.length(),
-        steer,
-        crouch: crouchInput,
-        landingCompress: skate.landingCompress,
-        isGrounded: skate.isGrounded,
-        isPushing: skate.isPushing,
-        pushPhase: skate.pushPhase,
-        isGoofy: effectiveGoofy,
-        isSwitch: skate.switchStance,
-        upperBodyYaw: skate.upperBodyYaw,
-        boardRoll: skate.boardRoll,
-        boardPitch: skate.boardPitch,
-        airProgress: skate.airProgress,
-        popSnapPitch: skate.popSnapPitch,
-        isCaught: skate.isCaught,
-        grabId: skate.activeGrab?.id ?? '',
-        grabSide,
-        grabPitch: grabPose ? grabPose.pitch * tweakMult : 0,
-        grabRoll: grabPose ? grabPose.roll * tweakMult : 0,
-        armLift: grabPose ? grabPose.armLift * tweakMult : 0,
-        isTweaked: skate.isGrabTweaked,
-        isCoffin,
-        isGrinding: skate.activeRail !== null,
-        grindBalance: skate.grindBalance,
-        isPowersliding: skate.isPowersliding
-      });
-
-      const stanceLabel = effectiveGoofy ? 'GOOFY' : 'REGULAR';
-      const airLiftDeck = !skate.isGrounded && !skate.activeRail ? Math.sin(skate.airProgress * Math.PI) * 0.19 : 0;
-
-      if (skate.activeRail) {
-        stateEl.textContent = `${skate.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
-        visualPivot.position.set(0, 0, 0);
-        visualPivot.rotation.set(skate.activeGrind.pitchX, skate.activeGrind.yawY, skate.activeGrind.rollZ + skate.boardRoll);
-      } else {
-        if (isCoffin) stateEl.textContent = `COFFIN • ${stanceLabel}`;
-        else if (skate.isWallriding) stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
-        else if (skate.activeGrab) stateEl.textContent = `${skate.isGrabTweaked ? 'TWEAKED ' : ''}${skate.activeGrab.name.toUpperCase()}`;
-        else if (skate.isVertAir) stateEl.textContent = `VERT AIR • ${stanceLabel}`;
-        else if (skate.isPowersliding) stateEl.textContent = `POWERSLIDE! • ${stanceLabel}`;
-        else if (!skate.isGrounded) stateEl.textContent = `${skate.isCaught ? 'CAUGHT • ' : 'AIR • '}${stanceLabel}`;
-        else if (manualState !== 'NONE') stateEl.textContent = `${manualState} • ${stanceLabel}`;
-        else stateEl.textContent = `${skate.isPushing ? 'PUSHING' : skate.vel.length() > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
-
-        const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
-        const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
-        const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
-
-        visualPivot.position.y = airLiftDeck + (grabPose ? 0.12 * tweakMult : 0);
-        visualPivot.rotation.set(
-          skate.boardPitch + skate.popSnapPitch + gPitch,
-          skate.spinY + skate.boardYawOffset + gYaw,
-          skate.flipX + skate.boardRoll + gRoll
-        );
-      }
-
-      boardGroup.position.copy(skate.pos);
-      boardGroup.rotation.y = skate.yaw;
-      camSteerLag = THREE.MathUtils.lerp(camSteerLag, steer * 0.22, dt * 5);
+      camRig.update(camera, snap, frameDt);
+      renderer.render(scene, camera);
     }
-
-    const camTarget = boardGroup.position;
-    const speedRatio = Math.min(1, skate.vel.length() / SK8_PHYSICS_TUNING.maxSpeed);
-    const camYaw = skate.yaw + camSteerLag;
-
-    const camDist = lowCamMode ? 2.45 + speedRatio * 0.45 : 3.4 + speedRatio * 0.65;
-    const camHeight = lowCamMode
-      ? 0.92 + speedRatio * 0.12 - skate.landingCompress * 0.14
-      : 1.65 - skate.landingCompress * 0.14;
-    const lookHeight = lowCamMode ? 0.72 : 0.88;
-
-    const camOffset = new THREE.Vector3(
-      Math.sin(camYaw) * camDist,
-      camHeight,
-      Math.cos(camYaw) * camDist
-    );
-    camera.position.lerp(camTarget.clone().add(camOffset), lowCamMode ? 0.22 : 0.16);
-    camera.lookAt(camTarget.x, camTarget.y + lookHeight, camTarget.z);
-
-    renderer.render(scene, camera);
-  }
+  );
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -746,7 +718,7 @@ async function bootstrap() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  animate();
+  loop.start();
 }
 
 bootstrap();

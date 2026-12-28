@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { RailSegment } from './citySpot';
+import { RailSegment } from '../core/types';
 
 export interface LoadedPark {
   root: THREE.Group;
