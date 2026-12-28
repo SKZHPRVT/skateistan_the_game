@@ -42,17 +42,19 @@ export class SetTrickAnalyzer {
   private mountTrailSvg() {
     const pad = this.knobEl.parentElement;
     if (!pad) return;
-    const svg = document.createElementNS('http://w3.org', 'svg') as SVGSVGElement;
+    const ns = 'http://w3.org';
+    const svg = document.createElementNS(ns, 'svg') as SVGSVGElement;
+    if (!svg) return;
     svg.setAttribute('viewBox', '-58 -58 116 116');
-    svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
-    const path = document.createElementNS('http://w3.org', 'path') as SVGPathElement;
+    svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;');
+    const path = document.createElementNS(ns, 'path') as SVGPathElement;
+    if (!path) return;
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', '#fde047');
     path.setAttribute('stroke-width', '4');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
-    path.style.opacity = '0';
-    path.style.transition = 'opacity 0.25s';
+    path.setAttribute('style', 'opacity:0;transition:opacity 0.25s;');
     svg.appendChild(path);
     pad.insertBefore(svg, this.knobEl);
     this.trailPathEl = path;
