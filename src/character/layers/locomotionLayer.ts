@@ -82,10 +82,11 @@ export function evaluateLocomotionPose(
     pushLeanFwd = 0.32 + pushCrouch * 0.95;
 
     if (isGoofy) {
-      footRWorld.set(0.235, footY, footZ);
-    } else {
-      // В Regular толчок левой ногой слева от деки, правая опорная на доске
+      // Goofy: правая опорная на переднем болте (-0.215), левая задняя толкается слева (-0.235) — без перекреста ног!
       footLWorld.set(-0.235, footY, footZ);
+    } else {
+      // Regular: левая опорная на переднем болте (-0.215), правая задняя толкается справа (+0.235) — без перекреста ног!
+      footRWorld.set(0.235, footY, footZ);
     }
   }
 
@@ -107,7 +108,7 @@ export function evaluateLocomotionPose(
     snap.crouch * snap.crouchBias * 0.09 + (snap.isPushing ? -0.04 : 0)
   );
 
-  const basePelvisYaw = snap.isPushing ? stanceSign * 0.16 : stanceSign * 1.15;
+  const basePelvisYaw = snap.isPushing ? 0.0 : stanceSign * 1.15;
   const pelvisYaw = basePelvisYaw + deckYaw * 0.88 + snap.upperBodyYaw * 0.38;
   const pelvisRoll = snap.isPowersliding
     ? snap.steer * 0.34
@@ -122,7 +123,7 @@ export function evaluateLocomotionPose(
   // 3. Торс (Spine) и Голова (Head) — плечи чуть открыты по ходу движения, взгляд строго вперед (-Z)!
   const kickturnLead = isKickturn ? -snap.steer * 0.42 : 0;
   const forwardLean = 0.14 + squat * 0.85 + pushLeanFwd + snap.landingCompress * 0.24 + (snap.isPowersliding ? 0.18 : 0);
-  const spineOpenYaw = snap.isPushing ? -stanceSign * 0.18 : -stanceSign * 0.26;
+  const spineOpenYaw = snap.isPushing ? 0.0 : -stanceSign * 0.26;
 
   const spineRot = new THREE.Vector3(
     -forwardLean,
@@ -140,8 +141,8 @@ export function evaluateLocomotionPose(
   // 4. Углы стоп на деке
   const frontAngle = -stanceSign * 0.62 + deckYaw * 0.25;
   const backAngle = -stanceSign * 0.08 + deckYaw * 0.25;
-  const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.02 : frontAngle);
-  const footRYaw = isGoofy ? (snap.isPushing ? -0.02 : frontAngle) : backAngle;
+  const footLYaw = isGoofy ? (snap.isPushing ? 0.0 : backAngle) : (snap.isPushing ? 0.0 : frontAngle);
+  const footRYaw = isGoofy ? (snap.isPushing ? 0.0 : frontAngle) : (snap.isPushing ? 0.0 : backAngle);
 
   // 5. Выразительная, живая работа рук и плеч (скейтер постоянно балансирует руками!)
   const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.08 : Math.sin(elapsedSec * 2.1) * 0.04;

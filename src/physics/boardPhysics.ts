@@ -38,7 +38,7 @@ export class BoardPhysicsEngine {
   private boardPitch = 0;
   private popSnapPitch = 0;
 
-  public isGoofy = false;
+  public isGoofy = true;
   private switchStance = false;
   private pushPhase = 0;
   private isPushing = false;
