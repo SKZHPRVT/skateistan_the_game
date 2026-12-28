@@ -559,32 +559,6 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      // Плавный разворот на задней подвеске (Tail Kickturn Pivot) после 180° за 0.42 сек в ту же сторону, куда шло вращение
-      if (this.switchShuffleDelay > 0) {
-        this.switchShuffleDelay = Math.max(0, this.switchShuffleDelay - dt);
-        if (this.switchShuffleDelay === 0 && this.switchStance) {
-          this.switchShuffleAnim = 0.42;
-          this.switchStance = false;
-          this.shuffleYawRem = -this.lastSpinSign * Math.PI;
-        }
-      }
-      if (this.switchShuffleAnim > 0) {
-        const prevT = 1 - this.switchShuffleAnim / 0.42;
-        this.switchShuffleAnim = Math.max(0, this.switchShuffleAnim - dt);
-        const nextT = 1 - this.switchShuffleAnim / 0.42;
-        // Плавная синусоидальная кривая разворота (без рывка в начале и конце!)
-        const prevEase = 0.5 - 0.5 * Math.cos(prevT * Math.PI);
-        const nextEase = 0.5 - 0.5 * Math.cos(nextT * Math.PI);
-        const dYaw = (nextEase - prevEase) * this.shuffleYawRem;
-        this.yaw += dYaw;
-        const pivotArc = Math.sin(nextT * Math.PI);
-        this.popSnapPitch = pivotArc * 0.24; // приподнимаем ноуз на задней подвеске
-        this.upperBodyYaw = -this.lastSpinSign * pivotArc * 0.45; // плечи ведут поворот в ту же сторону!
-        if (nextT >= 0.5 && forwardSpeed < 0) {
-          forwardSpeed = Math.abs(forwardSpeed);
-        }
-      }
-
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
@@ -925,8 +899,7 @@ export class BoardPhysicsEngine {
               if (this.switchStance) {
                 // В Three.js: вправо = отрицательный yaw (-1), влево = положительный yaw (+1)
                 this.lastSpinSign = halfTurns < 0 ? -1 : 1;
-                this.switchShuffleDelay = 0.22;
-              }
+                              }
             }
             const deg = Math.abs(halfTurns) * 180;
             const prefix = deg >= 180 ? `${deg} ` : '';
