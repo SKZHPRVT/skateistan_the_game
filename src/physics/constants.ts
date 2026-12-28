@@ -1,4 +1,4 @@
-// Выкопанные константы EA Black Box (Sk8::Physics::DeckForceTuning + SetTrickAnalyzer)
+// Фактические константы EA Black Box (Sk8::Physics::DeckForceTuning + skater.vlt @ 0x4db48 / 0x58248 / 0x6b2e8)
 export const SK8_CONSTANTS = {
   // 17 сил DeckForceTuning
   frictionForce: 0.13,          // 0 Friction Force — долгий скейтерский накат
@@ -15,16 +15,16 @@ export const SK8_CONSTANTS = {
   grindAlignForce: 0.58,        // 11 GrindAlignForce
   boardSlideAlignForce: 0.65,   // 12/13 BoardSlide Align Force
 
-  // Общие константы движения
-  gravity: -20.5,
-  maxSpeed: 18.8,
+  // Общие константы движения (skater.vlt @ 0x4db48: maxSpeed=17.0, gravity=20.0)
+  gravity: -20.0,
+  maxSpeed: 17.5,
   turnRate: 2.35,
-  bodySpinRate: 6.1,
+  bodySpinRate: 5.8,
 
-  // Тайминги SetTrickAnalyzer (ollie_antici, флипы и catch)
-  anticipationMinMs: 85,        // Минимальный присед ollie_antici
-  anticipationMaxMs: 360,       // Максимальный заряд щелчка
-  flipAngularSpeed: 19.5,       // Быстрая крутка флипа до вершины прыжка
+  // Фактические тайминги SetTrickAnalyzer из skater.vlt (@ 0x6b2e8: 0.04s, @ 0x58248: 0.47s, @ 0x3ec40: 21.0)
+  anticipationMinMs: 40,        // 0.04 сек минимальный присед ollie_antici
+  anticipationMaxMs: 470,       // 0.47 сек максимальный заряд щелчка
+  flipAngularSpeed: 21.0,       // 21.0 рад/с крутка флипа до вершины прыжка (0.31-0.34s)
   catchThresholdRad: 0.16,      // Порог ловли доски ногами в воздухе (Catch)
   autoRecoverDelaySec: 2.1      // Авто-восстановление после Bail
 };
