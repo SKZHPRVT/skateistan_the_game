@@ -128,8 +128,8 @@ export class SkaterCharacter {
     this.spine.add(this.armR);
     this.buildSeamlessArm(this.armR, this.elbowR, hoodieMat, hoodieDarkMat, skinMat);
 
-    this.rightHandSocket.position.set(0.03, -0.27, 0.0);
-    this.rightHandSocket.rotation.set(Math.PI / 2 - 0.18, 0, Math.PI / 2, 'YXZ');
+    this.rightHandSocket.position.set(0.065, -0.26, 0.22);
+    this.rightHandSocket.rotation.set(Math.PI / 2 - 0.12, Math.PI / 2, 0, 'YXZ');
     this.elbowR.add(this.rightHandSocket);
 
     // Честные левая (legL) и правая (legR) ноги без скрещивания при смене стойки!

@@ -110,11 +110,12 @@ export function evaluateLocomotionPose(
   const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.05 : frontAngle);
   const footRYaw = isGoofy ? (snap.isPushing ? -0.05 : frontAngle) : backAngle;
 
-  // 5. Естественная скейтерская постановка рук (Lead Arm вперед по курсу, Trail Arm назад)
-  const armLRot = new THREE.Vector3(isGoofy ? -0.25 : 0.30, 0, 0.30);
-  let elbowLX = isGoofy ? -0.50 : -0.60;
-  const armRRot = new THREE.Vector3(isGoofy ? 0.30 : -0.25, 0, -0.30);
-  let elbowRX = isGoofy ? -0.60 : -0.50;
+  // 5. Естественная скейтерская постановка рук (торс повернут на ±73°, поэтому вдоль доски работает ось Z плеча!)
+  // Lead Arm (передняя рука) вынесена вперед по траектории, Trail Arm (задняя) — назад за бедро
+  const armLRot = new THREE.Vector3(0.18, 0, isGoofy ? 0.14 : 0.48);
+  let elbowLX = isGoofy ? -0.48 : -0.68;
+  const armRRot = new THREE.Vector3(0.18, 0, isGoofy ? -0.48 : -0.14);
+  let elbowRX = isGoofy ? -0.68 : -0.48;
 
   if (snap.isPushing) {
     // Активный мах руками в противофазе толчковой ноге (LeftPush / RightPush)
