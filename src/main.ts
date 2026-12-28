@@ -258,8 +258,15 @@ async function bootstrap() {
   window.addEventListener('mousedown', () => audio.unlock());
   let rails: RailSegment[] = [];
 
-  rails = buildCityEnvironment(world, scene);
-  world.step();
+  const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
+  if (defaultGlb) {
+    rails = defaultGlb.rails;
+    skate.setParkBounds(defaultGlb.bounds);
+    skate.setSpawn(defaultGlb.spawnPoint);
+  } else {
+    rails = buildCityEnvironment(world, scene);
+    world.step();
+  }
   camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
@@ -298,13 +305,21 @@ async function bootstrap() {
 
     if (loaded) {
       rails = loaded.rails;
+      skate.setParkBounds(loaded.bounds);
       skate.setSpawn(loaded.spawnPoint);
       camRig.snapTo(skate.pos, skate.yaw);
       hapticNotify('success');
       showBanner(`ПАРК ЗАГРУЖЕН (РЕЙЛОВ: ${rails.length})`, '#4ade80');
     } else {
-      rails = buildCityEnvironment(world, scene);
-  world.step();
+      const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
+  if (defaultGlb) {
+    rails = defaultGlb.rails;
+    skate.setParkBounds(defaultGlb.bounds);
+    skate.setSpawn(defaultGlb.spawnPoint);
+  } else {
+    rails = buildCityEnvironment(world, scene);
+    world.step();
+  }
       skate.reset();
     character.root.visible = true;
     boardGroup.visible = true;

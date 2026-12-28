@@ -21,13 +21,12 @@ export async function loadGlbSkatepark(
     const gltf = await loader.loadAsync(url);
     const root = gltf.scene;
 
-    // 1. Нормализуем масштаб: подгоняем типичный парк под ~70 метров в длину
+    // 1. Сохраняем реальный масштаб 1:1, если парк уже в метрах (35..160м), иначе нормализуем к 85м
     const rawBox = new THREE.Box3().setFromObject(root);
     const size = new THREE.Vector3();
     rawBox.getSize(size);
     const maxHoriz = Math.max(size.x, size.z, 0.001);
-    const targetSpan = 75;
-    const scaleFactor = targetSpan / maxHoriz;
+    const scaleFactor = (maxHoriz >= 35 && maxHoriz <= 160) ? 1.0 : (85 / maxHoriz);
     root.scale.setScalar(scaleFactor);
     root.updateMatrixWorld(true);
 
@@ -41,7 +40,7 @@ export async function loadGlbSkatepark(
     const finalBox = new THREE.Box3().setFromObject(root);
     const rails: RailSegment[] = [];
 
-    // 2. Собираем единый Trimesh-коллайдер для Rapier3D и ищем рейлы/грани по именам и геометрии
+    // 2. Собираем единый Trimesh-коллайдер для Rapier3D (исключая листву, деревья и мелкие пропсы)
     const allPositions: number[] = [];
     const allIndices: number[] = [];
     let vertexOffset = 0;
@@ -50,21 +49,31 @@ export async function loadGlbSkatepark(
       if (!(obj instanceof THREE.Mesh) || !obj.geometry) return;
 
       obj.receiveShadow = true;
-      // Оптимизируем тяжелые PBR-шейдеры под мобильный WebView
-      if (Array.isArray(obj.material)) {
-        obj.material.forEach((m) => { if ('envMapIntensity' in m) (m as any).envMapIntensity = 0.6; });
-      } else if (obj.material && 'envMapIntensity' in obj.material) {
-        (obj.material as any).envMapIntensity = 0.6;
-      }
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+      materials.forEach((m: any) => {
+        if (!m) return;
+        if ('envMapIntensity' in m) m.envMapIntensity = 0.65;
+        if (m.map) {
+          m.map.anisotropy = 8;
+          m.map.minFilter = THREE.LinearMipmapLinearFilter;
+        }
+        m.side = THREE.DoubleSide;
+      });
+
+      const lowerName = obj.name.toLowerCase();
+      const isNonSolidProp = /tree|leaf|leaves|foliage|bush|basketball|sky|cloud|bird|lamp_glass|bulb/.test(lowerName);
+      if (isNonSolidProp) return;
 
       const geom = obj.geometry;
       const posAttr = geom.attributes.position;
       if (!posAttr) return;
 
       const v = new THREE.Vector3();
+      const meshVerts: THREE.Vector3[] = [];
       for (let i = 0; i < posAttr.count; i++) {
         v.fromBufferAttribute(posAttr, i).applyMatrix4(obj.matrixWorld);
         allPositions.push(v.x, v.y, v.z);
+        meshVerts.push(v.clone());
       }
 
       if (geom.index) {
@@ -79,24 +88,56 @@ export async function loadGlbSkatepark(
       }
       vertexOffset += posAttr.count;
 
-      // Авто-определение грайнд-рейлов и леджей по имени меша или вытянутой форме
+      // 3. Точное извлечение прямых и наклонных рейлов, коупингов и граней леджей
       const meshBox = new THREE.Box3().setFromObject(obj);
       const mSize = new THREE.Vector3();
       meshBox.getSize(mSize);
-      const lowerName = obj.name.toLowerCase();
-      const isNamedRail = /rail|ledge|coping|curb|pipe|grind|bar/.test(lowerName);
-      const isElongatedEdge = mSize.z > 2.5 && mSize.x < 0.7 && mSize.y < 1.8 && meshBox.max.y > 0.25;
+      const isNamedRail = /rail|ledge|coping|curb|pipe|grind|bar|trim_ramps_tops/.test(lowerName);
+      const isElongatedEdge = mSize.z > 2.2 && mSize.x < 0.85 && mSize.y < 2.2 && meshBox.max.y > 0.25;
 
-      if (isNamedRail || isElongatedEdge) {
-        const mCenter = new THREE.Vector3();
-        meshBox.getCenter(mCenter);
-        rails.push({
-          x: mCenter.x,
-          yStart: meshBox.max.y,
-          yEnd: meshBox.max.y,
-          zStart: meshBox.min.z,
-          zEnd: meshBox.max.z
-        });
+      if ((isNamedRail || isElongatedEdge) && mSize.z > 1.4) {
+        // Определяем высоту в начале (zMin) и в конце (zMax) для наклонных перил и Hubba-леджей
+        let yAtMinZ = meshBox.max.y;
+        let yAtMaxZ = meshBox.max.y;
+        if (mSize.y > 0.14 && meshVerts.length > 0) {
+          let topMinZ = -Infinity;
+          let topMaxZ = -Infinity;
+          const zSpan = Math.max(0.2, mSize.z * 0.18);
+          for (const mv of meshVerts) {
+            if (mv.z <= meshBox.min.z + zSpan && mv.y > topMinZ) topMinZ = mv.y;
+            if (mv.z >= meshBox.max.z - zSpan && mv.y > topMaxZ) topMaxZ = mv.y;
+          }
+          if (topMinZ > -Infinity) yAtMinZ = topMinZ;
+          if (topMaxZ > -Infinity) yAtMaxZ = topMaxZ;
+        }
+
+        if (mSize.x >= 0.65 && mSize.x <= 4.5) {
+          // Широкий ледж/бокс: добавляем грайнд-линии по обоим верхним краям
+          rails.push({
+            x: meshBox.min.x + 0.06,
+            yStart: yAtMinZ,
+            yEnd: yAtMaxZ,
+            zStart: meshBox.min.z,
+            zEnd: meshBox.max.z
+          });
+          rails.push({
+            x: meshBox.max.x - 0.06,
+            yStart: yAtMinZ,
+            yEnd: yAtMaxZ,
+            zStart: meshBox.min.z,
+            zEnd: meshBox.max.z
+          });
+        } else if (mSize.x < 0.65) {
+          const mCenter = new THREE.Vector3();
+          meshBox.getCenter(mCenter);
+          rails.push({
+            x: mCenter.x,
+            yStart: yAtMinZ,
+            yEnd: yAtMaxZ,
+            zStart: meshBox.min.z,
+            zEnd: meshBox.max.z
+          });
+        }
       }
     });
 
@@ -105,22 +146,33 @@ export async function loadGlbSkatepark(
       const trimesh = RAPIER.ColliderDesc.trimesh(
         new Float32Array(allPositions),
         new Uint32Array(allIndices)
-      ).setFriction(0.05);
+      ).setFriction(0.02);
       world.createCollider(trimesh, rb);
       world.step();
     }
 
     scene.add(root);
 
-    // Ищем безопасную точку спавна над центром парка
-    const spawnRay = new RAPIER.Ray({ x: 0, y: finalBox.max.y + 5, z: 4 }, { x: 0, y: -1, z: 0 });
-    const spawnHit = world.castRay(spawnRay, finalBox.max.y + 10, true);
-    const spawnY = spawnHit ? (finalBox.max.y + 5 - spawnHit.timeOfImpact + 0.12) : 0.5;
+    // Ищем безопасную точку спавна над центральной площадкой парка
+    let spawnY = finalBox.min.y + 1.8;
+    for (const [sx, sz] of [[0, 0], [0, 6], [-4, 0], [4, -4]]) {
+      const spawnRay = new RAPIER.Ray({ x: sx, y: finalBox.max.y + 5, z: sz }, { x: 0, y: -1, z: 0 });
+      const spawnHit = world.castRay(spawnRay, finalBox.max.y + 12, true);
+      if (spawnHit) {
+        spawnY = finalBox.max.y + 5 - spawnHit.timeOfImpact + 0.14;
+        return {
+          root,
+          rails,
+          spawnPoint: new THREE.Vector3(sx, spawnY, sz),
+          bounds: finalBox
+        };
+      }
+    }
 
     return {
       root,
       rails,
-      spawnPoint: new THREE.Vector3(0, spawnY, 4),
+      spawnPoint: new THREE.Vector3(0, spawnY, 0),
       bounds: finalBox
     };
   } catch {

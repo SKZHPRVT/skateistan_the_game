@@ -27,6 +27,7 @@ export class BoardPhysicsEngine {
   private readonly WHEELBASE = 0.45;
 
   public spawnPos = new THREE.Vector3(-2, 0.15, 6);
+  public parkBounds = { minX: -55, maxX: 55, minZ: -65, maxZ: 65 };
   public pos = new THREE.Vector3(-2, 0.15, 6);
   public vel = new THREE.Vector3(0, 0, 0);
   public yaw = 0;
@@ -93,6 +94,15 @@ export class BoardPhysicsEngine {
   private grindElapsed = 0;
   private railCooldownUntil = 0;
   private grindBalance = 0;
+
+  public setParkBounds(bounds: THREE.Box3) {
+    this.parkBounds = {
+      minX: bounds.min.x + 1.2,
+      maxX: bounds.max.x - 1.2,
+      minZ: bounds.min.z + 1.2,
+      maxZ: bounds.max.z - 1.2
+    };
+  }
 
   public setSpawn(p: THREE.Vector3) {
     this.spawnPos.copy(p);
@@ -454,8 +464,8 @@ export class BoardPhysicsEngine {
       this.boardYawOffset = 0;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.2, dt * 10);
 
-      if (this.pos.x < -33.2) this.pos.x = -33.2;
-      if (this.pos.x > 33.2) this.pos.x = 33.2;
+      if (this.pos.x < this.parkBounds.minX) this.pos.x = this.parkBounds.minX;
+      if (this.pos.x > this.parkBounds.maxX) this.pos.x = this.parkBounds.maxX;
       return;
     }
 
@@ -954,8 +964,8 @@ export class BoardPhysicsEngine {
       }
     }
 
-    if (this.pos.x < -33.2) { this.pos.x = -33.2; this.vel.x = Math.max(0, this.vel.x); }
-    if (this.pos.x > 33.2) { this.pos.x = 33.2; this.vel.x = Math.min(0, this.vel.x); }
+    if (this.pos.x < this.parkBounds.minX) { this.pos.x = this.parkBounds.minX; this.vel.x = Math.max(0, this.vel.x); }
+    if (this.pos.x > this.parkBounds.maxX) { this.pos.x = this.parkBounds.maxX; this.vel.x = Math.min(0, this.vel.x); }
   }
 
   private selectGrind(r: RailSegment, steer: number, throttle: number, crouchBias: number): GrindPreset {
