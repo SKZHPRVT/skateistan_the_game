@@ -285,7 +285,7 @@ async function bootstrap() {
   boardGroup.add(visualPivot);
 
   const character = new SkaterCharacter();
-  boardGroup.add(character.root);
+  scene.add(character.root);
 
   const btnCam = document.getElementById('btn-cam')!;
   btnCam.addEventListener('click', () => {
@@ -730,6 +730,8 @@ async function bootstrap() {
           balanceMeter.style.display = 'none';
         }
 
+        character.root.position.copy(snap.pos);
+        character.root.rotation.y = snap.yaw;
         character.update(snap, elapsedSec, frameDt);
 
         const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
@@ -738,9 +740,9 @@ async function bootstrap() {
           const rightX = Math.cos(snap.yaw);
           const rightZ = -Math.sin(snap.yaw);
           boardGroup.position.set(
-            snap.pos.x + rightX * 0.26,
-            snap.pos.y + 0.55 + Math.sin(snap.walkPhase * Math.PI * 2) * 0.02,
-            snap.pos.z + rightZ * 0.26
+            snap.pos.x + rightX * 0.25,
+            snap.pos.y + 0.44 + Math.sin(snap.walkPhase * Math.PI * 2) * 0.02,
+            snap.pos.z + rightZ * 0.25
           );
           boardGroup.rotation.set(0, snap.yaw + Math.PI / 2, 0);
           visualPivot.position.set(0, 0, 0);
