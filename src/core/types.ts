@@ -20,6 +20,8 @@ export type SkaterActionState =
 
 export interface RailSegment {
   x: number;
+  xStart?: number;
+  xEnd?: number;
   yStart: number;
   yEnd: number;
   zStart: number;

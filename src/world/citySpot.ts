@@ -3,6 +3,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 
 export interface RailSegment {
   x: number;
+  xStart?: number;
+  xEnd?: number;
   yStart: number;
   yEnd: number;
   zStart: number;
@@ -340,9 +342,8 @@ function createParkHelpers(world: RAPIER.World, scene: THREE.Scene, rails: RailS
     const copingBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, width, 10).rotateZ(Math.PI / 2), copingMat);
     copingBar.position.set(x, lipY + 0.02, zLip);
     scene.add(copingBar);
-    // Добавляем грайнд-линии по боковым краям верхней площадки квотера
-    rails.push({ x: x - width / 2 + 0.05, yStart: lipY, yEnd: lipY, zStart: Math.min(zLip, backZ), zEnd: Math.max(zLip, backZ) });
-    rails.push({ x: x + width / 2 - 0.05, yStart: lipY, yEnd: lipY, zStart: Math.min(zLip, backZ), zEnd: Math.max(zLip, backZ) });
+    // Регистрируем сам желтый/стальной верхний коупинг квотерпайпа как поперечную грайнд-трубу!
+    rails.push({ x, xStart: x - width / 2, xEnd: x + width / 2, yStart: lipY + 0.02, yEnd: lipY + 0.02, zStart: zLip, zEnd: zLip });
   }
 
   return { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe };
@@ -577,6 +578,11 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
 
   addBox(76, 1, 92, 0, -0.5, -24, arenaConcreteMat, 0, false);
 
+  // Стартовая стрит-секция перед халфпайпом: длинный оранжевый флэт-рейл + двухуровневый мануал-пад с синим кантом
+  addCylinderRail(-4.5, 0.52, 0.52, -16.0, -2.0, orangeMetalMat, darkSlateMat, 3);
+  addBox(2.6, 0.28, 12.0, 4.5, 0.14, -9.0, darkSlateMat, 0, true, blueMetalMat, ['left', 'right']);
+  addBox(1.3, 0.56, 12.0, 6.2, 0.28, -9.0, arenaConcreteMat, 0, true, blueMetalMat, ['left']);
+
   // Гигантский деревянный верт-халфпайп по центру (ширина 22м, высота 4.2м)
   addQuarterPipe(0, -60, 22, 4.2, 5.2, -1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.8, 0);
   addQuarterPipe(0, -36, 22, 4.2, 5.2, 1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.8, 0);
@@ -644,7 +650,10 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   rails.push({ x: -8.02, yStart: 0.18, yEnd: 0.18, zStart: -70, zEnd: 34 });
   rails.push({ x: 8.02, yStart: 0.18, yEnd: 0.18, zStart: -70, zEnd: 34 });
 
-  // Бульварный флэт-рейл + кирпичный мануал-пад
+  // Бульварный флэт-рейл + кирпичный мануал-пад + Euro-Gap (трамплин -> высокий подиум для перелета!)
+  addWedgeRamp(5.2, 0.85, 4.4, 0, -34.0, -1, darkIronMat);
+  addBox(5.2, 1.05, 5.5, 0, 0.525, -42.5, redBrickMat, 0, true, steelEdgeMat, ['left', 'right']);
+  addCylinderRail(4.2, 0.55, 1.05, -35.0, -42.5, goldRailMat, darkIronMat, 2);
   addCylinderRail(-2.6, 0.50, 0.50, -14.0, -2.0, goldRailMat, darkIronMat, 3);
   addBox(2.2, 0.26, 10.5, 2.6, 0.13, -8.0, redBrickMat, 0, true, steelEdgeMat, ['left', 'right']);
 
