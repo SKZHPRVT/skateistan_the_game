@@ -257,6 +257,7 @@ async function bootstrap() {
   let rails: RailSegment[] = [];
 
   rails = buildCityEnvironment(world, scene);
+  world.step();
   camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
@@ -301,6 +302,7 @@ async function bootstrap() {
       showBanner(`ПАРК ЗАГРУЖЕН (РЕЙЛОВ: ${rails.length})`, '#4ade80');
     } else {
       rails = buildCityEnvironment(world, scene);
+  world.step();
       skate.reset();
     character.root.visible = true;
     boardGroup.visible = true;

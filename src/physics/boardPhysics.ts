@@ -404,7 +404,7 @@ export class BoardPhysicsEngine {
           { x: dirX, y: 0, z: dirZ }
         );
         const wallHit = world.castRayAndGetNormal(wallRay, 0.48, true);
-        if (wallHit && Math.abs(wallHit.normal.y) < 0.08) {
+        if (wallHit && Math.abs(wallHit.normal.y) < 0.22) {
           // Скользим вдоль стенки вместо проваливания внутрь коллайдера
           const dot = this.vel.x * wallHit.normal.x + this.vel.z * wallHit.normal.z;
           if (dot < 0) {

@@ -231,11 +231,18 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     addBox(0.24, lipY, sideDepth, xL + 0.12, lipY / 2, sideCenterZ, darkSteelMat);
     addBox(0.24, lipY, sideDepth, xR - 0.12, lipY / 2, sideCenterZ, darkSteelMat);
 
+    // Двусторонний набор треугольников для Rapier Trimesh (гарантированный hit луча под любым углом)
+    const doubleIndices: number[] = [...indices];
+    for (let i = 0; i < indices.length; i += 3) {
+      doubleIndices.push(indices[i], indices[i + 2], indices[i + 1]);
+    }
     const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     world.createCollider(
-      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.02),
+      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(doubleIndices)).setFriction(0.02),
       rb
     );
+    // Сплошная опорная плита под задней площадкой верта (исключает проезд сквозь тыльную стену)
+    addBox(width, lipY, Math.max(0.6, deckDepth), x, lipY / 2, zLip + dirZ * (deckDepth / 2), darkSteelMat);
 
     const copingBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, width, 10).rotateZ(Math.PI / 2), copingSteelMat);
     copingBar.position.set(x, lipY + 0.02, zLip);
