@@ -691,28 +691,31 @@ export class BoardPhysicsEngine {
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      // Проверяем, есть ли впереди (через 1.6м) второй встречный спуск (сдвоенный спайн / трансфер / фанбокс)
-      const aheadCheck = this.sampleBoardContact(world, this.pos.x + newForward.x * 1.6, this.pos.y, this.pos.z + newForward.z * 1.6, this.yaw);
-      const isDoubleTransfer = aheadCheck.slopePitch > 0.12 || aheadCheck.y < this.pos.y - 0.35;
+      // Проверяем две точки впереди (1.4м и 2.6м), чтобы точно отличить сдвоенный трансфер/спайн/фанбокс от чистого верта
+      const ahead1 = this.sampleBoardContact(world, this.pos.x + newForward.x * 1.4, this.pos.y, this.pos.z + newForward.z * 1.4, this.yaw);
+      const ahead2 = this.sampleBoardContact(world, this.pos.x + newForward.x * 2.6, this.pos.y, this.pos.z + newForward.z * 2.6, this.yaw);
+      const isDoubleTransfer = ahead1.slopePitch > 0.08 || ahead2.slopePitch > 0.08 || ahead1.y < this.pos.y - 0.25 || ahead2.y < this.pos.y - 0.25;
 
       const reachedVertCoping = !isDoubleTransfer && ground.slopePitch < -0.24 && Math.abs(forwardSpeed) > 2.8 && this.pos.y > 1.55 && nextGround.slopePitch > -0.14;
-      const launchedTransfer = isDoubleTransfer && ground.slopePitch < -0.13 && Math.abs(forwardSpeed) > 3.6 && this.pos.y > 0.65 && nextGround.slopePitch > -0.08;
+      const launchedTransfer = isDoubleTransfer && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 0.60 && nextGround.slopePitch > -0.08;
 
       if (reachedVertCoping) {
-        // Одиночный квотерпайп / халфпайп: вылет строго вверх над коупингом с возвратом в этот же радиус!
+        // Чистый верт: вылетаем строго вверх чуть внутри коупинга (-0.35м), чтобы гарантированно вернуться в радиус без зависания на верхней кромке!
+        this.pos.x -= newForward.x * 0.35;
+        this.pos.z -= newForward.z * 0.35;
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
         this.vel.y = Math.max(8.4, Math.abs(forwardSpeed) * 1.18);
         this.expectedAirDuration = Math.max(0.78, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
-        this.vel.x *= 0.04;
-        this.vel.z *= 0.04;
+        this.vel.x = 0;
+        this.vel.z = 0;
       } else if (launchedTransfer) {
-        // Сдвоенный спайн / трансфер / фанбокс: перелет через вершину во второй встречный скат с сохранением скорости!
+        // Сдвоенный трансфер / спайн / фанбокс: перелет через вершину во второй встречный скат с сохранением скорости!
         this.isGrounded = false;
         this.isVertAir = false;
         this.airElapsed = 0;
-        this.vel.y = Math.max(4.4, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.12);
+        this.vel.y = Math.max(4.6, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.15);
         this.expectedAirDuration = Math.max(0.55, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
         this.isGrounded = false;
@@ -783,8 +786,8 @@ export class BoardPhysicsEngine {
 
       if (this.isVertAir && this.vel.y < 0) {
         const pullBack = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
-        this.vel.x = THREE.MathUtils.lerp(this.vel.x, pullBack.x * 3.8, dt * 3.5);
-        this.vel.z = THREE.MathUtils.lerp(this.vel.z, pullBack.z * 3.8, dt * 3.5);
+        this.vel.x = THREE.MathUtils.lerp(this.vel.x, pullBack.x * 2.4, dt * 3.5);
+        this.vel.z = THREE.MathUtils.lerp(this.vel.z, pullBack.z * 2.4, dt * 3.5);
       }
 
       this.pos.addScaledVector(this.vel, dt);

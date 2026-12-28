@@ -743,10 +743,13 @@ async function bootstrap() {
         }
 
         const hSpd = Math.hypot(snap.vel.x, snap.vel.z);
+        const forwardCourseYaw = snap.isSwitch ? snap.yaw + Math.PI : snap.yaw;
         if (!snap.isGrounded && !snap.isOffBoard) {
           visualTravelYaw = snap.yaw;
-        } else if (hSpd > 0.35) {
+        } else if (hSpd > 0.85 && input.throttle >= -0.3) {
           visualTravelYaw = Math.atan2(-snap.vel.x, -snap.vel.z);
+        } else {
+          visualTravelYaw = forwardCourseYaw;
         }
         character.root.position.copy(snap.pos);
         character.update(snap, elapsedSec, frameDt);
