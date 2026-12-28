@@ -14,10 +14,10 @@ export function evaluateGrindManualPose(
   const isGrind = snap.state === 'GRINDING';
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
-  const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
+  const backBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = backBolt.clone();
-  const footRWorld = frontBolt.clone();
+  const footLWorld = frontBolt.clone();
+  const footRWorld = backBolt.clone();
 
   let weightBiasZ = 0;
   let extraSquat = 0.04;
@@ -60,8 +60,8 @@ export function evaluateGrindManualPose(
     balance * 0.22
   );
 
-  const footLYaw = 0.12 + deckYaw * 0.35;
-  const footRYaw = -0.52 + deckYaw * 0.35;
+  const footLYaw = Math.PI - 0.52 + deckYaw * 0.35;
+  const footRYaw = Math.PI + 0.12 + deckYaw * 0.35;
 
   const armSpread = isGrind ? 0.78 : 0.64;
   const armTilt = balance * 0.42;

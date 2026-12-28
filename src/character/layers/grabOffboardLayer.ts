@@ -73,10 +73,10 @@ export function evaluateGrabOrOffboardPose(
   const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
-  const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
+  const backBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = backBolt.clone();
-  const footRWorld = frontBolt.clone();
+  const footLWorld = frontBolt.clone();
+  const footRWorld = backBolt.clone();
 
   if (grabId === 'GRAB_NO_FOOT_AIR') {
     footLWorld.set(-0.28, frontBolt.y - 0.14, -0.10);
@@ -105,8 +105,8 @@ export function evaluateGrabOrOffboardPose(
   const spineRot = new THREE.Vector3(-forwardLean, -0.24, gRoll * 0.38);
   const headRot = new THREE.Vector3(forwardLean * 0.78 - 0.05, -(pelvisYaw - 0.24), 0);
 
-  const footLYaw = 0.12 + deckYaw * 0.25;
-  const footRYaw = -0.52 + deckYaw * 0.25;
+  const footLYaw = Math.PI - 0.52 + deckYaw * 0.25;
+  const footRYaw = Math.PI + 0.12 + deckYaw * 0.25;
 
   const armLRot = new THREE.Vector3(0.15, 0, -0.35);
   const armRRot = new THREE.Vector3(-0.15, 0, 0.35);

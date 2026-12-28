@@ -13,16 +13,16 @@ export function evaluateAirTrickPose(
   const deckYaw = standEuler.y;
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
-  const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
+  const backBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = backBolt.clone();
-  const footRWorld = frontBolt.clone();
+  const footLWorld = frontBolt.clone();
+  const footRWorld = backBolt.clone();
 
   let airTuck = 0;
   if (snap.airProgress < 0.15) {
     airTuck = 0.08;
-    footRWorld.y += 0.16;
-    footLWorld.y -= 0.03;
+    footLWorld.y += 0.16;
+    footRWorld.y -= 0.03;
   } else if (!snap.isCaught) {
     airTuck = Math.sin(Math.min(1, (snap.airProgress - 0.15) / 0.65) * Math.PI) * 0.28;
     const flipClearance = (Math.abs(snap.flipX) > 0.1 || Math.abs(snap.spinY) > 0.1) ? 0.12 : 0;
@@ -60,8 +60,8 @@ export function evaluateAirTrickPose(
     0
   );
 
-  const footLYaw = 0.12 + deckYaw * 0.25;
-  const footRYaw = -0.52 + deckYaw * 0.25;
+  const footLYaw = Math.PI - 0.52 + deckYaw * 0.25;
+  const footRYaw = Math.PI + 0.12 + deckYaw * 0.25;
 
   const popArc = Math.sin(Math.min(1, snap.airProgress / 0.55) * Math.PI);
   const armSpread = 0.56 + popArc * 0.44;

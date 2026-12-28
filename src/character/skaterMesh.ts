@@ -241,12 +241,12 @@ export class SkaterCharacter {
 
     this.root.rotation.order = 'YXZ';
     if (snap.isOffBoard) {
-      this.root.rotation.set(0, snap.yaw, 0);
+      this.root.rotation.set(0, snap.yaw + Math.PI, 0);
     } else if (snap.state === 'COFFIN') {
       const sideSign = snap.isGoofy ? -1 : 1;
       this.root.rotation.set(-Math.PI / 2.08, snap.yaw + sideSign * (Math.PI * 0.45), 0);
     } else {
-      this.root.rotation.set(snap.airPitchSpin, snap.yaw, snap.boardRoll * 0.65);
+      this.root.rotation.set(-snap.airPitchSpin, snap.yaw + Math.PI, -snap.boardRoll * 0.65);
     }
 
     const pose = evaluateSkaterMotionGraph(snap, elapsedSec);
