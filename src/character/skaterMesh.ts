@@ -2,6 +2,38 @@ import * as THREE from 'three';
 import { SkaterSnapshot } from '../core/types';
 import { solveTwoBoneLegIK, TwoBoneLimb } from './ikSolver';
 
+export function computeDeckTransform(snap: SkaterSnapshot) {
+  const grabPose = snap.activeGrab?.grabPose;
+  const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
+
+  if (snap.state === 'GRINDING') {
+    return {
+      pos: new THREE.Vector3(0, 0, 0),
+      euler: new THREE.Euler(
+        snap.activeGrind.pitchX,
+        snap.activeGrind.yawY,
+        snap.activeGrind.rollZ + snap.boardRoll,
+        'YXZ'
+      )
+    };
+  }
+
+  const airLiftDeck = !snap.isGrounded ? Math.sin(snap.airProgress * Math.PI) * 0.19 : 0;
+  const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
+  const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
+  const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
+
+  return {
+    pos: new THREE.Vector3(0, airLiftDeck + (grabPose ? 0.12 * tweakMult : 0), 0),
+    euler: new THREE.Euler(
+      snap.flipX + snap.boardPitch + snap.popSnapPitch + snap.airPitchSpin + gPitch,
+      snap.spinY + snap.boardYawOffset + gYaw,
+      snap.boardRoll + gRoll,
+      'YXZ'
+    )
+  };
+}
+
 export class SkaterCharacter {
   public root = new THREE.Group();
   private pelvis = new THREE.Group();
@@ -295,7 +327,7 @@ export class SkaterCharacter {
     }
 
     this.root.position.set(0, 0, 0);
-    this.root.rotation.set(snap.airPitchSpin, 0, snap.boardRoll * 0.72);
+    this.root.rotation.set(snap.airPitchSpin, 0, snap.boardRoll * 0.65);
 
     const idleBob = snap.isGrounded && snap.speed < 0.4 ? Math.sin(elapsedSec * 2.4) * 0.015 : 0;
     const roadVib = snap.isGrounded && snap.speed > 1.0 ? Math.sin(elapsedSec * 22.0) * 0.008 * Math.min(1, snap.speed / 12) : 0;
@@ -317,17 +349,23 @@ export class SkaterCharacter {
       baseCrouch + snap.crouch * 0.23 + snap.landingCompress * 0.24 + airTuck + idleBob + roadVib
     );
 
+    const deckTf = computeDeckTransform(snap);
     const targetPelvisPos = new THREE.Vector3(
       snap.steer * 0.068,
-      0.82 - squat + airTuck * 0.72,
+      0.82 + deckTf.pos.y - squat + airTuck * 0.55,
       snap.crouch * snap.crouchBias * 0.085
     );
     this.curPelvisPos.lerp(targetPelvisPos, blend);
     this.pelvis.position.copy(this.curPelvisPos);
 
-    const deckYaw = snap.boardYawOffset + (snap.state === 'GRINDING' ? snap.activeGrind.yawY : 0);
-    const deckPitch = snap.boardPitch + snap.popSnapPitch + (snap.state === 'GRINDING' ? snap.activeGrind.pitchX : 0);
-    const deckEuler = new THREE.Euler(deckPitch, deckYaw, snap.boardRoll * 0.85, 'YXZ');
+    // Убираем быстрое вращение флипа (flipX / spinY) из позы стоп, но сохраняем pitch, yaw, roll, airLift и grab-наклон деки!
+    const standEuler = new THREE.Euler(
+      deckTf.euler.x - snap.flipX,
+      deckTf.euler.y - snap.spinY,
+      deckTf.euler.z,
+      'YXZ'
+    );
+    const deckYaw = standEuler.y;
     const pushPelvisTurn = snap.isPushing ? -sideSign * 0.62 : 0;
     const stancePelvisYaw = sideSign * 1.26 + pushPelvisTurn + deckYaw * 0.85;
     const targetPelvisRot = new THREE.Vector3(
@@ -360,21 +398,18 @@ export class SkaterCharacter {
     this.headGroup.rotation.set(this.curHeadRot.x, this.curHeadRot.y, this.curHeadRot.z);
 
 
-    const frontBoltWorld = new THREE.Vector3(0, 0.055, -0.215).applyEuler(deckEuler);
-    const backBoltWorld = new THREE.Vector3(0, 0.055, 0.215).applyEuler(deckEuler);
+    // Точные мировые позиции переднего и заднего болтов прямо из матрицы деки (0% рассинхрона!)
+    const frontBoltWorld = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckTf.pos);
+    const backBoltWorld = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckTf.pos);
 
     if (!snap.isGrounded) {
-      if (snap.airProgress < 0.14) {
-        frontBoltWorld.y += 0.15;
-        backBoltWorld.y -= 0.02;
-      } else {
-        const lift = airTuck * 0.82;
-        frontBoltWorld.y += lift;
-        backBoltWorld.y += lift;
-      }
+      // Во время крутки флипа (до Catch) ноги чуть приподняты над вращающейся декой, после Catch — прилипают к болтам
+      const flipClearance = !snap.isCaught && (Math.abs(snap.flipX) > 0.1 || Math.abs(snap.spinY) > 0.1) ? 0.14 : 0;
+      frontBoltWorld.y += flipClearance;
+      backBoltWorld.y += flipClearance;
 
       if (grabId === 'GRAB_BENIHANA' || grabId === 'GRAB_CHRIST_AIR') {
-        backBoltWorld.set(sideSign * 0.24, frontBoltWorld.y - 0.18, 0.34);
+        backBoltWorld.set(sideSign * 0.26, frontBoltWorld.y - 0.16, 0.36);
       }
     }
 
@@ -388,9 +423,14 @@ export class SkaterCharacter {
       }
     }
 
-    const footInterp = !snap.isGrounded ? fastBlend : blend;
-    this.curFrontFoot.lerp(frontBoltWorld, footInterp);
-    this.curBackFoot.lerp(backBoltWorld, footInterp);
+    // Когда ноги на деке (не в толчке) — привязываем к болтам без отставания!
+    if (snap.isPushing) {
+      this.curFrontFoot.lerp(frontBoltWorld, fastBlend);
+      this.curBackFoot.lerp(backBoltWorld, fastBlend);
+    } else {
+      this.curFrontFoot.copy(frontBoltWorld);
+      this.curBackFoot.copy(backBoltWorld);
+    }
 
     const invPelvis = new THREE.Matrix4().compose(
       this.pelvis.position,

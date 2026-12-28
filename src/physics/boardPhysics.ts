@@ -332,40 +332,45 @@ export class BoardPhysicsEngine {
     this.landingCompress = Math.max(0, this.landingCompress - dt * 4.5);
     this.catchPulse = Math.max(0, this.catchPulse - dt * 6.0);
 
-    // 0. Режим пешком (Off-Board: Walk / RunFast / Jump с доской в руке)
+    // 0. Режим пешком (Off-Board: Walk / RunFast / Jump с доской в руке по канону Skate 3)
     if (this.isOffBoard) {
       const stickMag = Math.min(1, Math.hypot(input.steer, input.throttle));
-      if (stickMag > 0.12) {
-        const moveAngle = Math.atan2(-input.steer, -input.throttle);
-        const targetYaw = this.yaw + moveAngle * 0.085;
-        this.yaw = targetYaw;
-      }
-      const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-      const runBoost = input.pushHeld ? 6.2 : 4.2;
-      const targetWalkSpeed = (Math.max(0, input.throttle) > 0.1 ? input.throttle : stickMag * 0.85) * runBoost;
+      const runSpeed = input.pushHeld ? 5.8 : 3.6;
 
-      this.vel.x = THREE.MathUtils.lerp(this.vel.x, fwd.x * targetWalkSpeed, 1 - Math.exp(-12 * dt));
-      this.vel.z = THREE.MathUtils.lerp(this.vel.z, fwd.z * targetWalkSpeed, 1 - Math.exp(-12 * dt));
-
-      if (input.pushHeld && this.isGrounded && targetWalkSpeed > 1.0) {
-        // Прыжок на бегу
+      if (stickMag > 0.14) {
+        // Поворачиваем персонажа по горизонтальному рулению и двигаем вперед/назад без бесконечного закручивания
+        this.yaw -= input.steer * 2.8 * dt;
+        const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+        const moveSign = input.throttle < -0.25 ? -0.65 : 1.0;
+        const targetSpeed = stickMag * runSpeed * moveSign;
+        this.vel.x = THREE.MathUtils.lerp(this.vel.x, fwd.x * targetSpeed, 1 - Math.exp(-14 * dt));
+        this.vel.z = THREE.MathUtils.lerp(this.vel.z, fwd.z * targetSpeed, 1 - Math.exp(-14 * dt));
+      } else {
+        this.vel.x = THREE.MathUtils.lerp(this.vel.x, 0, 1 - Math.exp(-14 * dt));
+        this.vel.z = THREE.MathUtils.lerp(this.vel.z, 0, 1 - Math.exp(-14 * dt));
       }
 
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
-      const ground = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
+      // Короткий луч от уровня колена (y + 0.55), чтобы персонаж никогда не подпрыгивал на коллайдерах
+      const walkRayOrigin = Math.min(this.pos.y + 0.55, 3.5);
+      const walkRay = new RAPIER.Ray({ x: this.pos.x, y: walkRayOrigin, z: this.pos.z }, { x: 0, y: -1, z: 0 });
+      const walkHit = world.castRay(walkRay, 4.0, true);
+      const footFloorY = walkHit ? Math.max(0.08, walkRayOrigin - walkHit.timeOfImpact + 0.08) : 0.08;
+
       if (!this.isGrounded) {
         this.vel.y += SK8_CONSTANTS.gravity * dt;
         this.pos.y += this.vel.y * dt;
-        if (this.pos.y <= ground.y && this.vel.y <= 0) {
-          this.pos.y = ground.y;
+        if (this.pos.y <= footFloorY && this.vel.y <= 0) {
+          this.pos.y = footFloorY;
           this.vel.y = 0;
           this.isGrounded = true;
           this.landingCompress = 0.25;
         }
       } else {
-        this.pos.y = THREE.MathUtils.lerp(this.pos.y, ground.y, Math.min(1, dt * 24));
+        this.pos.y = footFloorY;
+        this.vel.y = 0;
       }
 
       const horizSpeed = Math.hypot(this.vel.x, this.vel.z);

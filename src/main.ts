@@ -8,7 +8,7 @@ import { BoardPhysicsEngine } from './physics/boardPhysics';
 import { CrashLabSystem } from './physics/crashLab';
 import { TRICK_CATALOG } from './tricks/trickCatalog';
 import { SetTrickAnalyzer } from './tricks/flickAnalyzer';
-import { SkaterCharacter } from './character/skaterMesh';
+import { SkaterCharacter, computeDeckTransform } from './character/skaterMesh';
 import { SkateCameraRig } from './camera/skateCamera';
 import { SkateAudioEngine } from './audio/skateAudio';
 import { createDefaultDeckTexture, applyPhotoToDeck } from './world/deckCustom';
@@ -733,16 +733,21 @@ async function bootstrap() {
         character.update(snap, elapsedSec, frameDt);
 
         const stanceLabel = snap.isGoofy ? 'GOOFY' : 'REGULAR';
-        const grabPose = snap.activeGrab?.grabPose;
-        const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
-        const airLiftDeck = !snap.isGrounded && snap.state !== 'GRINDING' ? Math.sin(snap.airProgress * Math.PI) * 0.19 : 0;
-
-        if (snap.state === 'GRINDING') {
-          stateEl.textContent = `${snap.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
+        if (snap.isOffBoard) {
+          stateEl.textContent = snap.speed > 0.4 ? 'RUNNING (OFF-BOARD)' : 'WALKING (OFF-BOARD)';
+          const rightX = Math.cos(snap.yaw);
+          const rightZ = -Math.sin(snap.yaw);
+          boardGroup.position.set(
+            snap.pos.x + rightX * 0.26,
+            snap.pos.y + 0.55 + Math.sin(snap.walkPhase * Math.PI * 2) * 0.02,
+            snap.pos.z + rightZ * 0.26
+          );
+          boardGroup.rotation.set(0, snap.yaw + Math.PI / 2, 0);
           visualPivot.position.set(0, 0, 0);
-          visualPivot.rotation.set(snap.activeGrind.pitchX, snap.activeGrind.yawY, snap.activeGrind.rollZ + snap.boardRoll);
+          visualPivot.rotation.set(0.18, 0, Math.PI / 2.2, 'YXZ');
         } else {
-          if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN • ${stanceLabel}`;
+          if (snap.state === 'GRINDING') stateEl.textContent = `${snap.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
+          else if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN • ${stanceLabel}`;
           else if (snap.state === 'WALLRIDE') stateEl.textContent = `WALLRIDE! • ${stanceLabel}`;
           else if (snap.activeGrab) stateEl.textContent = `${snap.isGrabTweaked ? 'TWEAKED ' : ''}${snap.activeGrab.name.toUpperCase()}`;
           else if (snap.isVertAir) stateEl.textContent = `VERT AIR • ${stanceLabel}`;
@@ -751,32 +756,11 @@ async function bootstrap() {
           else if (snap.state === 'MANUALING') stateEl.textContent = `${input.manual} • ${stanceLabel}`;
           else stateEl.textContent = `${snap.isPushing ? 'PUSHING' : snap.speed > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
 
-          const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
-          const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
-          const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
-
-          visualPivot.position.y = airLiftDeck + (grabPose ? 0.12 * tweakMult : 0);
-          visualPivot.rotation.set(
-            snap.boardPitch + snap.popSnapPitch + gPitch,
-            snap.spinY + snap.boardYawOffset + gYaw,
-            snap.flipX + snap.boardRoll + gRoll
-          );
-        }
-
-        if (snap.isOffBoard) {
-          const rightX = Math.cos(snap.yaw);
-          const rightZ = -Math.sin(snap.yaw);
-          boardGroup.position.set(
-            snap.pos.x + rightX * 0.27,
-            snap.pos.y + 0.56 + Math.sin(snap.walkPhase * Math.PI * 2) * 0.02,
-            snap.pos.z + rightZ * 0.27
-          );
-          boardGroup.rotation.set(0, snap.yaw + Math.PI / 2, 0);
-          visualPivot.rotation.set(0.18, 0, Math.PI / 2.2);
-        } else {
+          const deckTf = computeDeckTransform(snap);
           boardGroup.position.copy(snap.pos);
           boardGroup.rotation.set(0, snap.yaw, 0);
-          visualPivot.rotation.x += snap.airPitchSpin;
+          visualPivot.position.copy(deckTf.pos);
+          visualPivot.rotation.copy(deckTf.euler);
         }
       }
 
