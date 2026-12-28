@@ -677,7 +677,7 @@ export class BoardPhysicsEngine {
           this.kickturnPitch = THREE.MathUtils.lerp(this.kickturnPitch, 0, dt * 14);
           const highSpeedStiffness = 1 / (1 + absSpeed * 0.085);
           const wheelAngle = this.truckSteer * 0.36 * highSpeedStiffness;
-          const kinematicYawRate = (forwardSpeed / this.WHEELBASE) * Math.tan(wheelAngle);
+          const kinematicYawRate = (Math.abs(forwardSpeed) / this.WHEELBASE) * Math.tan(wheelAngle);
           this.yaw -= kinematicYawRate * dt;
 
           const speedNorm = Math.min(1, absSpeed / SK8_CONSTANTS.maxSpeed);
