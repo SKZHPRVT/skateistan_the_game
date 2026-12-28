@@ -260,11 +260,9 @@ async function bootstrap() {
     });
   });
 
-  // Новый 2-костный IK скелет скейтера (боковая стойка, естественные колени, живой цикл толчка)
   const skaterRig = new SkaterRig();
   boardGroup.add(skaterRig.root);
 
-  // Переключение камеры: LOW CAM (фирменная низкая скейт-камера Skate 3) / HIGH CAM
   let lowCamMode = true;
   const btnCam = document.getElementById('btn-cam')!;
   btnCam.addEventListener('click', () => {
@@ -275,7 +273,6 @@ async function bootstrap() {
     hapticImpact('light');
   });
 
-  // Переключение родной стойки REGULAR / GOOFY
   const btnStance = document.getElementById('btn-stance')!;
   btnStance.addEventListener('click', () => {
     skate.isGoofy = !skate.isGoofy;
@@ -568,6 +565,7 @@ async function bootstrap() {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.elapsedTime;
 
     if (crashSystem.active) {
       world.step();
@@ -631,6 +629,9 @@ async function bootstrap() {
           addLineTrick('Revert', 140);
           showBanner('REVERT!', '#38bdf8');
           hapticImpact('medium');
+        },
+        onCatch: () => {
+          hapticImpact('light');
         }
       });
 
@@ -655,8 +656,8 @@ async function bootstrap() {
             ? 'RT'
             : 'LT';
 
-      // Обновляем 2-костный IK скелет скейтера
       skaterRig.update({
+        time: elapsed,
         speed: skate.vel.length(),
         steer,
         crouch: crouchInput,
@@ -665,21 +666,27 @@ async function bootstrap() {
         isPushing: skate.isPushing,
         pushPhase: skate.pushPhase,
         isGoofy: effectiveGoofy,
+        isSwitch: skate.switchStance,
         upperBodyYaw: skate.upperBodyYaw,
         boardRoll: skate.boardRoll,
         boardPitch: skate.boardPitch,
         airProgress: skate.airProgress,
+        popSnapPitch: skate.popSnapPitch,
+        isCaught: skate.isCaught,
+        grabId: skate.activeGrab?.id ?? '',
         grabSide,
         grabPitch: grabPose ? grabPose.pitch * tweakMult : 0,
         grabRoll: grabPose ? grabPose.roll * tweakMult : 0,
         armLift: grabPose ? grabPose.armLift * tweakMult : 0,
+        isTweaked: skate.isGrabTweaked,
         isCoffin,
         isGrinding: skate.activeRail !== null,
+        grindBalance: skate.grindBalance,
         isPowersliding: skate.isPowersliding
       });
 
       const stanceLabel = effectiveGoofy ? 'GOOFY' : 'REGULAR';
-      const airLiftDeck = !skate.isGrounded && !skate.activeRail ? Math.sin(skate.airProgress * Math.PI) * 0.16 : 0;
+      const airLiftDeck = !skate.isGrounded && !skate.activeRail ? Math.sin(skate.airProgress * Math.PI) * 0.19 : 0;
 
       if (skate.activeRail) {
         stateEl.textContent = `${skate.activeGrind.name.toUpperCase()} • ${stanceLabel}`;
@@ -691,7 +698,7 @@ async function bootstrap() {
         else if (skate.activeGrab) stateEl.textContent = `${skate.isGrabTweaked ? 'TWEAKED ' : ''}${skate.activeGrab.name.toUpperCase()}`;
         else if (skate.isVertAir) stateEl.textContent = `VERT AIR • ${stanceLabel}`;
         else if (skate.isPowersliding) stateEl.textContent = `POWERSLIDE! • ${stanceLabel}`;
-        else if (!skate.isGrounded) stateEl.textContent = `AIR • ${stanceLabel}`;
+        else if (!skate.isGrounded) stateEl.textContent = `${skate.isCaught ? 'CAUGHT • ' : 'AIR • '}${stanceLabel}`;
         else if (manualState !== 'NONE') stateEl.textContent = `${manualState} • ${stanceLabel}`;
         else stateEl.textContent = `${skate.isPushing ? 'PUSHING' : skate.vel.length() > 0.6 ? 'RIDING' : 'READY'} • ${stanceLabel}`;
 
@@ -699,10 +706,9 @@ async function bootstrap() {
         const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
         const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
 
-        // Доска подтягивается вместе с поджатыми ногами скейтера!
         visualPivot.position.y = airLiftDeck + (grabPose ? 0.12 * tweakMult : 0);
         visualPivot.rotation.set(
-          skate.boardPitch + gPitch,
+          skate.boardPitch + skate.popSnapPitch + gPitch,
           skate.spinY + skate.boardYawOffset + gYaw,
           skate.flipX + skate.boardRoll + gRoll
         );
@@ -713,7 +719,6 @@ async function bootstrap() {
       camSteerLag = THREE.MathUtils.lerp(camSteerLag, steer * 0.22, dt * 5);
     }
 
-    // Фирменная низкая камера оператора на скейте (Skate Low-Cam)
     const camTarget = boardGroup.position;
     const speedRatio = Math.min(1, skate.vel.length() / SK8_PHYSICS_TUNING.maxSpeed);
     const camYaw = skate.yaw + camSteerLag;
