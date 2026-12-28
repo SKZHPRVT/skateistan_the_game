@@ -24,13 +24,16 @@ export interface PhysicsEvents {
 }
 
 export class BoardPhysicsEngine {
+  private readonly WHEELBASE = 0.45; // Реальная база между передней и задней подвеской (м)
+
   public spawnPos = new THREE.Vector3(0, 0.3, 14);
   public pos = new THREE.Vector3(0, 0.3, 14);
   public vel = new THREE.Vector3(0, 0, 0);
   public yaw = 0;
 
-  // Инерция подвесок (Truck Lean -> Turn) как в эталоне Skate 3
+  // Подвески, бушинги и углы деки
   private truckSteer = 0;
+  private kickturnPitch = 0;
   private boardYawOffset = 0;
   private boardRoll = 0;
   private boardPitch = 0;
@@ -91,8 +94,8 @@ export class BoardPhysicsEngine {
   public recoverAt(world: RAPIER.World, p: THREE.Vector3) {
     const safeX = THREE.MathUtils.clamp(p.x, -19.5, 19.5);
     const safeZ = THREE.MathUtils.clamp(p.z, -40.0, 32.0);
-    const ground = this.raycastSurface(world, safeX, p.y + 1.5, safeZ);
-    this.pos.set(safeX, ground.y, safeZ);
+    const contact = this.sampleBoardContact(world, safeX, p.y + 1.5, safeZ, this.yaw);
+    this.pos.set(safeX, contact.y, safeZ);
     this.vel.set(0, 0, 0);
     this.clearTransientState();
     this.landingCompress = 0.35;
@@ -100,6 +103,7 @@ export class BoardPhysicsEngine {
 
   private clearTransientState() {
     this.truckSteer = 0;
+    this.kickturnPitch = 0;
     this.boardYawOffset = 0;
     this.boardRoll = 0;
     this.boardPitch = 0;
@@ -145,6 +149,7 @@ export class BoardPhysicsEngine {
     this.isWallriding = false;
     this.isPushing = false;
     this.queuedPushCycles = 0;
+    this.kickturnPitch = 0;
     this.isDarkCatch = false;
     this.activeGrab = null;
     this.isGrabTweaked = false;
@@ -217,18 +222,48 @@ export class BoardPhysicsEngine {
     onAction(special);
   }
 
-  private raycastSurface(world: RAPIER.World, x: number, y: number, z: number) {
-    const originY = y + 1.25;
+  private castWheelRay(world: RAPIER.World, x: number, originY: number, z: number) {
     const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
-    const hit = world.castRayAndGetNormal(ray, 5.0, true);
-    if (!hit) return { y: 0.08, slopePitch: 0 };
+    const hit = world.castRayAndGetNormal(ray, 5.5, true);
+    if (!hit) return null;
+    return {
+      y: originY - hit.timeOfImpact,
+      normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z).normalize()
+    };
+  }
 
-    const surfaceY = originY - hit.timeOfImpact;
-    const n = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z).normalize();
-    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    const slopePitch = Math.asin(THREE.MathUtils.clamp(-(n.x * forward.x + n.z * forward.z), -0.92, 0.92));
+  /**
+   * Двухосевой контакт передней и задней подвески (4-Wheel Contact Geometry как в Skate 3)
+   */
+  private sampleBoardContact(world: RAPIER.World, x: number, y: number, z: number, yaw: number) {
+    const originY = y + 1.35;
+    const halfBase = this.WHEELBASE * 0.5;
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
 
-    return { y: surfaceY + 0.08, slopePitch };
+    const frontHit = this.castWheelRay(world, x + fwdX * halfBase, originY, z + fwdZ * halfBase);
+    const rearHit = this.castWheelRay(world, x - fwdX * halfBase, originY, z - fwdZ * halfBase);
+
+    if (!frontHit && !rearHit) {
+      return { y: 0.08, slopePitch: 0, isConcaveTransition: false };
+    }
+
+    const fy = frontHit ? frontHit.y : rearHit!.y;
+    const ry = rearHit ? rearHit.y : frontHit!.y;
+
+    // Геометрический угол деки из разницы высот передней и задней оси:
+    // отрицательный slopePitch = нос выше хвоста (подъем в радиус/горку)
+    const slopePitch = -Math.atan2(fy - ry, this.WHEELBASE);
+    const centerSurfaceY = (fy + ry) * 0.5;
+
+    // Проверяем вогнутость радиуса (передняя ось уже на стенке квотера, задняя еще внизу)
+    const isConcaveTransition = (fy - ry) > 0.035;
+
+    return {
+      y: centerSurfaceY + 0.08,
+      slopePitch: THREE.MathUtils.clamp(slopePitch, -1.15, 1.15),
+      isConcaveTransition
+    };
   }
 
   public step(dt: number, world: RAPIER.World, input: FrameInput, rails: RailSegment[], events: PhysicsEvents) {
@@ -281,8 +316,8 @@ export class BoardPhysicsEngine {
       return;
     }
 
-    // 2. Езда по бетону и радиусам квотерпайпов
-    const ground = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
+    // 2. Езда по бетону и радиусам квотерпайпов (2-осевая модель подвесок)
+    const ground = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
     if (this.isGrounded && ground) {
       this.isVertAir = false;
@@ -312,21 +347,21 @@ export class BoardPhysicsEngine {
         this.boardYawOffset = Math.sin((this.revertAnimTimer / 0.28) * Math.PI) * 0.85;
       }
 
-      // Ускорение от уклона
-      forwardSpeed += Math.sin(ground.slopePitch) * 18.5 * dt;
+      // Гравитационное ускорение/замедление по уклону
+      forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
 
-      // Пампинг (Pump) в радиусе
-      if (Math.abs(ground.slopePitch) > 0.08 && input.crouch > 0.25 && Math.abs(forwardSpeed) > 2.2) {
-        forwardSpeed += Math.sign(forwardSpeed || 1) * SK8_CONSTANTS.pumpForce * 1.25 * dt;
+      // Пампинг (Pump) в радиусе квотерпайпа или на скате
+      if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
+        const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);
+        forwardSpeed += Math.sign(forwardSpeed || 1) * SK8_CONSTANTS.pumpForce * slopeFactor * dt;
         events.onPump();
       }
 
-      // Мертвая зона по вертикали на левом стике: при рулении не срабатывает случайное торможение
+      // Мертвая зона по вертикали на левом стике
       const stickPush = input.throttle > 0.58 && Math.abs(input.steer) < 0.55;
       const stickBrake = input.throttle < -0.62 && Math.abs(input.steer) < 0.55;
       const pushTrigger = input.pushHeld || stickPush;
 
-      // Дискретный толчок (1 нажатие = полный цикл толчка ногой, удержание = серия толчков)
       if (pushTrigger && !this.prevPushPressed && input.crouch < 0.25 && input.manual === 'NONE') {
         this.queuedPushCycles = Math.min(2, this.queuedPushCycles + 1);
       }
@@ -337,6 +372,7 @@ export class BoardPhysicsEngine {
       if (this.isPowersliding) {
         this.isPushing = false;
         this.queuedPushCycles = 0;
+        this.kickturnPitch = THREE.MathUtils.lerp(this.kickturnPitch, 0, dt * 12);
         forwardSpeed *= Math.max(0, 1 - SK8_CONSTANTS.powerslideForce * dt);
         this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, Math.sign(input.steer) * (Math.PI / 2), dt * 10);
         this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -Math.sign(input.steer) * 0.35, dt * 10);
@@ -369,48 +405,55 @@ export class BoardPhysicsEngine {
             }
           }
 
-          // Импульс скорости только во время контакта толчковой ноги с асфальтом (фаза 0.28..0.76)
-          const contactPulse = this.pushPhase >= 0.28 && this.pushPhase <= 0.76
-            ? Math.sin(((this.pushPhase - 0.28) / 0.48) * Math.PI) * 1.45
-            : 0.12;
+          const contactPulse = this.pushPhase >= 0.26 && this.pushPhase <= 0.78
+            ? Math.sin(((this.pushPhase - 0.26) / 0.52) * Math.PI) * 1.65
+            : 0.08;
+          const speedRoom = Math.max(0.18, 1 - Math.max(0, forwardSpeed) / SK8_CONSTANTS.maxSpeed);
 
           forwardSpeed = Math.min(
             SK8_CONSTANTS.maxSpeed,
-            forwardSpeed + SK8_CONSTANTS.pushForce * contactPulse * dt
+            forwardSpeed + SK8_CONSTANTS.pushForce * contactPulse * (0.45 + 0.85 * speedRoom) * dt
           );
         } else {
           this.isPushing = false;
           this.pushPhase = THREE.MathUtils.lerp(this.pushPhase, 0, dt * 10);
 
           if (stickBrake) {
-            // Плавный Foot Brake до полной остановки (без резкого реверса)
             if (forwardSpeed > 0.1) {
               forwardSpeed = Math.max(0, forwardSpeed - SK8_CONSTANTS.brakeForce * dt);
             } else {
               forwardSpeed = Math.max(-4.5, forwardSpeed - SK8_CONSTANTS.brakeForce * 0.45 * dt);
             }
           } else {
-            // Долгий скейтерский накат (Friction Force = 0.13)
             forwardSpeed *= Math.max(0, 1 - SK8_CONSTANTS.frictionForce * dt);
           }
         }
 
-        // Инерция бушингов подвесок (Truck Lean -> Turn Curve)
+        // Настоящая геометрия кингпина подвесок (Kingpin Carve + Kickturn на малой скорости)
         const targetTruck = Math.abs(input.steer) > 0.04 ? input.steer : 0;
-        this.truckSteer = THREE.MathUtils.lerp(this.truckSteer, targetTruck, 1 - Math.exp(-13 * dt));
+        this.truckSteer = THREE.MathUtils.lerp(this.truckSteer, targetTruck, 1 - Math.exp(-14 * dt));
 
-        const speedNorm = Math.min(1, Math.abs(forwardSpeed) / SK8_CONSTANTS.maxSpeed);
-        const turnCurve = 1.28 - 0.64 * speedNorm;
-        const turnRate = SK8_CONSTANTS.turnRate * turnCurve;
-        const dirSign = forwardSpeed >= -0.05 ? 1 : -1;
-        this.yaw -= this.truckSteer * turnRate * dirSign * dt;
+        const absSpeed = Math.abs(forwardSpeed);
+        if (absSpeed < 1.35 && Math.abs(this.truckSteer) > 0.12 && input.manual === 'NONE') {
+          // Киктерн (тик-так) на месте / малой скорости: нос чуть приподнимается на задней оси
+          this.kickturnPitch = THREE.MathUtils.lerp(this.kickturnPitch, 0.14 * Math.abs(this.truckSteer), dt * 12);
+          this.yaw -= this.truckSteer * 2.15 * dt;
+          this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -this.truckSteer * 0.14, dt * 12);
+        } else {
+          this.kickturnPitch = THREE.MathUtils.lerp(this.kickturnPitch, 0, dt * 14);
+          // Угол поворота колес от наклона бушингов (на высокой скорости бушинги сопротивляются сильнее)
+          const highSpeedStiffness = 1 / (1 + absSpeed * 0.085);
+          const wheelAngle = this.truckSteer * 0.36 * highSpeedStiffness;
+          const kinematicYawRate = (forwardSpeed / this.WHEELBASE) * Math.tan(wheelAngle);
+          this.yaw -= kinematicYawRate * dt;
 
-        // Крен деки от давления на бушинги подвесок
-        this.boardRoll = THREE.MathUtils.lerp(
-          this.boardRoll,
-          -this.truckSteer * (0.26 + 0.18 * speedNorm),
-          1 - Math.exp(-15 * dt)
-        );
+          const speedNorm = Math.min(1, absSpeed / SK8_CONSTANTS.maxSpeed);
+          this.boardRoll = THREE.MathUtils.lerp(
+            this.boardRoll,
+            -this.truckSteer * (0.24 + 0.20 * speedNorm),
+            1 - Math.exp(-15 * dt)
+          );
+        }
       }
 
       if (input.crouch > 0.15) {
@@ -420,8 +463,8 @@ export class BoardPhysicsEngine {
       }
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, this.shoulderPreWind - this.truckSteer * 0.24, dt * 10);
 
-      // Сцепление уретановых колес с бетоном (легкий карв-дрейф без эффекта «танка»)
-      const grip = this.isPowersliding ? 4.2 : 8.5;
+      // Боковое сцепление уретановых колес (Slip Angle Grip)
+      const grip = this.isPowersliding ? 4.2 : 11.5;
       lateralSpeed *= Math.max(0, 1 - grip * dt);
 
       const newForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
@@ -434,17 +477,19 @@ export class BoardPhysicsEngine {
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
-      const nextGround = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
+      const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      const climbedVert = ground.slopePitch < -0.32 && forwardSpeed > 4.5 && (this.pos.y > 2.6 || nextGround.slopePitch > -0.1);
+      // Вылет из радиуса квотерпайпа строго у коупинга (Lip Launch)
+      const climbedVert = ground.slopePitch < -0.34 && forwardSpeed > 4.5 && (this.pos.y > 2.55 || nextGround.slopePitch > -0.1);
       if (climbedVert) {
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
-        this.vel.y = Math.abs(forwardSpeed) * 0.92;
-        this.vel.x *= 0.18;
-        this.vel.z *= 0.18;
-      } else if (this.pos.y - nextGround.y > 0.34) {
+        this.vel.y = Math.abs(forwardSpeed) * 0.94;
+        this.vel.x *= 0.16;
+        this.vel.z *= 0.16;
+      } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
+        // Сход с дропа / ступенек / фанбокса (не срабатывает внутри вогнутого радиуса!)
         this.isGrounded = false;
         this.airElapsed = 0;
         this.vel.y = Math.max(0, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.85);
@@ -452,7 +497,7 @@ export class BoardPhysicsEngine {
         this.pos.y = nextGround.y;
         this.vel.y = 0;
 
-        let targetPitch = -nextGround.slopePitch;
+        let targetPitch = -nextGround.slopePitch + this.kickturnPitch;
         if (input.manual !== 'NONE') {
           this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * SK8_CONSTANTS.manualCorrectiveForce) * dt;
           this.manualBalance = THREE.MathUtils.clamp(this.manualBalance, -0.95, 0.95);
@@ -461,7 +506,7 @@ export class BoardPhysicsEngine {
         } else {
           this.manualBalance = THREE.MathUtils.lerp(this.manualBalance, 0, dt * 10);
         }
-        this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, targetPitch, dt * 14);
+        this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, targetPitch, dt * 16);
       }
     } else {
       // 3. Полет в воздухе
@@ -557,7 +602,7 @@ export class BoardPhysicsEngine {
         }
       }
 
-      const landGround = this.raycastSurface(world, this.pos.x, this.pos.y, this.pos.z);
+      const landGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
       if (this.pos.y <= landGround.y && this.vel.y <= 0) {
         const impactSpeed = Math.abs(this.vel.y);
         this.pos.y = landGround.y;
@@ -576,7 +621,6 @@ export class BoardPhysicsEngine {
           const rollOutSpeed = Math.min(SK8_CONSTANTS.maxSpeed, Math.max(6.5, impactSpeed * SK8_CONSTANTS.speedConservationForce));
           this.vel.set(exitForward.x * rollOutSpeed, 0, exitForward.z * rollOutSpeed);
         } else {
-          // Speed Conservation Force: переводим часть вертикальной энергии падения в накат вниз по скату
           if (landGround.slopePitch > 0.08 && impactSpeed > 1.5) {
             const landForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
             const slopeBoost = Math.sin(landGround.slopePitch) * impactSpeed * SK8_CONSTANTS.speedConservationForce * 0.55;
