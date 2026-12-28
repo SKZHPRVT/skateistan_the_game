@@ -285,6 +285,8 @@ async function bootstrap() {
   boardGroup.add(visualPivot);
 
   const character = new SkaterCharacter();
+  character.root.position.copy(skate.pos);
+  boardGroup.position.copy(skate.pos);
   scene.add(character.root);
 
   const btnCam = document.getElementById('btn-cam')!;
@@ -329,6 +331,10 @@ async function bootstrap() {
     } else {
       rails = buildCityEnvironment(world, scene);
       skate.reset();
+    character.root.visible = true;
+    boardGroup.visible = true;
+    character.root.position.copy(skate.pos);
+    boardGroup.position.copy(skate.pos);
       camRig.snapTo(skate.pos, skate.yaw);
       showBanner('ОШИБКА ЧТЕНИЯ .GLB', '#f87171');
     }
@@ -378,6 +384,8 @@ async function bootstrap() {
     boardGroup.visible = false;
     stateEl.textContent = 'CRASH LAB!';
     failLine();
+    character.root.visible = false;
+    boardGroup.visible = false;
     crashSystem.startBail(world, scene, skate.pos, skate.vel);
   }
 
@@ -389,6 +397,10 @@ async function bootstrap() {
     crouchInput = 0;
     balanceMeter.style.display = 'none';
     skate.recoverAt(world, recoverPos);
+    character.root.visible = true;
+    boardGroup.visible = true;
+    character.root.position.copy(skate.pos);
+    boardGroup.position.copy(skate.pos);
     camRig.snapTo(skate.pos, skate.yaw);
     stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
   }
@@ -405,6 +417,10 @@ async function bootstrap() {
     lineNames = [];
     comboEl.textContent = '';
     skate.reset();
+    character.root.visible = true;
+    boardGroup.visible = true;
+    character.root.position.copy(skate.pos);
+    boardGroup.position.copy(skate.pos);
     camRig.snapTo(skate.pos, skate.yaw);
     stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
   }
