@@ -57,6 +57,10 @@ async function bootstrap() {
       button.btn { border: none; border-radius: 10px; padding: 7px 9px; font-weight: 800; font-size: 10px; cursor: pointer; color: #fff; }
       #btn-cam { background: #6366f1; }
             #btn-park { background: #f59e0b; color: #0f172a; }
+      #btn-parks-menu { background: #0284c7; color: #fff; }
+      #parks-dropdown { position: fixed; top: 44px; right: 12px; z-index: 30; display: none; flex-direction: column; gap: 6px; background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 8px; backdrop-filter: blur(8px); }
+      #parks-dropdown.open { display: flex; }
+      .park-opt { background: rgba(30, 41, 59, 0.95); color: #f8fafc; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; padding: 7px 11px; font-size: 11px; font-weight: 800; text-align: left; cursor: pointer; }
       #btn-spot { background: #8b5cf6; }
       #btn-deck { background: #10b981; }
             #btn-reset { background: #3b82f6; }
@@ -139,7 +143,7 @@ async function bootstrap() {
       </div>
       <div class="actions">
         <button class="btn" id="btn-cam">LOW CAM</button>
-                <button class="btn" id="btn-park">ПАРК .GLB</button>
+                <button class="btn" id="btn-parks-menu">ПАРКИ ▾</button>
         <button class="btn" id="btn-spot">СПОТ</button>
         <button class="btn" id="btn-deck">ДЕКА</button>
                 <button class="btn" id="btn-reset">R</button>
@@ -153,6 +157,11 @@ async function bootstrap() {
     <div id="btn-foot">FOOT</div>
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
+    <div id="parks-dropdown">
+      <button class="park-opt" id="opt-park-glb">1. Shane's Backyard (GLB)</button>
+      <button class="park-opt" id="opt-park-3ddd">2. Граффити-Плаза + Пул (3D)</button>
+      <button class="park-opt" id="opt-park-upload">3. Загрузить свой .GLB...</button>
+    </div>
     <input type="file" id="park-input" accept=".glb,.gltf" style="display:none" />
     <input type="file" id="deck-input" accept="image/*" style="display:none" />
     <input type="file" id="spot-input" accept="image/*" style="display:none" />
@@ -286,7 +295,53 @@ async function bootstrap() {
   });
 
   const parkInput = document.getElementById('park-input') as HTMLInputElement;
-  document.getElementById('btn-park')!.addEventListener('click', () => parkInput.click());
+  const parksDropdown = document.getElementById('parks-dropdown')!;
+  const btnParksMenu = document.getElementById('btn-parks-menu')!;
+  btnParksMenu.addEventListener('click', (e) => {
+    e.stopPropagation();
+    parksDropdown.classList.toggle('open');
+  });
+  document.addEventListener('click', () => parksDropdown.classList.remove('open'));
+
+  const clearCurrentWorldObjects = () => {
+    // Очищаем статические меши и тела прошлого парка перед загрузкой выбранного
+    for (let i = scene.children.length - 1; i >= 0; i--) {
+      const child = scene.children[i];
+      if (child !== character.root && child !== boardGroup && !(child instanceof THREE.Light) && !(child instanceof THREE.Camera)) {
+        scene.remove(child);
+      }
+    }
+    world.bodies.forEach((rb) => {
+      if (rb.isFixed()) world.removeRigidBody(rb);
+    });
+  };
+
+  document.getElementById('opt-park-glb')!.addEventListener('click', async () => {
+    parksDropdown.classList.remove('open');
+    clearCurrentWorldObjects();
+    const glb = await loadGlbSkatepark('./park.glb', world, scene);
+    if (glb) {
+      rails = glb.rails;
+      skate.setParkBounds(glb.bounds);
+      skate.setSpawn(glb.spawnPoint);
+      showBanner("SHANE'S BACKYARD LOADED", '#38bdf8');
+    }
+  });
+
+  document.getElementById('opt-park-3ddd')!.addEventListener('click', () => {
+    parksDropdown.classList.remove('open');
+    clearCurrentWorldObjects();
+    rails = buildCityEnvironment(world, scene);
+    world.step();
+    skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
+    skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
+    showBanner('GRAFFITI PLAZA & POOL LOADED', '#facc15');
+  });
+
+  document.getElementById('opt-park-upload')!.addEventListener('click', () => {
+    parksDropdown.classList.remove('open');
+    parkInput.click();
+  });
   parkInput.addEventListener('change', async () => {
     const file = parkInput.files?.[0];
     if (!file) return;
