@@ -23,6 +23,22 @@ export function evaluateLocomotionPose(
   const footLWorld = isGoofy ? backBolt.clone() : frontBolt.clone();
   const footRWorld = isGoofy ? frontBolt.clone() : backBolt.clone();
 
+  // T_Antic_Ollie / T_Antic_PopShuv (Skate 3): смещение стоп на край деки при подготовке к флипу/шовиту
+  if (snap.crouch > 0.18 && !snap.isPushing) {
+    const anticFactor = Math.min(1, snap.crouch);
+    const backShiftZ = snap.crouchBias > 0 ? 0.11 * anticFactor : -0.04 * anticFactor; // на край тейла при Ollie, ближе к болтам при Nollie
+    const scoopShiftX = -snap.steer * 0.045 * anticFactor;
+    if (isGoofy) {
+      footLWorld.z += backShiftZ;
+      footLWorld.x += scoopShiftX;
+      footRWorld.x -= scoopShiftX * 0.7;
+    } else {
+      footRWorld.z += backShiftZ;
+      footRWorld.x += scoopShiftX;
+      footLWorld.x -= scoopShiftX * 0.7;
+    }
+  }
+
   const speedNorm = Math.min(1, snap.speed / 17.0);
   const isKickturn = snap.speed < 1.35 && Math.abs(snap.steer) > 0.12 && !snap.isPushing;
   const isHardTurn = snap.speed >= 1.35 && Math.abs(snap.steer) > 0.15 && !snap.isPowersliding;

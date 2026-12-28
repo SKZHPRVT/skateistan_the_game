@@ -472,12 +472,19 @@ export class BoardPhysicsEngine {
 
       const steerDir = Math.abs(input.steer) > 0.82 ? Math.sign(input.steer) : 0;
       if (steerDir !== 0 && this.lastSteerDir === 0) {
-        if (now - this.lastSteerTapTime < 260 && Math.abs(forwardSpeed) > 4.5 && this.revertAnimTimer <= 0) {
+        if (now - this.lastSteerTapTime < 260 && Math.abs(forwardSpeed) > 3.8 && this.revertAnimTimer <= 0) {
           this.yaw += Math.PI * steerDir;
           this.switchStance = !this.switchStance;
           this.revertAnimTimer = 0.28;
           forwardSpeed = -forwardSpeed * 0.88;
-          events.onRevert();
+          if (input.manual !== 'NONE') {
+            // t_manual_revert из Skate 3: разворот на 180° на двух колесах с переходом Manual <-> Nose Manual!
+            const nextMan = input.manual === 'MANUAL' ? 'NOSE_MANUAL' : 'MANUAL';
+            this.prevManualType = nextMan;
+            events.onLandTrick(nextMan === 'NOSE_MANUAL' ? 'Manual Revert -> Nose Manual' : 'Nose Manual Revert -> Manual', 220, true);
+          } else {
+            events.onRevert();
+          }
         }
         this.lastSteerTapTime = now;
       }
@@ -703,14 +710,21 @@ export class BoardPhysicsEngine {
         this.bodyPitchSpin -= input.throttle * 6.4 * dt;
       }
 
-      if (Math.abs(input.steer) > 0.08) {
-        const spinBoost = 1 + Math.abs(this.shoulderPreWind) * 0.35;
-        const dSpin = -input.steer * SK8_CONSTANTS.bodySpinRate * spinBoost * dt;
-        this.yaw += dSpin;
-        this.bodyAirSpin += dSpin;
-        this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.35, dt * 10);
+      // BoardAdjust (Shifty) в воздухе при удержании приседа/контроля без вращения всего тела
+      if (input.crouch > 0.25 && Math.abs(input.steer) > 0.15) {
+        this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, -input.steer * 0.62, dt * 12);
+        this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, input.steer * 0.45, dt * 12);
       } else {
-        this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, 0, dt * 8);
+        this.boardYawOffset = THREE.MathUtils.lerp(this.boardYawOffset, 0, dt * 10);
+        if (Math.abs(input.steer) > 0.08) {
+          const spinBoost = 1 + Math.abs(this.shoulderPreWind) * 0.35;
+          const dSpin = -input.steer * SK8_CONSTANTS.bodySpinRate * spinBoost * dt;
+          this.yaw += dSpin;
+          this.bodyAirSpin += dSpin;
+          this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.35, dt * 10);
+        } else {
+          this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, 0, dt * 8);
+        }
       }
       this.shoulderPreWind = THREE.MathUtils.lerp(this.shoulderPreWind, 0, dt * 6);
 
