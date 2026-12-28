@@ -51,6 +51,7 @@ export class BoardPhysicsEngine {
   private prevManualType: 'NONE' | 'MANUAL' | 'NOSE_MANUAL' = 'NONE';
   private airProgress = 0;
   private airElapsed = 0;
+  private expectedAirDuration = 0.72;
   private isCaught = false;
 
   // Режим пешком с доской в руке (Off-Board / Caveman из Skate 3)
@@ -127,6 +128,7 @@ export class BoardPhysicsEngine {
     this.prevManualType = 'NONE';
     this.airProgress = 0;
     this.airElapsed = 0;
+    this.expectedAirDuration = 0.72;
     this.isCaught = false;
     this.isOffBoard = false;
     this.walkPhase = 0;
@@ -181,11 +183,13 @@ export class BoardPhysicsEngine {
       this.isOffBoard = false;
       this.isGrounded = false;
       this.airElapsed = 0;
+    this.expectedAirDuration = 0.72;
       this.airProgress = 0.08;
       this.isCaught = true;
       this.catchPulse = 1.0;
       this.popSnapPitch = 0.25;
       this.vel.y = Math.max(this.vel.y, 4.4);
+      this.expectedAirDuration = (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity);
       const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       const runSpeed = Math.max(4.8, this.vel.length() * 1.15);
       this.vel.x = forward.x * runSpeed;
@@ -225,6 +229,7 @@ export class BoardPhysicsEngine {
     this.bodyPitchSpin = 0;
     this.manualBalance = 0;
     this.airElapsed = 0;
+    this.expectedAirDuration = 0.72;
     this.airProgress = 0.04;
     this.isCaught = false;
     this.popSnapPitch = trick.isNollie ? -0.52 : 0.56;
@@ -237,6 +242,7 @@ export class BoardPhysicsEngine {
 
     const basePop = trick.isNollie ? SK8_CONSTANTS.frontFootForce : SK8_CONSTANTS.rearFootForce;
     this.vel.y = Math.max(this.vel.y, 0) + basePop * trick.popForce * popMultiplier;
+    this.expectedAirDuration = Math.max(0.38, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
   }
 
   public triggerAirLateFlip(lateTrick: TrickDefinition) {
@@ -341,19 +347,20 @@ export class BoardPhysicsEngine {
     // 0. Режим пешком (Off-Board: Walk / RunFast / Jump с доской в руке по канону Skate 3)
     if (this.isOffBoard) {
       const stickMag = Math.min(1, Math.hypot(input.steer, input.throttle));
-      const runSpeed = input.pushHeld ? 5.8 : 3.6;
+      const runSpeed = input.pushHeld ? 6.2 : 3.7;
 
       if (stickMag > 0.14) {
-        // Поворачиваем персонажа по горизонтальному рулению и двигаем вперед/назад без бесконечного закручивания
-        this.yaw -= input.steer * 2.8 * dt;
+        // Плавный разворот в сторону отклонения стика (вперед/вбок/разворот) + движение вперед по курсу персонажа
+        const turnRate = input.throttle < -0.45 ? 4.2 : 2.9;
+        this.yaw -= input.steer * turnRate * dt;
         const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-        const moveSign = input.throttle < -0.25 ? -0.65 : 1.0;
-        const targetSpeed = stickMag * runSpeed * moveSign;
-        this.vel.x = THREE.MathUtils.lerp(this.vel.x, fwd.x * targetSpeed, 1 - Math.exp(-14 * dt));
-        this.vel.z = THREE.MathUtils.lerp(this.vel.z, fwd.z * targetSpeed, 1 - Math.exp(-14 * dt));
+        const dirMult = input.throttle < -0.45 ? 0.55 : 1.0;
+        const targetSpeed = stickMag * runSpeed * dirMult;
+        this.vel.x = THREE.MathUtils.lerp(this.vel.x, fwd.x * targetSpeed, 1 - Math.exp(-15 * dt));
+        this.vel.z = THREE.MathUtils.lerp(this.vel.z, fwd.z * targetSpeed, 1 - Math.exp(-15 * dt));
       } else {
-        this.vel.x = THREE.MathUtils.lerp(this.vel.x, 0, 1 - Math.exp(-14 * dt));
-        this.vel.z = THREE.MathUtils.lerp(this.vel.z, 0, 1 - Math.exp(-14 * dt));
+        this.vel.x = THREE.MathUtils.lerp(this.vel.x, 0, 1 - Math.exp(-16 * dt));
+        this.vel.z = THREE.MathUtils.lerp(this.vel.z, 0, 1 - Math.exp(-16 * dt));
       }
 
       this.pos.x += this.vel.x * dt;
@@ -465,6 +472,7 @@ export class BoardPhysicsEngine {
       this.isVertAir = false;
       this.airProgress = 0;
       this.airElapsed = 0;
+    this.expectedAirDuration = 0.72;
       this.popSnapPitch = 0;
 
       let forwardSpeed = this.vel.dot(forward);
@@ -630,12 +638,15 @@ export class BoardPhysicsEngine {
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
+    this.expectedAirDuration = 0.72;
         this.vel.y = Math.abs(forwardSpeed) * 0.94;
+        this.expectedAirDuration = Math.max(0.55, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
         this.vel.x *= 0.16;
         this.vel.z *= 0.16;
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
         this.isGrounded = false;
         this.airElapsed = 0;
+    this.expectedAirDuration = 0.72;
         this.vel.y = Math.max(0, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.85);
       } else {
         this.pos.y = nextGround.y;
@@ -672,7 +683,7 @@ export class BoardPhysicsEngine {
       this.isGrounded = false;
       this.isPushing = false;
       this.airElapsed += dt;
-      this.airProgress = THREE.MathUtils.clamp(this.airElapsed / 0.72, 0.04, 0.98);
+      this.airProgress = THREE.MathUtils.clamp(this.airElapsed / Math.max(0.35, this.expectedAirDuration), 0.04, 0.98);
       this.popSnapPitch = THREE.MathUtils.lerp(this.popSnapPitch, 0, dt * 8.5);
 
       const nearWestWall = this.pos.x < -20.6 && this.vel.length() > 5.0 && this.pos.y > 0.4 && this.pos.y < 2.5;
@@ -815,7 +826,17 @@ export class BoardPhysicsEngine {
             const halfTurns = Math.round(this.bodyAirSpin / Math.PI);
             const snappedSpin = halfTurns * Math.PI;
             const snapDelta = snappedSpin - this.bodyAirSpin;
-            // Плавный скейтерский докрут на колесах (Pivot) за 0.12 сек вместо рывка за 1 кадр
+            // Канон Skate 3 (B_LAND_NICE vs B_WIPE): если недокрут > 42° (0.73 рад) — скейтер падает (Wipeout)!
+            if (Math.abs(snapDelta) > 0.73) {
+              events.onBail();
+              this.pendingTrick = null;
+              this.activeGrab = null;
+              this.flipX = 0;
+              this.spinY = 0;
+              this.bodyAirSpin = 0;
+              this.bodyPitchSpin = 0;
+              return;
+            }
             this.landingPivotRem = snapDelta;
             this.upperBodyYaw = -snapDelta * 0.75;
 

@@ -13,8 +13,25 @@ export function evaluateGrabOrOffboardPose(
   standEuler: THREE.Euler,
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
-  // 1. Off-Board (ходьба и бег с декой в правой руке)
+  // 1. Off-Board (ходьба, бег и прыжок пешком с декой в правой руке)
   if (snap.isOffBoard) {
+    if (!snap.isGrounded) {
+      // Прыжок пешком (Off-Board Jump): группировка коленей и взмах левой рукой
+      return {
+        pelvisPos: new THREE.Vector3(0, 0.74, 0),
+        pelvisRot: new THREE.Vector3(0.14, 0, 0),
+        spineRot: new THREE.Vector3(0.24, 0.12, 0),
+        headRot: new THREE.Vector3(-0.18, -0.08, 0),
+        footLWorld: new THREE.Vector3(-0.11, 0.24, -0.14),
+        footRWorld: new THREE.Vector3(0.11, 0.18, 0.12),
+        footLYaw: 0,
+        footRYaw: 0,
+        armLRot: new THREE.Vector3(-0.65, 0, 0.55),
+        elbowLX: -0.75,
+        armRRot: new THREE.Vector3(0.22, 0, -0.24),
+        elbowRX: -0.35
+      };
+    }
     const swing = Math.sin(snap.walkPhase * Math.PI * 2);
     const lift = Math.abs(Math.cos(snap.walkPhase * Math.PI));
     const moving = snap.speed > 0.3;
