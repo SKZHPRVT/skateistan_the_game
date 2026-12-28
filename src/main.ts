@@ -269,7 +269,7 @@ async function bootstrap() {
 
   rails = buildCityEnvironment(world, scene);
   world.step();
-  skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
+  skate.parkBounds = { minX: -30.8, maxX: 29.0, minZ: -44.8, maxZ: 14.8 };
   skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
   camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
@@ -316,7 +316,7 @@ async function bootstrap() {
     clearCurrentWorldObjects();
     rails = buildCityEnvironment(world, scene);
     world.step();
-    skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
+    skate.parkBounds = { minX: -30.8, maxX: 29.0, minZ: -44.8, maxZ: 14.8 };
     skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
     showBanner('ГРАФФИТИ-ПЛАЗА + ПУЛ', '#facc15');
   });
@@ -326,7 +326,7 @@ async function bootstrap() {
     clearCurrentWorldObjects();
     rails = buildVertArenaPark(world, scene);
     world.step();
-    skate.parkBounds = { minX: -40, maxX: 40, minZ: -72, maxZ: 24 };
+    skate.parkBounds = { minX: -36.2, maxX: 32.5, minZ: -68.2, maxZ: 20.2 };
     skate.setSpawn(new THREE.Vector3(0, 0.25, 10));
     showBanner('СТРИТ + ВЕРТ-ХАЛФПАЙП АРЕНА', '#38bdf8');
   });
@@ -336,7 +336,7 @@ async function bootstrap() {
     clearCurrentWorldObjects();
     rails = buildClassicFirstSpot(world, scene);
     world.step();
-    skate.parkBounds = { minX: -28, maxX: 28, minZ: -52, maxZ: 28 };
+    skate.parkBounds = { minX: -26.5, maxX: 26.5, minZ: -58.0, maxZ: 28.0 };
     skate.setSpawn(new THREE.Vector3(0, 0.25, 14));
     showBanner('КЛАССИЧЕСКИЙ СТРИТ-СПОТ', '#4ade80');
   });
@@ -366,7 +366,7 @@ async function bootstrap() {
     } else {
       rails = buildCityEnvironment(world, scene);
   world.step();
-  skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
+  skate.parkBounds = { minX: -30.8, maxX: 29.0, minZ: -44.8, maxZ: 14.8 };
   skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
       skate.reset();
     character.root.visible = true;

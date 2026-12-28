@@ -531,6 +531,8 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   addFenceLine(29.9, -45.9, 29.9, -14.2, 2.6);
   addFenceLine(-31.8, -45.9, 2.0, -45.9, 2.6);
   addFenceLine(-31.8, 15.9, 31.8, 15.9, 1.85);
+  addFenceLine(-31.8, -45.9, -31.8, 15.9, 0.0);
+  addFenceLine(31.8, -14.2, 31.8, 15.9, 0.0);
 
   addBox(3.4, 0.45, 2.2, 24.5, 2.82, -41.5, lightDeckConcrete, 0, true, yellowSteelMat, ['left', 'right']);
   addBox(3.0, 0.48, 1.8, 24.5, 2.84, -41.5, planterSoilMat, 0, false);
@@ -566,176 +568,141 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   const rails: RailSegment[] = [];
   const { addBox, addWedgeRamp, addCylinderRail, addQuarterPipe } = createParkHelpers(world, scene, rails);
 
-  const concreteMat = createArchitecturalConcrete('#cbd5e1', 'rgba(71,85,105,0.45)', 4, 4, 18, 24, false);
-  const darkMat = createArchitecturalConcrete('#475569', 'rgba(30,41,59,0.5)', 4, 4, 8, 8, false);
-  const woodMat = createArchitecturalConcrete('#d97706', 'rgba(120,53,15,0.45)', 2, 8, 8, 5, false);
-  const brickMat = createArchitecturalConcrete('#b45309', 'rgba(69,26,3,0.45)', 6, 12, 4, 2, false);
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.78, roughness: 0.22 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.18 });
+  const arenaConcreteMat = createArchitecturalConcrete('#e2e8f0', 'rgba(100,116,139,0.35)', 4, 4, 18, 22, false);
+  const birchWoodMat = createArchitecturalConcrete('#f59e0b', 'rgba(146,64,14,0.38)', 2, 8, 8, 6, false);
+  const darkSlateMat = createArchitecturalConcrete('#334155', 'rgba(15,23,42,0.55)', 4, 4, 8, 8, false);
+  const blueMetalMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.72, roughness: 0.22 });
+  const orangeMetalMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.65, roughness: 0.25 });
+  const chromeSteelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.88, roughness: 0.16 });
 
-  addBox(84, 1, 120, 0, -0.5, -25, concreteMat, 0, false);
+  addBox(76, 1, 92, 0, -0.5, -24, arenaConcreteMat, 0, false);
 
-  // Стрит-линия на старте: флэт-рейл + кирпичный ледж
-  addCylinderRail(-3.6, 0.50, 0.50, -14, -2, goldMat, darkMat, 2);
-  addBox(1.5, 0.48, 12, 3.8, 0.24, -8, brickMat, 0, true, steelMat, ['left', 'right']);
+  // Гигантский деревянный верт-халфпайп по центру (ширина 22м, высота 4.2м)
+  addQuarterPipe(0, -60, 22, 4.2, 5.2, -1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.8, 0);
+  addQuarterPipe(0, -36, 22, 4.2, 5.2, 1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.8, 0);
 
-  // Центральный A-Frame Фанбокс с правильными клин-заездами (без переворотов!) и кинк-рейлом
-  addBox(7.4, 0.90, 5.6, 0, 0.45, -30, concreteMat, 0, true, steelMat, ['left', 'right']);
-  addWedgeRamp(7.4, 0.90, 6.0, 0, -21.2, -1, concreteMat, steelMat, ['left', 'right']); // заезд спереди вверх!
-  addWedgeRamp(7.4, 0.90, 6.0, 0, -38.8, 1, concreteMat, steelMat, ['left', 'right']);  // съезд сзади вниз!
-  addCylinderRail(0, 0.44, 1.32, -21.2, -27.2, goldMat, darkMat, 2);
-  addCylinderRail(0, 1.32, 1.32, -27.2, -32.8, goldMat, darkMat, 2);
-  addCylinderRail(0, 1.32, 0.44, -32.8, -38.8, goldMat, darkMat, 2);
+  // Левый двойной боул со спайном и синим коупингом
+  addQuarterPipe(-23, -56, 16, 3.2, 4.0, -1, arenaConcreteMat, darkSlateMat, blueMetalMat, 2.4, 0);
+  addQuarterPipe(-23, -31.2, 16, 2.3, 3.0, 1, arenaConcreteMat, darkSlateMat, blueMetalMat, 0.45, 0);
+  addQuarterPipe(-23, -30.8, 16, 2.3, 3.0, -1, arenaConcreteMat, darkSlateMat, blueMetalMat, 0.45, 0);
+  addQuarterPipe(-23, -6, 16, 3.2, 4.0, 1, arenaConcreteMat, darkSlateMat, blueMetalMat, 2.4, 0);
 
-  // Верт-халфпайп 4.2м + разгонный квотерпайп сзади спавна
-  addQuarterPipe(0, -68, 20, 4.2, 5.0, -1, woodMat, darkMat, steelMat, 2.6, 0);
-  addQuarterPipe(0, -46, 20, 4.2, 5.0, 1, woodMat, darkMat, steelMat, 2.6, 0);
-  addQuarterPipe(0, 22, 22, 3.4, 4.2, 1, woodMat, darkMat, steelMat, 2.6, 0);
+  // Правый мега-бэнк + пирамида с оранжевыми перилами
+  addBox(12, 1.35, 11, 22, 0.675, -22, darkSlateMat, 0, true, blueMetalMat, ['left', 'right']);
+  addWedgeRamp(12, 1.35, 8.0, 22, -8.5, -1, birchWoodMat);
+  addWedgeRamp(12, 1.35, 8.0, 22, -35.5, 1, birchWoodMat);
+  addCylinderRail(15.2, 0.55, 1.45, -8.5, -16.5, orangeMetalMat, darkSlateMat, 3);
+  addCylinderRail(15.2, 1.45, 0.55, -27.5, -35.5, orangeMetalMat, darkSlateMat, 3);
 
-  // Левый боул со спайном
-  addQuarterPipe(-20, -52, 15, 3.4, 4.0, -1, concreteMat, darkMat, steelMat, 2.2, 0);
-  addQuarterPipe(-20, -29.2, 15, 2.4, 3.0, 1, concreteMat, darkMat, steelMat, 0.4, 0);
-  addQuarterPipe(-20, -28.8, 15, 2.4, 3.0, -1, concreteMat, darkMat, steelMat, 0.4, 0);
-  addQuarterPipe(-20, -6, 15, 3.4, 4.0, 1, concreteMat, darkMat, steelMat, 2.2, 0);
-
-  // Правый подиум с правильным клин-заездом, 7 ступенями и наклонным хэндрейлом
-  addBox(11, 1.2, 10, 18, 0.6, -18, concreteMat, 0, true, steelMat, ['left']);
-  addWedgeRamp(11, 1.2, 7.6, 18, -5.4, -1, concreteMat); // заезд на подиум спереди вверх!
-  for (let i = 0; i < 7; i++) {
-    const sh = 1.2 - i * 0.17;
-    addBox(7, sh, 0.54, 16.5, sh / 2, -23.3 - i * 0.5, concreteMat, 0, false);
+  // Передний квотерпайп за спавном + ступенчатые трибуны зрителей справа
+  addQuarterPipe(0, 18, 36, 3.4, 4.2, 1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.4, 0);
+  for (let t = 0; t < 4; t++) {
+    addBox(1.4, 0.6 + t * 0.55, 56, 33.5 + t * 1.1, (0.6 + t * 0.55) / 2, -24, darkSlateMat, 0, true);
   }
-  addCylinderRail(20.4, 1.65, 0.52, -23.0, -27.2, goldMat, darkMat, 2);
 
-  // Дополнительные фигуры во 2-м парке: пирамида с флэт-баром, двойной мануал-пад и грайнд-боксы
-  addBox(6.0, 0.75, 4.0, -18.0, 0.375, 8.0, concreteMat, 0, true, steelMat, ['left', 'right']);
-  addWedgeRamp(6.0, 0.75, 4.5, -18.0, 14.5, -1, concreteMat);
-  addWedgeRamp(6.0, 0.75, 4.5, -18.0, 1.5, 1, concreteMat);
-  addCylinderRail(-18.0, 1.12, 1.12, 6.0, 10.0, goldMat, darkMat, 2);
+  // Сплошной 4-сторонний периметр стадиона + деревья вокруг
+  addBox(76, 2.2, 0.8, 0, 1.1, -69.5, darkSlateMat, 0, true, orangeMetalMat, ['left', 'right']);
+  addBox(76, 2.2, 0.8, 0, 1.1, 21.5, darkSlateMat, 0, true, orangeMetalMat, ['left', 'right']);
+  addBox(0.8, 2.2, 92, -37.5, 1.1, -24, darkSlateMat, 0, true);
+  addBox(0.8, 2.2, 92, 37.5, 1.1, -24, darkSlateMat, 0, true);
 
-  addBox(3.2, 0.28, 10.0, 16.0, 0.14, 8.0, darkMat, 0, true, steelMat, ['left', 'right']);
-  addBox(1.6, 0.54, 10.0, 18.4, 0.27, 8.0, brickMat, 0, true, steelMat, ['left']);
-
-  // Сплошной периметр Парка №2: бетонный парапет, забор, деревья и здания вокруг
-  addBox(84, 1.4, 0.5, 0, 0.7, -72.2, darkMat, 0, true, steelMat, ['left', 'right']);
-  addBox(84, 1.4, 0.5, 0, 0.7, 24.2, darkMat, 0, true);
-  addBox(0.5, 1.4, 96, -40.2, 0.7, -24, darkMat, 0, true);
-  addBox(0.5, 1.4, 96, 40.2, 0.7, -24, darkMat, 0, true);
-
-  const p2Dummy = new THREE.Object3D();
-  const p2Bld = new THREE.InstancedMesh(new THREE.BoxGeometry(11, 1, 13), new THREE.MeshLambertMaterial({ color: 0x475569 }), 20);
-  const p2Trk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.26, 2.6, 6), new THREE.MeshLambertMaterial({ color: 0x78350f }), 20);
-  const p2Crw = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.7, 0), new THREE.MeshLambertMaterial({ color: 0x15803d }), 20);
-  let p2i = 0;
-  for (let z = -70; z <= 22; z += 11) {
-    [-1, 1].forEach((side) => {
-      if (p2i >= 20) return;
-      const bh = 11 + (Math.abs(z * 5) % 14);
-      p2Dummy.position.set(side * 50, bh / 2, z);
-      p2Dummy.scale.set(1, bh, 1);
-      p2Dummy.updateMatrix();
-      p2Bld.setMatrixAt(p2i, p2Dummy.matrix);
-
-      p2Dummy.scale.set(1, 1, 1);
-      p2Dummy.position.set(side * 43, 1.3, z - 2);
-      p2Dummy.updateMatrix();
-      p2Trk.setMatrixAt(p2i, p2Dummy.matrix);
-
-      p2Dummy.position.set(side * 43, 3.4, z - 2);
-      p2Dummy.updateMatrix();
-      p2Crw.setMatrixAt(p2i, p2Dummy.matrix);
-      p2i++;
+  const d = new THREE.Object3D();
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.3, 3.0, 7), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }), 24);
+  const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.1, 1), new THREE.MeshLambertMaterial({ color: 0x15803d }), 24);
+  let i = 0;
+  for (let z = -68; z <= 20; z += 12) {
+    [-1, 1].forEach((s) => {
+      if (i >= 24) return;
+      d.position.set(s * 42, 1.5, z);
+      d.updateMatrix();
+      trunks.setMatrixAt(i, d.matrix);
+      d.position.set(s * 42, 4.1, z);
+      d.updateMatrix();
+      crowns.setMatrixAt(i, d.matrix);
+      i++;
     });
   }
-  scene.add(p2Bld, p2Trk, p2Crw);
+  scene.add(trunks, crowns);
 
   return rails;
 }
 
-/**
- * ПАРК №3: Самый первый классический стрит-спот (восстановлен в исходном виде с правильными подъемами и спусками)
- */
 export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
   const { addBox, addWedgeRamp, addCylinderRail } = createParkHelpers(world, scene, rails);
 
-  const asphaltMat = createArchitecturalConcrete('#334155', 'rgba(15,23,42,0.45)', 2, 4, 10, 45, false);
-  const concreteMat = createArchitecturalConcrete('#cbd5e1', 'rgba(71,85,105,0.45)', 4, 4, 10, 28, false);
-  const darkMat = createArchitecturalConcrete('#475569', 'rgba(30,41,59,0.55)', 4, 4, 6, 6, false);
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.78, roughness: 0.22 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.18 });
+  const roadAsphaltMat = createArchitecturalConcrete('#1e293b', 'rgba(15,23,42,0.55)', 2, 4, 8, 36, false);
+  const sidewalkGraniteMat = createArchitecturalConcrete('#cbd5e1', 'rgba(71,85,105,0.45)', 4, 4, 12, 30, false);
+  const redBrickMat = createArchitecturalConcrete('#991b1b', 'rgba(69,10,10,0.55)', 6, 12, 6, 3, false);
+  const darkIronMat = createArchitecturalConcrete('#334155', 'rgba(15,23,42,0.6)', 4, 4, 6, 6, false);
+  const goldRailMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.82, roughness: 0.20 });
+  const steelEdgeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.18 });
 
-  // Центральная асфальтовая аллея и две боковые бетонные плазы с бордюрами
-  addBox(16, 1, 190, 0, -0.5, -40, asphaltMat, 0, false);
-  addBox(26, 1.18, 190, -21, -0.41, -40, concreteMat, 0, false);
-  addBox(26, 1.18, 190, 21, -0.41, -40, concreteMat, 0, false);
-  rails.push({ x: -8.02, yStart: 0.18, yEnd: 0.18, zStart: -130, zEnd: 50 });
-  rails.push({ x: 8.02, yStart: 0.18, yEnd: 0.18, zStart: -130, zEnd: 50 });
+  addBox(16, 1, 110, 0, -0.5, -18, roadAsphaltMat, 0, false);
+  addBox(20, 1.18, 110, -18, -0.41, -18, sidewalkGraniteMat, 0, false);
+  addBox(20, 1.18, 110, 18, -0.41, -18, sidewalkGraniteMat, 0, false);
+  rails.push({ x: -8.02, yStart: 0.18, yEnd: 0.18, zStart: -70, zEnd: 34 });
+  rails.push({ x: 8.02, yStart: 0.18, yEnd: 0.18, zStart: -70, zEnd: 34 });
 
-  // Центральный золотой флэт-рейл и мануал-пад
-  addCylinderRail(-2.5, 0.52, 0.52, -16.5, -3.5, goldMat, darkMat, 2);
-  addBox(2.2, 0.28, 10, 2.5, 0.14, -10, darkMat, 0, true, steelMat, ['left', 'right']);
+  // Бульварный флэт-рейл + кирпичный мануал-пад
+  addCylinderRail(-2.6, 0.50, 0.50, -14.0, -2.0, goldRailMat, darkIronMat, 3);
+  addBox(2.2, 0.26, 10.5, 2.6, 0.13, -8.0, redBrickMat, 0, true, steelEdgeMat, ['left', 'right']);
 
-  // Правый стрит-подиум с правильным клин-заездом (вверх от z = -12.5 к z = -19.0), 6 ступенями и хэндрейлом
-  addBox(8, 1.1, 10, 12.5, 0.73, -24, darkMat, 0, true, steelMat, ['left']);
-  addWedgeRamp(8, 1.28, 6.5, 12.5, -12.5, -1, concreteMat);
-  for (let i = 0; i < 6; i++) {
-    const sh = 1.1 - i * 0.18;
-    addBox(5.5, sh, 0.6, 11.2, 0.18 + sh / 2, -29.3 - i * 0.55, concreteMat, 0, false);
+  // Правый уличный подиум со ступенями и золотыми перилами
+  addBox(9.5, 1.15, 10.5, 13.5, 0.75, -24.0, darkIronMat, 0, true, steelEdgeMat, ['left']);
+  addWedgeRamp(9.5, 1.32, 6.8, 13.5, -11.9, -1, sidewalkGraniteMat);
+  for (let i = 0; i < 7; i++) {
+    const sh = 1.15 - i * 0.16;
+    addBox(6.4, sh, 0.56, 12.2, 0.18 + sh / 2, -29.5 - i * 0.54, sidewalkGraniteMat, 0, false);
   }
-  addCylinderRail(14.5, 1.62, 0.68, -29.0, -32.8, goldMat, darkMat, 2);
+  addCylinderRail(15.6, 1.68, 0.62, -29.2, -33.2, goldRailMat, darkIronMat, 3);
 
-  // Левый длинный мануал-пад и ледж на плазе
-  addBox(2.4, 0.24, 14, -13.5, 0.30, -18, darkMat, 0, true, steelMat, ['left', 'right']);
-  addBox(1.2, 0.52, 14, -15.2, 0.44, -18, darkMat, 0, true, steelMat, ['right']);
+  // Левый двухуровневый кирпичный ледж + павильон-остановка со скамьей
+  addBox(2.4, 0.28, 15.0, -12.5, 0.32, -16.0, redBrickMat, 0, true, steelEdgeMat, ['left', 'right']);
+  addBox(1.2, 0.58, 15.0, -14.3, 0.47, -16.0, redBrickMat, 0, true, steelEdgeMat, ['right']);
+  addBox(2.6, 2.7, 7.5, -21.5, 1.53, -8.0, darkIronMat, 0, true);
+  addBox(0.8, 0.44, 6.5, -19.6, 0.40, -8.0, redBrickMat, 0, true, steelEdgeMat, ['right']);
 
-  // Дальний (-Z) и ближний (+Z) разгонные бэнки в торцах с правильным направлением подъема!
-  addWedgeRamp(16, 2.2, 6.5, 0, -44.0, -1, darkMat, steelMat, ['left', 'right']); // подъем вверх к -50.5
-  addWedgeRamp(16, 2.2, 6.5, 0, 22.0, 1, darkMat, steelMat, ['left', 'right']);   // подъем вверх к +28.5
+  // Разгонные бэнки с верхними площадками в торцах бульвара
+  addWedgeRamp(16, 2.1, 6.5, 0, -52.0, -1, darkIronMat, steelEdgeMat, ['left', 'right']);
+  addBox(56, 2.1, 14.0, 0, 1.05, -65.5, sidewalkGraniteMat, 0, true);
+  addWedgeRamp(16, 2.1, 6.5, 0, 22.0, 1, darkIronMat, steelEdgeMat, ['left', 'right']);
+  addBox(56, 2.1, 10.0, 0, 1.05, 33.5, sidewalkGraniteMat, 0, true);
 
-  // Здания и деревья вдоль аллеи
+  // Сплошной 4-сторонний городской периметр (стены, дома и деревья)
+  addBox(56, 2.8, 0.8, 0, 2.5, -72.0, redBrickMat, 0, true);
+  addBox(56, 2.8, 0.8, 0, 2.5, 38.0, redBrickMat, 0, true);
+  addBox(0.8, 2.6, 110, -27.8, 1.3, -17, redBrickMat, 0, true);
+  addBox(0.8, 2.6, 110, 27.8, 1.3, -17, redBrickMat, 0, true);
+
   const dummy = new THREE.Object3D();
   const bMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
-  const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(10, 1, 12), bMat, 16);
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 2.2, 6), new THREE.MeshLambertMaterial({ color: 0x78350f }), 16);
-  const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.4, 0), new THREE.MeshLambertMaterial({ color: 0x15803d }), 16);
+  const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(10, 1, 12), bMat, 18);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.24, 2.4, 6), new THREE.MeshLambertMaterial({ color: 0x78350f }), 18);
+  const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.5, 0), new THREE.MeshLambertMaterial({ color: 0x15803d }), 18);
 
   let idx = 0;
-  for (let z = -90; z <= 30; z += 18) {
+  for (let z = -66; z <= 32; z += 12) {
     [-1, 1].forEach((side) => {
-      if (idx >= 16) return;
-      const bh = 10 + (Math.abs(z * 5) % 12);
+      if (idx >= 18) return;
+      const bh = 12 + (Math.abs(z * 5) % 14);
       dummy.position.set(side * 34, bh / 2, z);
       dummy.scale.set(1, bh, 1);
       dummy.updateMatrix();
       buildings.setMatrixAt(idx, dummy.matrix);
 
       dummy.scale.set(1, 1, 1);
-      dummy.position.set(side * 25, 1.28, z - 3);
+      dummy.position.set(side * 25, 1.38, z - 3);
       dummy.updateMatrix();
       trunks.setMatrixAt(idx, dummy.matrix);
 
-      dummy.position.set(side * 25, 3.1, z - 3);
+      dummy.position.set(side * 25, 3.2, z - 3);
       dummy.updateMatrix();
       crowns.setMatrixAt(idx, dummy.matrix);
       idx++;
     });
   }
   scene.add(buildings, trunks, crowns);
-
-  // Дополнительные фигуры в 3-м парке: A-Frame трамплин с центральным рейлом + двойной грайнд-бокс + периметр
-  addBox(4.8, 0.65, 3.6, 0, 0.325, -28.0, darkMat, 0, true, steelMat, ['left', 'right']);
-  addWedgeRamp(4.8, 0.65, 4.2, 0, -22.0, -1, concreteMat);
-  addWedgeRamp(4.8, 0.65, 4.2, 0, -34.0, 1, concreteMat);
-  addCylinderRail(0, 0.65, 1.02, -22.0, -26.2, goldMat, darkMat, 2);
-  addCylinderRail(0, 1.02, 1.02, -26.2, -29.8, goldMat, darkMat, 2);
-  addCylinderRail(0, 1.02, 0.65, -29.8, -34.0, goldMat, darkMat, 2);
-
-  // Сплошной периметр ограждения и фонарей по краям 3-го парка (никаких пустот)
-  addBox(56, 1.2, 0.4, 0, 0.6, -52.2, darkMat, 0, true, steelMat, ['left', 'right']);
-  addBox(56, 1.2, 0.4, 0, 0.6, 28.2, darkMat, 0, true);
-  addBox(0.4, 1.2, 80, -28.2, 0.6, -12, darkMat, 0, true);
-  addBox(0.4, 1.2, 80, 28.2, 0.6, -12, darkMat, 0, true);
 
   return rails;
 }

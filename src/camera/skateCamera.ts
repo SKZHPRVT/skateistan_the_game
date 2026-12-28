@@ -33,12 +33,18 @@ export class SkateCameraRig {
 
   private clampAboveGeometry(world: RAPIER.World | undefined, x: number, y: number, z: number, minClearance: number): number {
     if (!world) return Math.max(y, minClearance);
-    const originY = Math.max(y + 6.0, 8.0);
-    const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
-    const hit = world.castRay(ray, originY + 5.0, true);
-    if (!hit) return Math.max(y, minClearance);
-    const surfY = originY - hit.timeOfImpact;
-    return Math.max(y, surfY + minClearance);
+    let maxFloorY = -5.0;
+    const offsets: [number, number][] = [[0, 0], [-0.42, 0], [0.42, 0], [0, -0.42], [0, 0.42]];
+    for (const [ox, oz] of offsets) {
+      const originY = Math.max(y + 8.0, 10.0);
+      const ray = new RAPIER.Ray({ x: x + ox, y: originY, z: z + oz }, { x: 0, y: -1, z: 0 });
+      const hit = world.castRay(ray, originY + 6.0, true);
+      if (hit) {
+        const surfY = originY - hit.timeOfImpact;
+        if (surfY > maxFloorY) maxFloorY = surfY;
+      }
+    }
+    return Math.max(y, maxFloorY + minClearance);
   }
 
   public update(camera: THREE.PerspectiveCamera, snap: SkaterSnapshot, frameDt: number, world?: RAPIER.World) {
@@ -69,29 +75,28 @@ export class SkateCameraRig {
     const rightX = Math.cos(camYaw);
     const rightZ = -Math.sin(camYaw);
 
-    const dist = this.lowCamMode ? 2.45 + speedRatio * 0.45 : 3.55 + speedRatio * 0.65;
+    const dist = this.lowCamMode ? 2.55 + speedRatio * 0.45 : 3.65 + speedRatio * 0.65;
     const height = this.lowCamMode
-      ? 0.96 + speedRatio * 0.14 - snap.landingCompress * 0.12
-      : 1.72 - snap.landingCompress * 0.10;
-    const lookY = this.lowCamMode ? 0.72 : 0.90;
+      ? 1.06 + speedRatio * 0.14 - snap.landingCompress * 0.10
+      : 1.82 - snap.landingCompress * 0.08;
+    const lookY = this.lowCamMode ? 0.74 : 0.92;
 
     const desiredX = snap.pos.x + Math.sin(camYaw) * dist + rightX * this.lateralShift;
     const desiredZ = snap.pos.z + Math.cos(camYaw) * dist + rightZ * this.lateralShift;
     const rawDesiredY = snap.pos.y + height;
-    const safeDesiredY = this.clampAboveGeometry(world, desiredX, rawDesiredY, desiredZ, 0.56);
+    const safeDesiredY = this.clampAboveGeometry(world, desiredX, rawDesiredY, desiredZ, 0.78);
 
     const desiredLook = new THREE.Vector3(snap.pos.x, snap.pos.y + lookY, snap.pos.z);
 
     const xzAlpha = 1 - Math.exp(-(this.lowCamMode ? 14 : 11) * dt);
-    const yRate = !snap.isGrounded && snap.vel.y < 0 ? 16.5 : 13.5;
+    const yRate = !snap.isGrounded && snap.vel.y < 0 ? 18.0 : 14.0;
     const yAlpha = 1 - Math.exp(-yRate * dt);
     const lookAlpha = 1 - Math.exp(-20 * dt);
 
     this.smoothPos.x = THREE.MathUtils.lerp(this.smoothPos.x, desiredX, xzAlpha);
     this.smoothPos.z = THREE.MathUtils.lerp(this.smoothPos.z, desiredZ, xzAlpha);
     this.smoothPos.y = THREE.MathUtils.lerp(this.smoothPos.y, safeDesiredY, yAlpha);
-    // Жёсткий барьер: камера НИКОГДА не уходит под геометрию рамп, вертов и подиумов
-    this.smoothPos.y = this.clampAboveGeometry(world, this.smoothPos.x, this.smoothPos.y, this.smoothPos.z, 0.52);
+    this.smoothPos.y = this.clampAboveGeometry(world, this.smoothPos.x, this.smoothPos.y, this.smoothPos.z, 0.75);
 
     this.smoothLook.lerp(desiredLook, lookAlpha);
 

@@ -117,8 +117,8 @@ export class BoardPhysicsEngine {
   }
 
   public recoverAt(world: RAPIER.World, p: THREE.Vector3) {
-    const safeX = THREE.MathUtils.clamp(p.x, -19.5, 19.5);
-    const safeZ = THREE.MathUtils.clamp(p.z, -40.0, 32.0);
+    const safeX = THREE.MathUtils.clamp(p.x, this.parkBounds.minX + 1.0, this.parkBounds.maxX - 1.0);
+    const safeZ = THREE.MathUtils.clamp(p.z, this.parkBounds.minZ + 1.0, this.parkBounds.maxZ - 1.0);
     const contact = this.sampleBoardContact(world, safeX, p.y + 1.5, safeZ, this.yaw);
     this.pos.set(safeX, contact.y, safeZ);
     this.vel.set(0, 0, 0);
@@ -723,18 +723,40 @@ export class BoardPhysicsEngine {
       this.vel.x = newForward.x * forwardSpeed * slopeMoveScale + newRight.x * lateralSpeed;
       this.vel.z = newForward.z * forwardSpeed * slopeMoveScale + newRight.z * lateralSpeed;
 
+      const skSpd = Math.hypot(this.vel.x, this.vel.z);
+      if (skSpd > 0.05) {
+        const sdx = this.vel.x / skSpd;
+        const sdz = this.vel.z / skSpd;
+        const spx = -sdz * 0.16;
+        const spz = sdx * 0.16;
+        for (const off of [0, -1, 1]) {
+          for (const rayH of [0.20, 0.44]) {
+            const bRay = new RAPIER.Ray(
+              { x: this.pos.x + spx * off, y: this.pos.y + rayH, z: this.pos.z + spz * off },
+              { x: sdx, y: 0, z: sdz }
+            );
+            const bHit = world.castRayAndGetNormal(bRay, 0.50, true);
+            if (bHit && Math.abs(bHit.normal.y) < 0.25) {
+              const vn = this.vel.x * bHit.normal.x + this.vel.z * bHit.normal.z;
+              if (vn < 0) {
+                this.vel.x -= bHit.normal.x * vn;
+                this.vel.z -= bHit.normal.z * vn;
+                forwardSpeed = Math.max(0, forwardSpeed * 0.65);
+              }
+            }
+          }
+        }
+      }
+
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      // Проверяем две точки впереди (1.4м и 2.6м), чтобы точно отличить сдвоенный трансфер/спайн/фанбокс от чистого верта
-      const ahead1 = this.sampleBoardContact(world, this.pos.x + newForward.x * 1.4, this.pos.y, this.pos.z + newForward.z * 1.4, this.yaw);
-      const ahead2 = this.sampleBoardContact(world, this.pos.x + newForward.x * 2.6, this.pos.y, this.pos.z + newForward.z * 2.6, this.yaw);
-      const isDoubleTransfer = ahead1.slopePitch > 0.08 || ahead2.slopePitch > 0.08 || ahead1.y < this.pos.y - 0.25 || ahead2.y < this.pos.y - 0.25;
-
-      const reachedVertCoping = !isDoubleTransfer && ground.slopePitch < -0.24 && Math.abs(forwardSpeed) > 2.8 && this.pos.y > 1.55 && nextGround.slopePitch > -0.14;
-      const launchedTransfer = isDoubleTransfer && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 0.60 && nextGround.slopePitch > -0.08;
+      // Квотерпайпы (высота > 1.25м и крутой радиус) запускают строго вверх над коупингом с возвратом обратно в радиус
+      const reachedVertCoping = ground.slopePitch < -0.24 && Math.abs(forwardSpeed) > 2.6 && this.pos.y > 1.25 && nextGround.slopePitch > -0.14;
+      // Низкие пирамиды и фанбоксы (высота <= 1.25м) перебрасывают вперед через стол
+      const launchedTransfer = !reachedVertCoping && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 0.55 && this.pos.y <= 1.25 && nextGround.slopePitch > -0.08;
 
       if (reachedVertCoping) {
         // Чистый верт: вылетаем строго вверх чуть внутри коупинга (-0.35м), чтобы гарантированно вернуться в радиус без зависания на верхней кромке!
@@ -1007,6 +1029,8 @@ export class BoardPhysicsEngine {
 
     if (this.pos.x < this.parkBounds.minX) { this.pos.x = this.parkBounds.minX; this.vel.x = Math.max(0, this.vel.x); }
     if (this.pos.x > this.parkBounds.maxX) { this.pos.x = this.parkBounds.maxX; this.vel.x = Math.min(0, this.vel.x); }
+    if (this.pos.z < this.parkBounds.minZ) { this.pos.z = this.parkBounds.minZ; this.vel.z = Math.max(0, this.vel.z); }
+    if (this.pos.z > this.parkBounds.maxZ) { this.pos.z = this.parkBounds.maxZ; this.vel.z = Math.min(0, this.vel.z); }
   }
 
   private selectGrind(r: RailSegment, steer: number, throttle: number, crouchBias: number): GrindPreset {
