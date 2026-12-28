@@ -11,6 +11,7 @@ import { SetTrickAnalyzer } from './tricks/flickAnalyzer';
 import { SkaterCharacter } from './character/skaterMesh';
 import { SkateCameraRig } from './camera/skateCamera';
 import { createDefaultDeckTexture, applyPhotoToDeck } from './world/deckCustom';
+import { buildSkateboardMesh } from './world/boardMesh';
 import { scanSpotFromPhoto } from './world/spotScanner';
 import { buildCityEnvironment } from './world/citySpot';
 import { loadGlbSkatepark } from './world/parkLoader';
@@ -238,33 +239,8 @@ async function bootstrap() {
   camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
-  const visualPivot = new THREE.Group();
+  const { pivot: visualPivot, graphicMat } = buildSkateboardMesh(createDefaultDeckTexture());
   boardGroup.add(visualPivot);
-
-  const gripMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
-  const graphicMat = new THREE.MeshLambertMaterial({ map: createDefaultDeckTexture() });
-  const woodEdgeMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
-
-  const deckMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.24, 0.018, 0.82),
-    [woodEdgeMat, woodEdgeMat, gripMat, graphicMat, woodEdgeMat, woodEdgeMat]
-  );
-  deckMesh.castShadow = true;
-  visualPivot.add(deckMesh);
-
-  const truckMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-  const wheelMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-  [-0.24, 0.24].forEach((zOff) => {
-    const truck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.04), truckMat);
-    truck.position.set(0, -0.024, zOff);
-    visualPivot.add(truck);
-    [-0.11, 0.11].forEach((xOff) => {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.032, 8), wheelMat);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(xOff, -0.038, zOff);
-      visualPivot.add(wheel);
-    });
-  });
 
   const character = new SkaterCharacter();
   boardGroup.add(character.root);

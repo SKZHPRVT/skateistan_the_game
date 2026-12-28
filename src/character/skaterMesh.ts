@@ -17,7 +17,6 @@ export class SkaterCharacter {
   private readonly THIGH_LEN = 0.41;
   private readonly SHIN_LEN = 0.41;
 
-  // Сглаженные состояния суставов (убирает резкие скачки между фазами)
   private curPelvisPos = new THREE.Vector3(0, 0.75, 0);
   private curPelvisRot = new THREE.Vector3(0, 1.25, 0);
   private curSpineRot = new THREE.Vector3(0.15, -0.25, 0);
@@ -35,69 +34,102 @@ export class SkaterCharacter {
     this.root.add(this.pelvis);
 
     const hoodieMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-    const hoodTrimMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+    const hoodieDarkMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+    const accentMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
     const jeansMat = new THREE.MeshLambertMaterial({ color: 0x2b4c7e });
+    const beltMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
     const skinMat = new THREE.MeshLambertMaterial({ color: 0xf2c29b });
     const capMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
-    const shoeMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+    const shoeMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
     const soleMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
 
-    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.16, 0.18, 14), jeansMat);
-    hips.scale.set(1.05, 1, 0.78);
+    // Таз + поясной ремень
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.165, 0.19, 14), jeansMat);
+    hips.scale.set(1.06, 1, 0.78);
     hips.castShadow = true;
     this.pelvis.add(hips);
 
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.153, 0.153, 0.032, 14), beltMat);
+    belt.position.set(0, 0.075, 0);
+    belt.scale.set(1.06, 1, 0.79);
+    this.pelvis.add(belt);
+
+    // Торс (V-образный силуэт с плечами, карманом худи и капюшоном)
     this.spine.position.set(0, 0.08, 0);
     this.pelvis.add(this.spine);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.165, 0.48, 14), hoodieMat);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.155, 0.49, 14), hoodieMat);
     torso.position.set(0, 0.25, 0);
-    torso.scale.set(1.08, 1, 0.76);
+    torso.scale.set(1.12, 1, 0.74);
     torso.castShadow = true;
     this.spine.add(torso);
 
-    const chestStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.176, 0.06, 14), hoodTrimMat);
-    chestStripe.position.set(0, 0.24, 0);
-    chestStripe.scale.set(1.08, 1, 0.77);
+    // Нижняя резинка худи
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.158, 0.06, 14), hoodieDarkMat);
+    hem.position.set(0, 0.03, 0);
+    hem.scale.set(1.1, 1, 0.77);
+    this.spine.add(hem);
+
+    // Карман-кенгуру спереди
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.13, 0.045), hoodieDarkMat);
+    pocket.position.set(0, 0.13, -0.115);
+    this.spine.add(pocket);
+
+    // Полоса на груди + шнурки капюшона
+    const chestStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.178, 0.055, 14), accentMat);
+    chestStripe.position.set(0, 0.28, 0);
+    chestStripe.scale.set(1.12, 1, 0.75);
     this.spine.add(chestStripe);
 
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), hoodieMat);
-    hood.position.set(0, 0.46, 0.08);
-    hood.scale.set(1.05, 0.75, 0.85);
+    [-0.035, 0.035].forEach((xOff) => {
+      const stringMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6), soleMat);
+      stringMesh.position.set(xOff, 0.39, -0.135);
+      stringMesh.rotation.x = -0.14;
+      this.spine.add(stringMesh);
+    });
+
+    // Объемный капюшон на спине
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), hoodieDarkMat);
+    hood.position.set(0, 0.45, 0.095);
+    hood.scale.set(1.08, 0.72, 0.88);
     this.spine.add(hood);
 
+    // Шея, голова и скейтерская бейсболка (козырек направлен вперед по -Z в локальных координатах после разворота головы)
     this.headGroup.position.set(0, 0.51, 0);
     this.spine.add(this.headGroup);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.09, 10), skinMat);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.064, 0.09, 10), skinMat);
     neck.position.set(0, 0.03, 0);
     this.headGroup.add(neck);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 14), skinMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 14), skinMat);
     head.position.set(0, 0.14, 0);
+    head.scale.set(0.95, 1.05, 1.02);
     head.castShadow = true;
     this.headGroup.add(head);
 
     const capCrown = new THREE.Mesh(
-      new THREE.SphereGeometry(0.123, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      new THREE.SphereGeometry(0.121, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
       capMat
     );
     capCrown.position.set(0, 0.15, 0);
     this.headGroup.add(capCrown);
 
-    const capVisor = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.095), capMat);
-    capVisor.position.set(0, 0.165, 0.12);
-    capVisor.rotation.x = 0.18;
+    const capVisor = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.015, 0.095), capMat);
+    capVisor.position.set(0, 0.165, -0.12);
+    capVisor.rotation.x = -0.16;
     this.headGroup.add(capVisor);
 
-    this.armL.position.set(-0.205, 0.44, 0);
+    // Руки с бесшовными плечевыми и локтевыми суставами
+    this.armL.position.set(-0.225, 0.44, 0);
     this.spine.add(this.armL);
-    this.buildSeamlessArm(this.armL, this.elbowL, hoodieMat, skinMat);
+    this.buildSeamlessArm(this.armL, this.elbowL, hoodieMat, hoodieDarkMat, skinMat);
 
-    this.armR.position.set(0.205, 0.44, 0);
+    this.armR.position.set(0.225, 0.44, 0);
     this.spine.add(this.armR);
-    this.buildSeamlessArm(this.armR, this.elbowR, hoodieMat, skinMat);
+    this.buildSeamlessArm(this.armR, this.elbowR, hoodieMat, hoodieDarkMat, skinMat);
 
+    // Ноги с бесшовными коленями и детализированными скейт-кедами
     this.legFront = this.buildSeamlessLeg(jeansMat, shoeMat, soleMat);
     this.legBack = this.buildSeamlessLeg(jeansMat, shoeMat, soleMat);
   }
@@ -106,12 +138,13 @@ export class SkaterCharacter {
     shoulder: THREE.Group,
     elbow: THREE.Group,
     sleeveMat: THREE.Material,
+    cuffMat: THREE.Material,
     skinMat: THREE.Material
   ) {
-    const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 10), sleeveMat);
+    const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), sleeveMat);
     shoulder.add(shoulderJoint);
 
-    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.052, 0.25, 10), sleeveMat);
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.055, 0.25, 10), sleeveMat);
     upperArm.position.set(0, -0.125, 0);
     upperArm.castShadow = true;
     shoulder.add(upperArm);
@@ -119,16 +152,20 @@ export class SkaterCharacter {
     elbow.position.set(0, -0.25, 0);
     shoulder.add(elbow);
 
-    const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), sleeveMat);
+    const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), sleeveMat);
     elbow.add(elbowJoint);
 
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.042, 0.22, 10), sleeveMat);
-    forearm.position.set(0, -0.11, 0);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.20, 10), sleeveMat);
+    forearm.position.set(0, -0.10, 0);
     forearm.castShadow = true;
     elbow.add(forearm);
 
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.085, 0.068), skinMat);
-    hand.position.set(0, -0.255, 0);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.04, 0.035, 10), cuffMat);
+    cuff.position.set(0, -0.21, 0);
+    elbow.add(cuff);
+
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.082, 0.068), skinMat);
+    hand.position.set(0, -0.26, 0);
     elbow.add(hand);
   }
 
@@ -140,10 +177,10 @@ export class SkaterCharacter {
     const rootPivot = new THREE.Group();
     this.pelvis.add(rootPivot);
 
-    const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 10), pantsMat);
+    const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.086, 10, 10), pantsMat);
     rootPivot.add(hipJoint);
 
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, this.THIGH_LEN, 12), pantsMat);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, this.THIGH_LEN, 12), pantsMat);
     thigh.position.set(0, -this.THIGH_LEN / 2, 0);
     thigh.castShadow = true;
     rootPivot.add(thigh);
@@ -152,10 +189,11 @@ export class SkaterCharacter {
     midPivot.position.set(0, -this.THIGH_LEN, 0);
     rootPivot.add(midPivot);
 
-    const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), pantsMat);
+    const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 10), pantsMat);
     midPivot.add(kneeJoint);
 
-    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.066, this.SHIN_LEN, 12), pantsMat);
+    // Широкие скейтерские штанины (чуть расклешенные к кедам)
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.084, this.SHIN_LEN, 12), pantsMat);
     shin.position.set(0, -this.SHIN_LEN / 2, 0);
     shin.castShadow = true;
     midPivot.add(shin);
@@ -164,12 +202,22 @@ export class SkaterCharacter {
     endPivot.position.set(0, -this.SHIN_LEN, 0);
     midPivot.add(endPivot);
 
-    const upperShoe = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.056, 0.22), shoeMat);
-    upperShoe.position.set(0, -0.022, -0.035);
+    // Скейтерский кед (основной корпус, белый мысок, шнуровка, язычок и белая подошва)
+    const upperShoe = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.054, 0.21), shoeMat);
+    upperShoe.position.set(0, -0.022, -0.032);
     upperShoe.castShadow = true;
     endPivot.add(upperShoe);
 
-    const whiteSole = new THREE.Mesh(new THREE.BoxGeometry(0.106, 0.02, 0.224), soleMat);
+    const toeCap = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.036, 0.065), soleMat);
+    toeCap.position.set(0, -0.032, -0.115);
+    endPivot.add(toeCap);
+
+    const laces = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.012, 0.075), soleMat);
+    laces.position.set(0, 0.006, -0.055);
+    laces.rotation.x = 0.22;
+    endPivot.add(laces);
+
+    const whiteSole = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.022, 0.232), soleMat);
     whiteSole.position.set(0, -0.05, -0.035);
     endPivot.add(whiteSole);
 
@@ -208,7 +256,6 @@ export class SkaterCharacter {
     const idleBob = snap.isGrounded && snap.speed < 0.4 ? Math.sin(elapsedSec * 2.4) * 0.015 : 0;
     const roadVib = snap.isGrounded && snap.speed > 1.0 ? Math.sin(elapsedSec * 22.0) * 0.008 * Math.min(1, snap.speed / 12) : 0;
 
-    // 1. Высота таза и смещение центра масс (на тейл при Ollie, на ноуз при Nollie)
     const baseCrouch = 0.095;
     let airTuck = 0;
     if (!snap.isGrounded) {
@@ -244,7 +291,6 @@ export class SkaterCharacter {
     this.curPelvisRot.lerp(targetPelvisRot, blend);
     this.pelvis.rotation.set(this.curPelvisRot.x, this.curPelvisRot.y, this.curPelvisRot.z);
 
-    // 2. Торс и голова
     const gPitch = grabPose ? grabPose.pitch * tweakMult : 0;
     const gRoll = grabPose ? grabPose.roll * tweakMult : 0;
     const armLift = grabPose ? grabPose.armLift * tweakMult : 0;
@@ -266,7 +312,6 @@ export class SkaterCharacter {
     this.curHeadRot.lerp(targetHeadRot, blend);
     this.headGroup.rotation.set(this.curHeadRot.x, this.curHeadRot.y, this.curHeadRot.z);
 
-    // 3. Ступни (IK целевые точки с быстрым откликом на щелчок и плавным возвратом)
     const frontBoltWorld = new THREE.Vector3(0, 0.06, -0.21);
     const backBoltWorld = new THREE.Vector3(0, 0.06, 0.22);
 
@@ -312,12 +357,10 @@ export class SkaterCharacter {
     this.curFrontFootYaw = THREE.MathUtils.lerp(this.curFrontFootYaw, targetFrontYaw, blend);
     this.curBackFootYaw = THREE.MathUtils.lerp(this.curBackFootYaw, 0, blend);
 
-    // Колени при глубоком приседе естественно разводятся наружу
     const kneeSpread = 1 + squat * 1.1;
     solveTwoBoneLegIK(this.legFront, new THREE.Vector3(-0.085, -0.02, 0), frontTargetLocal, -kneeSpread, this.curFrontFootYaw);
     solveTwoBoneLegIK(this.legBack, new THREE.Vector3(0.085, -0.02, 0), backTargetLocal, kneeSpread, this.curBackFootYaw);
 
-    // 4. Руки (замах вниз при приседе ollie_antici -> взмах вверх при Pop -> баланс при посадке)
     const targetArmL = new THREE.Vector3(0.12, 0, 0.24);
     const targetArmR = new THREE.Vector3(-0.12, 0, -0.24);
     let targetElbowL = -0.45;
@@ -347,7 +390,6 @@ export class SkaterCharacter {
       targetArmR.set(-swing * 0.68, 0, -0.24);
       targetElbowR = -0.58;
     } else if (snap.isGrounded && snap.crouch > 0.15) {
-      // ollie_antici: руки опускаются к коленям для замаха
       targetArmL.set(-0.28, 0, 0.14);
       targetArmR.set(-0.28, 0, -0.14);
       targetElbowL = -0.35;
