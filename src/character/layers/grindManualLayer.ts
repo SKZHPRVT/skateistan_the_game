@@ -71,11 +71,25 @@ export function evaluateGrindManualPose(
   const footLYaw = isGoofy ? backAngle : frontAngle;
   const footRYaw = isGoofy ? frontAngle : backAngle;
 
-  // Активная балансировка руками на периле / в мануале
+  // Активная балансировка руками или хват деки при GrindGrab (T_BluntGrindGrab)
   const armSpread = isGrind ? 0.88 : 0.74;
   const armTilt = balance * 0.48;
   const armLRot = new THREE.Vector3(0.18, 0, armSpread + armTilt);
   const armRRot = new THREE.Vector3(-0.18, 0, -armSpread + armTilt);
+  let elbowLX = -0.36;
+  let elbowRX = -0.36;
+
+  if (isGrind && snap.activeGrab) {
+    if (snap.grabSide === 'RT' || snap.grabSide === 'BOTH') {
+      armRRot.set(-0.92, 0, -0.22);
+      elbowRX = -0.72;
+      armLRot.set(0.24, 0, 1.05);
+    } else {
+      armLRot.set(-0.92, 0, 0.22);
+      elbowLX = -0.72;
+      armRRot.set(0.24, 0, -1.05);
+    }
+  }
 
   return {
     pelvisPos,
@@ -87,8 +101,8 @@ export function evaluateGrindManualPose(
     footLYaw,
     footRYaw,
     armLRot,
-    elbowLX: -0.36,
+    elbowLX,
     armRRot,
-    elbowRX: -0.36
+    elbowRX
   };
 }

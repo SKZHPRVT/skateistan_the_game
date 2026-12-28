@@ -129,7 +129,9 @@ export class SetTrickAnalyzer {
           let matched = false;
           if (this.cb.isAirborne()) {
             matched = this.analyzeAirFlick();
-            this.cb.onGrab(null, false);
+            if (!this.ltPressed && !this.rtPressed) {
+              this.cb.onGrab(null, false);
+            }
           } else {
             matched = this.analyzeGroundFlick();
           }
@@ -171,10 +173,10 @@ export class SetTrickAnalyzer {
       this.cb.onCrouchChange(0, 0);
     }
 
-    if (holdMs > 280) {
-      if (ny < -0.24 && ny > -0.60 && Math.abs(nx) < 0.35) {
+    if (holdMs > 260) {
+      if (ny < -0.24 && Math.abs(nx) < 0.38) {
         this.setManual('MANUAL');
-      } else if (ny > 0.24 && ny < 0.60 && Math.abs(nx) < 0.35) {
+      } else if (ny > 0.24 && Math.abs(nx) < 0.38) {
         this.setManual('NOSE_MANUAL');
       } else {
         this.setManual('NONE');

@@ -240,13 +240,17 @@ export class BoardPhysicsEngine {
   public triggerAirLateFlip(lateTrick: TrickDefinition) {
     if (this.isGrounded || this.activeRail || this.isOffBoard) return;
     this.isCaught = false;
+    const isFingerFlip = this.activeGrab !== null;
+    const prefix = isFingerFlip ? 'Fingerflip ' : 'Late ';
+    const bonusPts = isFingerFlip ? 350 : lateTrick.points;
+
     if (!this.pendingTrick) {
-      this.pendingTrick = lateTrick;
+      this.pendingTrick = { ...lateTrick, name: `${prefix}${lateTrick.name}`, points: bonusPts };
     } else {
       this.pendingTrick = {
         ...this.pendingTrick,
-        name: `${this.pendingTrick.name} Late ${lateTrick.name}`,
-        points: this.pendingTrick.points + lateTrick.points
+        name: `${this.pendingTrick.name} + ${prefix}${lateTrick.name}`,
+        points: this.pendingTrick.points + bonusPts
       };
     }
     this.targetFlipX += lateTrick.flipX;
@@ -435,6 +439,17 @@ export class BoardPhysicsEngine {
       const targetRailYaw = dirSign < 0 ? 0 : Math.PI;
       this.yaw = THREE.MathUtils.lerp(this.yaw, targetRailYaw, Math.min(1, dt * 16));
 
+      // GrindGrab (T_BluntGrindGrab из Skate 3): хват деки рукой на слайдах при зажатии LT/RT
+      const isSlideTrick = Math.abs(this.activeGrind.yawY) > 0.8;
+      if (isSlideTrick && (input.ltPressed || input.rtPressed)) {
+        if (!this.activeGrab) {
+          this.activeGrab = this.activeGrind.pitchX < 0 ? TRICK_CATALOG.GRAB_NOSEGRAB : TRICK_CATALOG.GRAB_TAILGRAB;
+          events.onGrindTick(120);
+        }
+      } else if (this.activeGrab) {
+        this.activeGrab = null;
+      }
+
       this.boardRoll = this.grindBalance * 0.30;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -this.grindBalance * 0.45, dt * 8);
       events.onGrindTick(Math.round(speedAlongRail * 0.55));
@@ -619,7 +634,13 @@ export class BoardPhysicsEngine {
           this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * SK8_CONSTANTS.manualCorrectiveForce) * dt;
           this.manualBalance = THREE.MathUtils.clamp(this.manualBalance, -0.95, 0.95);
           const sign = input.manual === 'MANUAL' ? 1 : -1;
-          targetPitch += sign * (0.24 + this.manualBalance * 0.08);
+          const isManualBraking = input.manual === 'MANUAL' && input.crouch > 0.72;
+          if (isManualBraking) {
+            this.vel.multiplyScalar(Math.max(0, 1 - 2.6 * dt));
+            targetPitch += 0.34; // Тейл касается бетона (ManualBrake)
+          } else {
+            targetPitch += sign * (0.24 + this.manualBalance * 0.08);
+          }
         } else {
           if (this.prevManualType !== 'NONE' && this.manualElapsed > 0.35) {
             const mName = this.prevManualType === 'MANUAL' ? 'Manual' : 'Nose Manual';
