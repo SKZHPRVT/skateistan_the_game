@@ -464,8 +464,12 @@ export class BoardPhysicsEngine {
       this.boardYawOffset = 0;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.2, dt * 10);
 
-      if (this.pos.x < this.parkBounds.minX) this.pos.x = this.parkBounds.minX;
-      if (this.pos.x > this.parkBounds.maxX) this.pos.x = this.parkBounds.maxX;
+      if (this.pos.x < this.parkBounds.minX) { this.pos.x = this.parkBounds.minX; this.vel.x = Math.max(0, this.vel.x); }
+      if (this.pos.x > this.parkBounds.maxX) { this.pos.x = this.parkBounds.maxX; this.vel.x = Math.min(0, this.vel.x); }
+      if (this.pos.z < this.parkBounds.minZ) { this.pos.z = this.parkBounds.minZ; this.vel.z = Math.max(0, this.vel.z); }
+      if (this.pos.z > this.parkBounds.maxZ) { this.pos.z = this.parkBounds.maxZ; this.vel.z = Math.min(0, this.vel.z); }
+      if (this.pos.z < this.parkBounds.minZ) { this.pos.z = this.parkBounds.minZ; this.vel.z = Math.max(0, this.vel.z); }
+      if (this.pos.z > this.parkBounds.maxZ) { this.pos.z = this.parkBounds.maxZ; this.vel.z = Math.min(0, this.vel.z); }
       return;
     }
 

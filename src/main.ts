@@ -860,7 +860,7 @@ async function bootstrap() {
         renderer.setSize(curW, curH);
       }
       audio.update(snap, frameDt);
-      camRig.update(camera, snap, frameDt);
+      camRig.update(camera, snap, frameDt, world);
       renderer.render(scene, camera);
     }
   );

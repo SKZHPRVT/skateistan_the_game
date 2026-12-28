@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { SkaterSnapshot } from '../core/types';
 import { SK8_CONSTANTS } from '../physics/constants';
 
@@ -30,13 +31,21 @@ export class SkateCameraRig {
     return Math.atan2(Math.sin(to - from), Math.cos(to - from));
   }
 
-  public update(camera: THREE.PerspectiveCamera, snap: SkaterSnapshot, frameDt: number) {
+  private clampAboveGeometry(world: RAPIER.World | undefined, x: number, y: number, z: number, minClearance: number): number {
+    if (!world) return Math.max(y, minClearance);
+    const originY = Math.max(y + 6.0, 8.0);
+    const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(ray, originY + 5.0, true);
+    if (!hit) return Math.max(y, minClearance);
+    const surfY = originY - hit.timeOfImpact;
+    return Math.max(y, surfY + minClearance);
+  }
+
+  public update(camera: THREE.PerspectiveCamera, snap: SkaterSnapshot, frameDt: number, world?: RAPIER.World) {
     const dt = Math.min(frameDt, 0.05);
     const speedRatio = Math.min(1, snap.speed / SK8_CONSTANTS.maxSpeed);
     const horizSpeed = Math.hypot(snap.vel.x, snap.vel.z);
 
-    // Канон Skate 3: в воздухе камера оператора НЕ крутится на 360/540 вместе со скейтером,
-    // а летит вдоль вектора скорости (vel) и плавно доворачивает уже после приземления!
     let targetCourseYaw = snap.yaw;
     if (!snap.isOffBoard) {
       if (horizSpeed > 1.2) {
@@ -60,26 +69,30 @@ export class SkateCameraRig {
     const rightX = Math.cos(camYaw);
     const rightZ = -Math.sin(camYaw);
 
-    const dist = this.lowCamMode ? 2.38 + speedRatio * 0.45 : 3.45 + speedRatio * 0.65;
+    const dist = this.lowCamMode ? 2.45 + speedRatio * 0.45 : 3.55 + speedRatio * 0.65;
     const height = this.lowCamMode
-      ? 0.88 + speedRatio * 0.12 - snap.landingCompress * 0.14
-      : 1.65 - snap.landingCompress * 0.12;
-    const lookY = this.lowCamMode ? 0.70 : 0.88;
+      ? 0.96 + speedRatio * 0.14 - snap.landingCompress * 0.12
+      : 1.72 - snap.landingCompress * 0.10;
+    const lookY = this.lowCamMode ? 0.72 : 0.90;
 
-    const desiredPos = new THREE.Vector3(
-      snap.pos.x + Math.sin(camYaw) * dist + rightX * this.lateralShift,
-      snap.pos.y + height,
-      snap.pos.z + Math.cos(camYaw) * dist + rightZ * this.lateralShift
-    );
+    const desiredX = snap.pos.x + Math.sin(camYaw) * dist + rightX * this.lateralShift;
+    const desiredZ = snap.pos.z + Math.cos(camYaw) * dist + rightZ * this.lateralShift;
+    const rawDesiredY = snap.pos.y + height;
+    const safeDesiredY = this.clampAboveGeometry(world, desiredX, rawDesiredY, desiredZ, 0.56);
+
     const desiredLook = new THREE.Vector3(snap.pos.x, snap.pos.y + lookY, snap.pos.z);
 
     const xzAlpha = 1 - Math.exp(-(this.lowCamMode ? 14 : 11) * dt);
-    const yAlpha = 1 - Math.exp(-(!snap.isGrounded ? 8.5 : 13.5) * dt);
-    const lookAlpha = 1 - Math.exp(-18 * dt);
+    const yRate = !snap.isGrounded && snap.vel.y < 0 ? 16.5 : 13.5;
+    const yAlpha = 1 - Math.exp(-yRate * dt);
+    const lookAlpha = 1 - Math.exp(-20 * dt);
 
-    this.smoothPos.x = THREE.MathUtils.lerp(this.smoothPos.x, desiredPos.x, xzAlpha);
-    this.smoothPos.z = THREE.MathUtils.lerp(this.smoothPos.z, desiredPos.z, xzAlpha);
-    this.smoothPos.y = THREE.MathUtils.lerp(this.smoothPos.y, desiredPos.y, yAlpha);
+    this.smoothPos.x = THREE.MathUtils.lerp(this.smoothPos.x, desiredX, xzAlpha);
+    this.smoothPos.z = THREE.MathUtils.lerp(this.smoothPos.z, desiredZ, xzAlpha);
+    this.smoothPos.y = THREE.MathUtils.lerp(this.smoothPos.y, safeDesiredY, yAlpha);
+    // Жёсткий барьер: камера НИКОГДА не уходит под геометрию рамп, вертов и подиумов
+    this.smoothPos.y = this.clampAboveGeometry(world, this.smoothPos.x, this.smoothPos.y, this.smoothPos.z, 0.52);
+
     this.smoothLook.lerp(desiredLook, lookAlpha);
 
     camera.position.copy(this.smoothPos);

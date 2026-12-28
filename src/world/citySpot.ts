@@ -379,11 +379,11 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   const tmpC = new THREE.Color();
 
   function sampleUpperPool(x: number, z: number): number {
-    const d1 = Math.hypot((x - 13.5) / 5.2, (z - -28.0) / 6.2);
-    const d2 = Math.hypot((x - 20.5) / 4.5, (z - -35.5) / 5.5);
+    const d1 = Math.hypot((x - 13.5) / 5.8, (z - -27.5) / 6.8);
+    const d2 = Math.hypot((x - 20.5) / 5.0, (z - -35.5) / 6.0);
     const dMin = Math.min(d1, d2);
     if (dMin < 1.0) {
-      return 0.65 + 1.95 * (dMin * dMin);
+      return 1.15 + 1.45 * (dMin * dMin);
     }
     return 2.60;
   }
@@ -409,7 +409,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
       const b = a + 1;
       const c = (iz + 1) * stride + ix;
       const d = c + 1;
-      pIdx.push(a, c, b, b, c, d);
+      pIdx.push(a, b, c, b, d, c);
     }
   }
   const poolGeom = new THREE.BufferGeometry();
@@ -424,6 +424,18 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
 
   const poolRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
   world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(pPos), new Uint32Array(pIdx)).setFriction(0.015), poolRb);
+
+  // Жёлтый трубчатый коупинг по периметру пула на подиуме (y = 2.62м)
+  const poolRimPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const ang = (i / 48) * Math.PI * 2;
+    const rx = 16.5 + Math.cos(ang) * 7.8;
+    const rz = -31.0 + Math.sin(ang) * 8.6;
+    poolRimPts.push(new THREE.Vector3(rx, 2.62, rz));
+  }
+  const poolRimCurve = new THREE.CatmullRomCurve3(poolRimPts, true);
+  const poolRimMesh = new THREE.Mesh(new THREE.TubeGeometry(poolRimCurve, 64, 0.055, 8, true), yellowSteelMat);
+  scene.add(poolRimMesh);
 
   // Внешние стены подиума с граффити
   addBox(0.3, 2.6, 32, 30.05, 1.3, -30, graffitiMat);
@@ -588,6 +600,48 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   }
   addCylinderRail(20.4, 1.65, 0.52, -23.0, -27.2, goldMat, darkMat, 2);
 
+  // Дополнительные фигуры во 2-м парке: пирамида с флэт-баром, двойной мануал-пад и грайнд-боксы
+  addBox(6.0, 0.75, 4.0, -18.0, 0.375, 8.0, concreteMat, 0, true, steelMat, ['left', 'right']);
+  addWedgeRamp(6.0, 0.75, 4.5, -18.0, 14.5, -1, concreteMat);
+  addWedgeRamp(6.0, 0.75, 4.5, -18.0, 1.5, 1, concreteMat);
+  addCylinderRail(-18.0, 1.12, 1.12, 6.0, 10.0, goldMat, darkMat, 2);
+
+  addBox(3.2, 0.28, 10.0, 16.0, 0.14, 8.0, darkMat, 0, true, steelMat, ['left', 'right']);
+  addBox(1.6, 0.54, 10.0, 18.4, 0.27, 8.0, brickMat, 0, true, steelMat, ['left']);
+
+  // Сплошной периметр Парка №2: бетонный парапет, забор, деревья и здания вокруг
+  addBox(84, 1.4, 0.5, 0, 0.7, -72.2, darkMat, 0, true);
+  addBox(84, 1.4, 0.5, 0, 0.7, 24.2, darkMat, 0, true);
+  addBox(0.5, 1.4, 96, -40.2, 0.7, -24, darkMat, 0, true);
+  addBox(0.5, 1.4, 96, 40.2, 0.7, -24, darkMat, 0, true);
+
+  const p2Dummy = new THREE.Object3D();
+  const p2Bld = new THREE.InstancedMesh(new THREE.BoxGeometry(11, 1, 13), new THREE.MeshLambertMaterial({ color: 0x475569 }), 20);
+  const p2Trk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.26, 2.6, 6), new THREE.MeshLambertMaterial({ color: 0x78350f }), 20);
+  const p2Crw = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.7, 0), new THREE.MeshLambertMaterial({ color: 0x15803d }), 20);
+  let p2i = 0;
+  for (let z = -70; z <= 22; z += 11) {
+    [-1, 1].forEach((side) => {
+      if (p2i >= 20) return;
+      const bh = 11 + (Math.abs(z * 5) % 14);
+      p2Dummy.position.set(side * 50, bh / 2, z);
+      p2Dummy.scale.set(1, bh, 1);
+      p2Dummy.updateMatrix();
+      p2Bld.setMatrixAt(p2i, p2Dummy.matrix);
+
+      p2Dummy.scale.set(1, 1, 1);
+      p2Dummy.position.set(side * 43, 1.3, z - 2);
+      p2Dummy.updateMatrix();
+      p2Trk.setMatrixAt(p2i, p2Dummy.matrix);
+
+      p2Dummy.position.set(side * 43, 3.4, z - 2);
+      p2Dummy.updateMatrix();
+      p2Crw.setMatrixAt(p2i, p2Dummy.matrix);
+      p2i++;
+    });
+  }
+  scene.add(p2Bld, p2Trk, p2Crw);
+
   return rails;
 }
 
@@ -661,6 +715,20 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
     });
   }
   scene.add(buildings, trunks, crowns);
+
+  // Дополнительные фигуры в 3-м парке: A-Frame трамплин с центральным рейлом + двойной грайнд-бокс + периметр
+  addBox(4.8, 0.65, 3.6, 0, 0.325, -28.0, darkMat, 0, true, steelMat, ['left', 'right']);
+  addWedgeRamp(4.8, 0.65, 4.2, 0, -22.0, -1, concreteMat);
+  addWedgeRamp(4.8, 0.65, 4.2, 0, -34.0, 1, concreteMat);
+  addCylinderRail(0, 0.65, 1.02, -22.0, -26.2, goldMat, darkMat, 2);
+  addCylinderRail(0, 1.02, 1.02, -26.2, -29.8, goldMat, darkMat, 2);
+  addCylinderRail(0, 1.02, 0.65, -29.8, -34.0, goldMat, darkMat, 2);
+
+  // Сплошной периметр ограждения и фонарей по краям 3-го парка (никаких пустот)
+  addBox(56, 1.2, 0.4, 0, 0.6, -52.2, darkMat, 0, true);
+  addBox(56, 1.2, 0.4, 0, 0.6, 28.2, darkMat, 0, true);
+  addBox(0.4, 1.2, 80, -28.2, 0.6, -12, darkMat, 0, true);
+  addBox(0.4, 1.2, 80, 28.2, 0.6, -12, darkMat, 0, true);
 
   return rails;
 }
