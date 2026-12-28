@@ -1,0 +1,164 @@
+import * as THREE from 'three';
+import { SkaterSnapshot } from '../../core/types';
+import { SkaterPoseTargets } from '../skaterMotionGraph';
+
+/**
+ * Слой №1 MotionGraph (Skate 3): Locomotion (49 узлов передвижения по земле)
+ * Idle, Cruise, LeftPush, RightPush, PushFromFakie, HardTurn, KickTurn,
+ * FakieTurn, LeftSlide/RightSlide (Powerslide), Brake, AutoPump, Revert.
+ */
+export function evaluateLocomotionPose(
+  snap: SkaterSnapshot,
+  elapsedSec: number,
+  standEuler: THREE.Euler,
+  deckPos: THREE.Vector3
+): SkaterPoseTargets {
+  const isGoofy = snap.isGoofy;
+  const stanceSign = isGoofy ? -1 : 1;
+  const deckYaw = standEuler.y;
+
+  const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
+  const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
+
+  const footLWorld = isGoofy ? backBolt.clone() : frontBolt.clone();
+  const footRWorld = isGoofy ? frontBolt.clone() : backBolt.clone();
+
+  const speedNorm = Math.min(1, snap.speed / 17.0);
+  const isKickturn = snap.speed < 1.35 && Math.abs(snap.steer) > 0.12 && !snap.isPushing;
+  const isHardTurn = snap.speed >= 1.35 && Math.abs(snap.steer) > 0.15 && !snap.isPowersliding;
+  const isBraking = !snap.isPushing && snap.speed > 0.5 && snap.crouch === 0 && snap.boardPitch < -0.02 && snap.vel.z > 0.1 && false; // резерв под FootBrake
+
+  // Базовая микро-динамика (Idle / Cruise)
+  const idleBreath = snap.speed < 0.4 ? Math.sin(elapsedSec * 2.2) * 0.015 : 0;
+  const roadVib = snap.speed > 0.8 ? Math.sin(elapsedSec * (16 + speedNorm * 16)) * 0.006 * speedNorm : 0;
+  const hardTurnDip = isHardTurn ? Math.pow(Math.abs(snap.steer), 1.3) * 0.085 : 0;
+  const powerslideSquat = snap.isPowersliding ? 0.14 : 0;
+
+  // 1. Цикл толчка: LeftPush (Goofy) / RightPush (Regular) / PushFromFakie (Switch)
+  let pushCrouch = 0;
+  let pushPelvisTurn = 0;
+  let pushLeanFwd = 0;
+  if (snap.isPushing) {
+    const p = snap.pushPhase; // 0..1
+    const strideZ = Math.cos(p * Math.PI * 2); // +1 спереди -> -1 сзади
+    // Подошва касается асфальта в фазе 0.25..0.72
+    const isFootOnGround = p >= 0.25 && p <= 0.72;
+    const footY = isFootOnGround
+      ? 0.026
+      : 0.026 + Math.sin(((p < 0.25 ? p + 0.28 : p - 0.72) / 0.53) * Math.PI) * 0.115;
+
+    // Сгибание опорного колена в момент отталкивания
+    pushCrouch = isFootOnGround ? Math.sin(((p - 0.25) / 0.47) * Math.PI) * 0.095 : 0.035;
+    pushPelvisTurn = -stanceSign * 0.76;
+    pushLeanFwd = 0.26 + pushCrouch * 0.8;
+
+    if (isGoofy) {
+      footLWorld.set(-0.235, footY, -0.02 - strideZ * 0.29);
+    } else {
+      footRWorld.set(0.235, footY, -0.02 - strideZ * 0.29);
+    }
+  }
+
+  // 2. Позиция таза (Pelvis)
+  const baseSquat = 0.105;
+  const squat = Math.min(
+    0.36,
+    baseSquat + snap.crouch * 0.23 + snap.landingCompress * 0.25 + hardTurnDip + powerslideSquat + pushCrouch + idleBreath + roadVib
+  );
+
+  // В HardTurn таз смещается внутрь дуги, в Powerslide — отклоняется назад от заноса
+  const lateralPelvisShift = snap.isPowersliding
+    ? -snap.steer * 0.16
+    : snap.steer * (0.06 + speedNorm * 0.055);
+
+  const pelvisPos = new THREE.Vector3(
+    lateralPelvisShift,
+    0.82 + deckPos.y - squat,
+    snap.crouch * snap.crouchBias * 0.09 + (snap.isPushing ? -0.04 : 0)
+  );
+
+  const pelvisYaw = stanceSign * 1.28 + pushPelvisTurn + deckYaw * 0.88 + snap.upperBodyYaw * 0.38;
+  const pelvisRoll = snap.isPowersliding
+    ? snap.steer * 0.34
+    : -snap.steer * (0.18 + speedNorm * 0.16);
+
+  const pelvisRot = new THREE.Vector3(
+    snap.boardPitch * 0.38 + pushLeanFwd * 0.35,
+    pelvisYaw,
+    pelvisRoll
+  );
+
+  // 3. Торс (Spine) и Голова (Head) — HardTurn / KickTurn / Powerslide / Cruise
+  const kickturnLead = isKickturn ? -snap.steer * 0.42 : 0;
+  const forwardLean = 0.14 + squat * 0.85 + pushLeanFwd + snap.landingCompress * 0.24 + (snap.isPowersliding ? 0.18 : 0);
+
+  const spineRot = new THREE.Vector3(
+    forwardLean,
+    -stanceSign * 0.28 + snap.upperBodyYaw * 0.72 + kickturnLead,
+    snap.isPowersliding ? snap.steer * 0.24 : -snap.steer * (0.14 + speedNorm * 0.12)
+  );
+
+  const headRot = new THREE.Vector3(
+    -forwardLean * 0.72 + 0.06,
+    -pelvisYaw + stanceSign * 0.28 - snap.upperBodyYaw * 0.55 - kickturnLead * 0.6,
+    -pelvisRoll * 0.35
+  );
+
+  // 4. Углы стоп на деке
+  const frontAngle = -stanceSign * 0.42 + deckYaw * 0.25;
+  const backAngle = -stanceSign * 1.48 + deckYaw * 0.25;
+  const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.05 : frontAngle);
+  const footRYaw = isGoofy ? (snap.isPushing ? -0.05 : frontAngle) : backAngle;
+
+  // 5. Естественная скейтерская постановка рук (Lead Arm вперед по курсу, Trail Arm назад)
+  const armLRot = new THREE.Vector3(isGoofy ? -0.25 : 0.30, 0, 0.30);
+  let elbowLX = isGoofy ? -0.50 : -0.60;
+  const armRRot = new THREE.Vector3(isGoofy ? 0.30 : -0.25, 0, -0.30);
+  let elbowRX = isGoofy ? -0.60 : -0.50;
+
+  if (snap.isPushing) {
+    // Активный мах руками в противофазе толчковой ноге (LeftPush / RightPush)
+    const armSwing = Math.cos(snap.pushPhase * Math.PI * 2) * stanceSign;
+    armLRot.set(armSwing * 0.78, 0, 0.24);
+    elbowLX = -0.64;
+    armRRot.set(-armSwing * 0.78, 0, -0.24);
+    elbowRX = -0.64;
+  } else if (snap.isPowersliding) {
+    // Широкий баланс руками при слайде (LeftSlide / RightSlide)
+    armLRot.set(0.22, 0, 0.88 + snap.steer * 0.25);
+    elbowLX = -0.35;
+    armRRot.set(-0.22, 0, -0.88 + snap.steer * 0.25);
+    elbowRX = -0.35;
+  } else if (snap.crouch > 0.15) {
+    // AnticInto / AnticCyc (подготовка к щелчку): руки собраны перед коленями
+    armLRot.set(-0.34, 0, 0.16);
+    elbowLX = -0.42;
+    armRRot.set(-0.34, 0, -0.16);
+    elbowRX = -0.42;
+  } else {
+    // HardTurn / Cruise / Landing: руки компенсируют крен дуги и сжатие приземления
+    const carveArm = snap.steer * (0.22 + speedNorm * 0.18);
+    const landFlare = snap.landingCompress * 0.68;
+    armLRot.z += carveArm + landFlare;
+    armRRot.z += carveArm - landFlare;
+    if (isHardTurn) {
+      armLRot.x += snap.steer * 0.18;
+      armRRot.x -= snap.steer * 0.18;
+    }
+  }
+
+  return {
+    pelvisPos,
+    pelvisRot,
+    spineRot,
+    headRot,
+    footLWorld,
+    footRWorld,
+    footLYaw,
+    footRYaw,
+    armLRot,
+    elbowLX,
+    armRRot,
+    elbowRX
+  };
+}
