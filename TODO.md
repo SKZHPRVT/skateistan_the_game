@@ -10,7 +10,7 @@
 - [x] **1.3. Прогрессивный разгон толчками (`PushAttempts`) + кнопка `PUSH` под правый палец** (`src/physics/boardPhysics.ts` + `src/main.ts`).
 - [x] **1.4. Инерция подвесок (`Truck Lean -> Turn`) + мертвая зона левого стика + `Foot Brake`** (`src/physics/boardPhysics.ts`).
 - [x] **1.5. Пампинг радиусов и скатов (`Pumping` / `Pump Force`)** (`src/physics/boardPhysics.ts`).
-- [ ] **1.6. Выравнивание доски по углу склона при приземлении (`Landed Slope Match`) + `Speed Conservation Force` на выходе из радиуса** (`src/physics/boardPhysics.ts`).
+- [x] **1.6. Выравнивание доски по углу склона при приземлении (`Landed Slope Match`) + `Speed Conservation Force` на выходе из радиуса** (`src/physics/boardPhysics.ts`).
 
 ---
 

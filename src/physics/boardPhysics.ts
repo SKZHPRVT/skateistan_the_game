@@ -567,12 +567,24 @@ export class BoardPhysicsEngine {
         this.isCaught = false;
         this.landingCompress = Math.min(1, impactSpeed / 12.0);
 
+        // Landed Slope Match: выравниваем угол деки строго по склону приземления
+        this.boardPitch = -landGround.slopePitch;
+
         if (this.isVertAir && Math.abs(landGround.slopePitch) > 0.15) {
           this.yaw += Math.PI;
           const exitForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-          const rollOutSpeed = Math.min(SK8_CONSTANTS.maxSpeed, Math.max(6.5, impactSpeed * 0.9));
+          const rollOutSpeed = Math.min(SK8_CONSTANTS.maxSpeed, Math.max(6.5, impactSpeed * SK8_CONSTANTS.speedConservationForce));
           this.vel.set(exitForward.x * rollOutSpeed, 0, exitForward.z * rollOutSpeed);
         } else {
+          // Speed Conservation Force: переводим часть вертикальной энергии падения в накат вниз по скату
+          if (landGround.slopePitch > 0.08 && impactSpeed > 1.5) {
+            const landForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+            const slopeBoost = Math.sin(landGround.slopePitch) * impactSpeed * SK8_CONSTANTS.speedConservationForce * 0.55;
+            this.vel.addScaledVector(landForward, slopeBoost);
+            if (this.vel.length() > SK8_CONSTANTS.maxSpeed) {
+              this.vel.setLength(SK8_CONSTANTS.maxSpeed);
+            }
+          }
           this.vel.y = 0;
         }
         this.isVertAir = false;
