@@ -68,14 +68,22 @@ async function bootstrap() {
       .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
       #btn-lt { left: 26px; bottom: 154px; }
       #btn-rt { right: 26px; bottom: 154px; }
-      #btn-foot {
+      #btn-push {
         position: fixed; right: 154px; bottom: 26px; z-index: 8;
+        width: 56px; height: 56px; border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.65); background: rgba(56, 189, 248, 0.48);
+        color: #fff; font-weight: 900; font-size: 11px;
+        display: flex; align-items: center; justify-content: center; touch-action: none;
+      }
+      #btn-foot {
+        position: fixed; right: 158px; bottom: 92px; z-index: 8;
         width: 46px; height: 46px; border-radius: 50%;
         border: 1.5px solid rgba(255,255,255,0.42); background: rgba(16, 185, 129, 0.45);
         color: #fff; font-weight: 900; font-size: 10px;
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
+      #btn-push.active, #btn-push:active { background: rgba(56, 189, 248, 0.95); color: #0f172a; transform: scale(0.94); }
 
       #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
       #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
@@ -132,6 +140,7 @@ async function bootstrap() {
     <div id="balance-meter"><div id="balance-needle"></div></div>
     <div class="trig-btn" id="btn-lt">LT</div>
     <div class="trig-btn" id="btn-rt">RT</div>
+    <div id="btn-push">PUSH</div>
     <div id="btn-foot">FOOT</div>
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
@@ -525,6 +534,18 @@ async function bootstrap() {
       showBanner(tr.name.toUpperCase(), '#34d399');
     });
   };
+  let pushBtnHeld = false;
+  const btnPush = document.getElementById('btn-push')!;
+  const setPushBtn = (pressed: boolean) => {
+    pushBtnHeld = pressed;
+    btnPush.classList.toggle('active', pressed);
+  };
+  btnPush.addEventListener('touchstart', (e) => { e.preventDefault(); setPushBtn(true); }, { passive: false });
+  btnPush.addEventListener('touchend', (e) => { e.preventDefault(); setPushBtn(false); }, { passive: false });
+  btnPush.addEventListener('touchcancel', () => setPushBtn(false));
+  btnPush.addEventListener('mousedown', () => setPushBtn(true));
+  btnPush.addEventListener('mouseup', () => setPushBtn(false));
+
   document.getElementById('btn-foot')!.addEventListener('touchstart', (e) => { e.preventDefault(); triggerFoot(); }, { passive: false });
   document.getElementById('btn-foot')!.addEventListener('click', triggerFoot);
 
@@ -556,6 +577,7 @@ async function bootstrap() {
       steer,
       crouch: crouchInput,
       crouchBias: crouchBiasInput,
+      pushHeld: pushBtnHeld || !!keys['KeyX'] || !!keys['ShiftLeft'],
       manual: manualState,
       coffin: analyzer.ltPressed && analyzer.rtPressed && !skate.activeGrab,
       ltPressed: analyzer.ltPressed,
