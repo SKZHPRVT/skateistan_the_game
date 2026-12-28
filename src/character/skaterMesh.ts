@@ -272,7 +272,6 @@ export class SkaterCharacter {
     const fastBlend = 1 - Math.exp(-32 * Math.min(dt, 0.05));
 
     if (snap.isOffBoard) {
-      this.root.position.set(0, 0, 0);
       this.root.rotation.set(0, 0, 0);
 
       const walkSwing = Math.sin(snap.walkPhase * Math.PI * 2);
@@ -316,9 +315,8 @@ export class SkaterCharacter {
     }
 
     if (snap.state === 'COFFIN') {
-      this.root.position.set(0, 0.16, 0.04);
       this.root.rotation.set(-Math.PI / 2.08, sideSign * (Math.PI * 0.45), 0);
-      this.pelvis.position.set(0, 0.72, 0);
+      this.pelvis.position.set(0, 0.24, 0.04);
       this.spine.rotation.set(0, 0, 0);
       this.headGroup.rotation.set(0.35, 0, 0);
       solveTwoBoneLegIK(this.legFront, new THREE.Vector3(-0.085, -0.02, 0), new THREE.Vector3(-0.09, -0.76, -0.15), -1);
@@ -326,7 +324,6 @@ export class SkaterCharacter {
       return;
     }
 
-    this.root.position.set(0, 0, 0);
     this.root.rotation.set(snap.airPitchSpin, 0, snap.boardRoll * 0.65);
 
     const idleBob = snap.isGrounded && snap.speed < 0.4 ? Math.sin(elapsedSec * 2.4) * 0.015 : 0;
