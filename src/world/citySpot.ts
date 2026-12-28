@@ -40,7 +40,7 @@ function createGraffitiTexture(): THREE.CanvasTexture {
   ctx.font = '900 54px sans-serif';
   ctx.lineWidth = 8;
   ctx.strokeStyle = '#090d16';
-  const tags = ['SKATE', 'FLOW', '3DDD', 'BELGOROD', 'VERT', 'OLLIE'];
+  const tags = ['SKATE', 'FLOW', 'GRIND', 'STYLE', 'VERT', 'OLLIE'];
   tags.forEach((tag, idx) => {
     const tx = 40 + idx * 165;
     const ty = 145 + (idx % 2 === 0 ? -18 : 22);
@@ -751,13 +751,25 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   addCurvedRail(-11.5, 10.0, -14.0, -2.4, 0.52, neonPinkMat, darkSlateMat, 7);
   addJumpVehicle(11.5, -20.0, false, neonPinkMat, tealRampMat, neonCyanMat);
 
-  // Разноцветные арт-стены с граффити и неоновые арки над стадионом (Парк №2)
+  // Разноцветные арт-стены, неоновые арки стадиона и грузовой контейнер с трамплином (Парк №2)
   const graffitiWallMat = new THREE.MeshStandardMaterial({ map: createGraffitiTexture(), roughness: 0.78 });
-  const neonLimeMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x4d7c0f, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.25 });
-  const neonPurpleMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.25 });
+  const neonLimeMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x4d7c0f, emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.25 });
+  const neonPurpleMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.25 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.3, metalness: 0.7, roughness: 0.2 });
   addBox(74, 2.4, 0.4, 0, 1.2, -68.8, graffitiWallMat, 0, false);
   addBox(0.4, 2.4, 90, -36.8, 1.2, -24, graffitiWallMat, 0, false);
-  addCylinderRail(-18.5, 0.55, 0.55, 4.0, 16.0, neonLimeMat, darkSlateMat, 3);
+
+  // Светящиеся неоновые порталы-арки над центральным халфпайпом
+  for (const archZ of [-60, -36]) {
+    addBox(0.45, 7.2, 0.45, -11.4, 3.6, archZ, neonCyanMat, 0, false);
+    addBox(0.45, 7.2, 0.45, 11.4, 3.6, archZ, neonPinkMat, 0, false);
+    addBox(23.2, 0.45, 0.45, 0, 7.2, archZ, goldTrimMat, 0, false);
+  }
+
+  // Морской скейт-контейнер слева на старте (с заездом по трамплину на крышу и грайндами по краям!)
+  addBox(2.8, 1.45, 7.5, -22.5, 0.725, 8.0, neonPurpleMat, 0, true, neonLimeMat, ['left', 'right']);
+  addWedgeRamp(2.8, 1.45, 5.4, -22.5, 17.2, -1, tealRampMat, neonLimeMat, ['left', 'right']);
+  addCylinderRail(-16.5, 0.55, 0.55, 4.0, 16.0, neonLimeMat, darkSlateMat, 3);
   addBox(2.4, 0.34, 8.0, 18.5, 0.17, 6.0, neonPurpleMat, 0, true, neonCyanMat, ['left', 'right']);
 
   // Сплошной 4-сторонний периметр стадиона
@@ -825,10 +837,21 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   addBox(0.8, 2.6, 110, -27.8, 1.3, -17, terracottaMat, 0, true);
   addBox(0.8, 2.6, 110, 27.8, 1.3, -17, terracottaMat, 0, true);
 
-  // Разноцветные пляжные арт-муралы, мятные/сиреневые рейлы и граффити на стенах Венис-Бич (Парк №3)
+  // Океанский берег, пляж, спасательная вышка Венис-Бич, мятные/сиреневые рейлы и граффити (Парк №3)
   const veniceGraffitiMat = new THREE.MeshStandardMaterial({ map: createGraffitiTexture(), roughness: 0.78 });
   const mintMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.55, roughness: 0.25 });
   const violetMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, metalness: 0.55, roughness: 0.25 });
+  const oceanWaterMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.35 });
+  const beachSandMat = new THREE.MeshLambertMaterial({ color: 0xfde047 });
+
+  // Пляж и бирюзовый океан вдоль правого борта набережной
+  addBox(36, 0.4, 160, 46, -0.35, -18, beachSandMat, 0, false);
+  addBox(60, 0.3, 180, 92, -0.45, -18, oceanWaterMat, 0, false);
+
+  // Знаменитая голубая спасательная вышка Venice Beach Lifeguard Tower на пляже
+  addBox(3.6, 2.8, 3.6, 33.5, 1.4, -22.0, turquoiseMat, 0, true);
+  addBox(4.4, 0.35, 4.4, 33.5, 2.95, -22.0, sunGoldMat, 0, true);
+
   addBox(0.4, 2.4, 108, -27.2, 1.2, -17, veniceGraffitiMat, 0, false);
   addBox(0.4, 2.4, 108, 27.2, 1.2, -17, veniceGraffitiMat, 0, false);
   addCylinderRail(11.2, 0.54, 0.54, 6.0, 18.0, mintMat, terracottaMat, 3);

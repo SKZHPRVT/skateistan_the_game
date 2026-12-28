@@ -970,7 +970,7 @@ export class BoardPhysicsEngine {
           const isXRail = r.xStart !== undefined && r.xEnd !== undefined && Math.abs(r.xEnd - r.xStart) > Math.abs(r.zEnd - r.zStart);
           if (isXRail) {
             // В чистом верт-вылете не залипаем в коупинг при спуске, если игрок специально не зажал стик вбок для коупинг-грайнда
-            if (this.isVertAir && Math.abs(input.steer) < 0.35) continue;
+            if (this.isVertAir) continue;
             const xMin = Math.min(r.xStart!, r.xEnd!);
             const xMax = Math.max(r.xStart!, r.xEnd!);
             if (this.pos.x >= xMin && this.pos.x <= xMax && Math.abs(this.pos.z - r.zStart) < 0.72 && Math.abs(this.pos.y - r.yStart) < 0.75) {
