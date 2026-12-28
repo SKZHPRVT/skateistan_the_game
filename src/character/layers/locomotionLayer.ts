@@ -61,20 +61,20 @@ export function evaluateLocomotionPose(
     const isFootOnGround = p >= 0.26 && p <= 0.74;
 
     if (p < 0.24) {
-      // Фаза 1: вынос толчковой ноги с тейла (+0.21) к передней подвеске (-0.12)
+      // Фаза 1: вынос ноги вперед (-0.34) с высоким подъемом колена вперед
       const t = p / 0.24;
-      footZ = THREE.MathUtils.lerp(0.21, -0.12, t);
-      footY = 0.052 + Math.sin(t * Math.PI) * 0.075;
+      footZ = THREE.MathUtils.lerp(0.18, -0.34, t);
+      footY = 0.052 + Math.sin(t * Math.PI) * 0.095;
     } else if (p <= 0.74) {
-      // Фаза 2: плотный толчок подошвой по асфальту от передней подвески (-0.12) назад за тейл (+0.38)
+      // Фаза 2: прокат стопы спереди (-0.34) назад (+0.24) — колени смотрят строго вперед (-Z)!
       const t = (p - 0.24) / 0.50;
-      footZ = THREE.MathUtils.lerp(-0.12, 0.38, t);
+      footZ = THREE.MathUtils.lerp(-0.34, 0.24, t);
       footY = 0.025;
     } else {
-      // Фаза 3: возврат ноги сзади (+0.38) на тейл (+0.21)
+      // Фаза 3: возврат стопы с (+0.24) на тейл (+0.18)
       const t = (p - 0.74) / 0.26;
-      footZ = THREE.MathUtils.lerp(0.38, 0.21, t);
-      footY = 0.025 + Math.sin(t * Math.PI) * 0.095;
+      footZ = THREE.MathUtils.lerp(0.24, 0.18, t);
+      footY = 0.025 + Math.sin(t * Math.PI) * 0.085;
     }
 
     pushCrouch = isFootOnGround ? Math.sin(((p - 0.24) / 0.50) * Math.PI) * 0.135 : 0.045;
@@ -82,11 +82,9 @@ export function evaluateLocomotionPose(
     pushLeanFwd = 0.32 + pushCrouch * 0.95;
 
     if (isGoofy) {
-      // Goofy: правая опорная на переднем болте (-0.215), левая задняя толкается слева (-0.235) — без перекреста ног!
-      footLWorld.set(-0.235, footY, footZ);
-    } else {
-      // Regular: левая опорная на переднем болте (-0.215), правая задняя толкается справа (+0.235) — без перекреста ног!
       footRWorld.set(0.235, footY, footZ);
+    } else {
+      footLWorld.set(-0.235, footY, footZ);
     }
   }
 
