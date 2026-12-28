@@ -701,33 +701,35 @@ export class BoardPhysicsEngine {
       const newForward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       const newRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
-      const cosSlope = Math.max(0.35, Math.cos(ground.slopePitch));
-      this.vel.x = newForward.x * forwardSpeed * cosSlope + newRight.x * lateralSpeed;
-      this.vel.z = newForward.z * forwardSpeed * cosSlope + newRight.z * lateralSpeed;
+      // Сохраняем полную скорость заезда на радиусы и пандусы (без обрезки cosSlope)
+      const slopeMoveScale = ground.slopePitch < -0.15 ? 0.82 : Math.max(0.55, Math.cos(ground.slopePitch));
+      this.vel.x = newForward.x * forwardSpeed * slopeMoveScale + newRight.x * lateralSpeed;
+      this.vel.z = newForward.z * forwardSpeed * slopeMoveScale + newRight.z * lateralSpeed;
 
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      const reachedVertCoping = ground.slopePitch < -0.38 && Math.abs(forwardSpeed) > 4.0 && this.pos.y > 2.6 && nextGround.slopePitch > -0.15;
-      const launchedFunbox = ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 4.0 && this.pos.y <= 2.6 && nextGround.slopePitch > -0.08;
+      // Вылет вверх с коупинга квотерпайпа / халфпайпа (когда доехали до верхней площадки y > 2.2 и склон выровнялся)
+      const reachedVertCoping = ground.slopePitch < -0.35 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 2.2 && nextGround.slopePitch > -0.12;
+      // Перелет с вершины фанбокса / спайна / трамплина (когда склон переходит в горизонталь или спуск)
+      const launchedFunbox = ground.slopePitch < -0.13 && Math.abs(forwardSpeed) > 4.2 && this.pos.y > 0.65 && this.pos.y <= 2.2 && nextGround.slopePitch > -0.04;
+
       if (reachedVertCoping) {
-        // Вылет строго над коупингом верт-халфпайпа!
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
-        this.vel.y = Math.abs(forwardSpeed) * 0.96;
-        this.expectedAirDuration = Math.max(0.65, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
-        this.vel.x *= 0.16;
-        this.vel.z *= 0.16;
+        this.vel.y = Math.max(6.8, Math.abs(forwardSpeed) * 1.05);
+        this.expectedAirDuration = Math.max(0.75, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
+        this.vel.x *= 0.14;
+        this.vel.z *= 0.14;
       } else if (launchedFunbox) {
-        // Перелет через вершину фанбокса или спайна боула с сохранением горизонтальной скорости!
         this.isGrounded = false;
         this.isVertAir = false;
         this.airElapsed = 0;
-        this.vel.y = Math.max(2.6, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.95);
-        this.expectedAirDuration = Math.max(0.45, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
+        this.vel.y = Math.max(3.2, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.05);
+        this.expectedAirDuration = Math.max(0.50, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
         this.isGrounded = false;
         this.airElapsed = 0;

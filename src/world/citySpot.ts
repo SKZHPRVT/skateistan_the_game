@@ -21,7 +21,7 @@ function createDepthMaterial(
   tileRows: number,
   repeatX: number,
   repeatY: number,
-  bumpScale = 0.015,
+  bumpScale = 0.006,
   roughness = 0.80
 ): THREE.MeshStandardMaterial {
   const size = 512;
@@ -230,8 +230,8 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     // Сплошные боковые стенки рампы
     const sideDepth = Math.abs(backZ - profile[0].z);
     const sideCenterZ = (backZ + profile[0].z) / 2;
-    addBox(0.24, lipY, sideDepth, xL + 0.12, lipY / 2, sideCenterZ, darkSteelMat);
-    addBox(0.24, lipY, sideDepth, xR - 0.12, lipY / 2, sideCenterZ, darkSteelMat);
+    addBox(0.24, lipY - 0.04, sideDepth - 0.06, xL - 0.12, (lipY - 0.04) / 2, sideCenterZ, darkSteelMat);
+    addBox(0.24, lipY - 0.04, sideDepth - 0.06, xR + 0.12, (lipY - 0.04) / 2, sideCenterZ, darkSteelMat);
 
     // Двусторонний набор треугольников для Rapier Trimesh (гарантированный hit луча под любым углом)
     const doubleIndices: number[] = [...indices];

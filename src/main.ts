@@ -225,9 +225,9 @@ async function bootstrap() {
   const camera = new THREE.PerspectiveCamera(75, initW / initH, 0.1, 200);
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   } catch {
-    renderer = new THREE.WebGLRenderer({ antialias: false });
+    renderer = new THREE.WebGLRenderer({ antialias: true });
   }
   renderer.setSize(initW, initH);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -245,6 +245,8 @@ async function bootstrap() {
   sun.shadow.camera.right = d;
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
+  sun.shadow.bias = -0.0008;
+  sun.shadow.normalBias = 0.035;
   scene.add(sun);
 
   let world = new RAPIER.World({ x: 0, y: SK8_CONSTANTS.gravity, z: 0 });
