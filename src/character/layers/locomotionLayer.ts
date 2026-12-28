@@ -26,8 +26,8 @@ export function evaluateLocomotionPose(
 
   const isIdleOnGround = !snap.isPushing && snap.speed < 0.35 && snap.crouch < 0.15;
   if (isIdleOnGround) {
-    // Левая нога на дороге слева от скейта, правая строго на передних болтах скейта (не справа от него!)
-    footLWorld.set(-0.16, 0.025, 0.08);
+    // Левая нога на дороге слева (-0.185), правая строго по центру деки на передних болтах (0, 0.052, -0.215)
+    footLWorld.set(-0.185, 0.025, 0.06);
     footRWorld.set(0, 0.052, -0.215);
   }
 
@@ -105,9 +105,11 @@ export function evaluateLocomotionPose(
     baseSquat + snap.crouch * 0.23 + snap.landingCompress * 0.25 + hardTurnDip + powerslideSquat + pushCrouch + idleBreath + roadVib
   );
 
-  const lateralPelvisShift = snap.isPowersliding
+  // В покое и при толчке смещаем таз влево (-0.095 / -0.085), чтобы правое бедро было строго над скейтом, а левое над дорогой!
+  const standOffShift = isIdleOnGround ? -0.095 : snap.isPushing ? -0.085 : 0;
+  const lateralPelvisShift = standOffShift + (snap.isPowersliding
     ? -snap.steer * 0.16
-    : snap.steer * (0.06 + speedNorm * 0.055);
+    : snap.steer * (0.06 + speedNorm * 0.055));
 
   const pelvisPos = new THREE.Vector3(
     lateralPelvisShift,

@@ -13,7 +13,7 @@ export function evaluateGrindManualPose(
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
   const isGoofy = snap.isGoofy !== snap.isSwitch;
-  const stanceSign = isGoofy ? 1 : -1;
+  const stanceSign = isGoofy ? -1 : 1;
   const deckYaw = standEuler.y;
   const isGrind = snap.state === 'GRINDING';
 
