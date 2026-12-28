@@ -75,7 +75,9 @@ export class BoardPhysicsEngine {
   public isDarkCatch = false;
 
   public activeRail: RailSegment | null = null;
-  private activeGrind: GrindPreset = GRIND_CATALOG[0];
+  private activeGrind: GrindPreset = GRIND_CATALOG.GRIND_FS_50_50;
+  private grindElapsed = 0;
+  private grindStartZ = 0;
   private railCooldownUntil = 0;
   private grindBalance = 0;
 
@@ -274,23 +276,27 @@ export class BoardPhysicsEngine {
     const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
-    // 1. Грайнд / Слайд
+    // 1. Грайнд / Слайд (GrindAlignForce + GrindBalanceForce + 0.25s стабилизация из skater.vlt @ 0x840)
     if (this.activeRail) {
       this.airProgress = 0;
       this.popSnapPitch = 0;
+      this.grindElapsed += dt;
       const r = this.activeRail;
       const zMin = Math.min(r.zStart, r.zEnd);
       const zMax = Math.max(r.zStart, r.zEnd);
 
-      const wobble = Math.sin(now * 0.006) * 0.35;
-      this.grindBalance += (this.grindBalance * 1.4 + wobble + input.steer * SK8_CONSTANTS.grindBalanceForce) * dt;
+      // Сложность баланса зависит от техничности грайнда (50-50 стабильнее Crooked/Bluntslide)
+      const techDifficulty = Math.max(0.85, this.activeGrind.points / 220);
+      const graceFactor = this.grindElapsed < 0.25 ? 0.35 : 1.0;
+      const wobble = Math.sin(now * 0.0065) * 0.32 * techDifficulty * graceFactor;
+      this.grindBalance += (this.grindBalance * 1.25 * graceFactor + wobble + input.steer * SK8_CONSTANTS.grindBalanceForce) * dt;
 
       if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.15) {
-        const hopSide = Math.sign(this.grindBalance || input.steer) * 2.3;
+        const hopSide = Math.sign(this.grindBalance || input.steer) * 2.35;
         this.activeRail = null;
         this.railCooldownUntil = now + 420;
         this.vel.addScaledVector(right, hopSide);
-        this.vel.y = 2.0;
+        this.vel.y = 2.1;
         this.isGrounded = false;
         this.boardYawOffset = 0;
         return;
@@ -300,19 +306,24 @@ export class BoardPhysicsEngine {
       const railY = r.yStart + (r.yEnd - r.yStart) * t;
       const slopeDeltaY = r.yEnd - r.yStart;
       const railLen = Math.max(0.1, Math.hypot(r.zEnd - r.zStart, slopeDeltaY));
-      const slopeAccel = -(slopeDeltaY / railLen) * 14.0;
+      const slopeAccel = -(slopeDeltaY / railLen) * 14.5;
 
       const dirSign = this.vel.z <= 0 ? -1 : 1;
-      const speedAlongRail = Math.max(2.8, Math.abs(this.vel.z) + (slopeAccel * dirSign - SK8_CONSTANTS.slideFrictionForce) * dt);
+      const speedAlongRail = Math.max(2.9, Math.abs(this.vel.z) + (slopeAccel * dirSign - SK8_CONSTANTS.slideFrictionForce) * dt);
 
-      this.pos.x = r.x;
+      // Плавное затягивание на ось рейла без рывка (GrindAlignForce)
+      this.pos.x = THREE.MathUtils.lerp(this.pos.x, r.x, Math.min(1, dt * 26));
       this.pos.y = railY + 0.08;
       this.pos.z += dirSign * speedAlongRail * dt;
       this.vel.set(0, 0, dirSign * speedAlongRail);
 
-      this.boardRoll = this.grindBalance * 0.32;
+      // Выравниваем корпус вдоль перилы (ось Z: yaw = 0 при движении в -Z или PI при движении в +Z)
+      const targetRailYaw = dirSign < 0 ? 0 : Math.PI;
+      this.yaw = THREE.MathUtils.lerp(this.yaw, targetRailYaw, Math.min(1, dt * 16));
+
+      this.boardRoll = this.grindBalance * 0.30;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -this.grindBalance * 0.45, dt * 8);
-      events.onGrindTick(Math.round(speedAlongRail * 0.5));
+      events.onGrindTick(Math.round(speedAlongRail * 0.55));
       return;
     }
 
@@ -589,11 +600,13 @@ export class BoardPhysicsEngine {
                 events.onLandTrick(this.pendingTrick.name, this.pendingTrick.points, true);
                 this.pendingTrick = null;
               }
+              this.grindElapsed = 0;
+              this.grindStartZ = this.pos.z;
               if (this.isDarkCatch) {
                 this.isDarkCatch = false;
-                this.activeGrind = { name: 'BS Darkslide', points: 400, pitchX: 0, yawY: Math.PI / 2, rollZ: Math.PI };
+                this.activeGrind = GRIND_CATALOG.GRIND_BS_DARKSLIDE;
               } else {
-                this.activeGrind = this.selectGrind(input.steer, input.throttle);
+                this.activeGrind = this.selectGrind(r, input.steer, input.throttle, input.crouchBias);
               }
               events.onGrindStart(this.activeGrind.name, this.activeGrind.points);
               return;
@@ -678,12 +691,55 @@ export class BoardPhysicsEngine {
     if (this.pos.x > 21.2) { this.pos.x = 21.2; this.vel.x = Math.min(0, this.vel.x); }
   }
 
-  private selectGrind(steer: number, throttle: number): GrindPreset {
-    if (throttle > 0.45) return GRIND_CATALOG[2];
-    if (throttle < -0.45) return GRIND_CATALOG[1];
-    if (steer < -0.45) return GRIND_CATALOG[3];
-    if (steer > 0.45) return GRIND_CATALOG[4];
-    return GRIND_CATALOG[Math.floor(Math.random() * GRIND_CATALOG.length)];
+  /**
+   * Детерминированный FS / BS выбор из 33 грайндов и слайдов (skater.bin GRIND_CLASS)
+   * по стороне захода, стойке (Regular / Goofy), углу деки и стикам.
+   */
+  private selectGrind(r: RailSegment, steer: number, throttle: number, crouchBias: number): GrindPreset {
+    const dirSign = this.vel.z <= 0 ? -1 : 1;
+    const effectiveGoofy = this.isGoofy !== this.switchStance;
+    // В Regular при движении в -Z грудь смотрит вправо (+X): рейл справа (r.x >= pos.x) = FS
+    const chestDirX = (effectiveGoofy ? -1 : 1) * (-dirSign);
+    const railSideX = r.x >= this.pos.x ? 1 : -1;
+    const isFS = chestDirX === railSideX;
+    const prefix = isFS ? 'GRIND_FS_' : 'GRIND_BS_';
+
+    // Угол поворота деки относительно направления движения вдоль рейла
+    const railYaw = dirSign < 0 ? 0 : Math.PI;
+    const relYaw = Math.atan2(Math.sin(this.yaw - railYaw), Math.cos(this.yaw - railYaw));
+    const isCrossBoard = Math.abs(Math.sin(relYaw)) > 0.58;
+
+    const pitchInput = Math.abs(crouchBias) > 0.2 ? -crouchBias : throttle;
+
+    if (isCrossBoard) {
+      // Слайды доской (Boardslide, Lipslide, Tailslide, Noseslide, Bluntslide, Noseblunt)
+      if (pitchInput < -0.45 && Math.abs(steer) > 0.45) return GRIND_CATALOG[prefix + 'BLUNT_SLIDE'];
+      if (pitchInput > 0.45 && Math.abs(steer) > 0.45) return GRIND_CATALOG[prefix + 'NOSE_BLUNT'];
+      if (pitchInput < -0.35) return GRIND_CATALOG[prefix + 'TAIL_SLIDE'];
+      if (pitchInput > 0.35) return GRIND_CATALOG[prefix + 'NOSE_SLIDE'];
+      // Если развернулся лицом/спиной через перилу (Lipslide vs Boardslide)
+      const crossedOver = (isFS && relYaw * railSideX > 0) || (!isFS && relYaw * railSideX < 0);
+      return GRIND_CATALOG[prefix + (crossedOver ? 'LIP_SLIDE' : 'BOARD_SLIDE')];
+    }
+
+    // Грайнд подвесками (50-50, 5-0, Nosegrind, Crooked, Overcrook, Feeble, Smith, Salad, Willy)
+    const inwardSteer = steer * railSideX > 0.35;
+    const outwardSteer = steer * railSideX < -0.35;
+
+    if (pitchInput > 0.35) {
+      if (inwardSteer) return GRIND_CATALOG[prefix + 'CROOKED'];
+      if (outwardSteer) return GRIND_CATALOG[prefix + 'OVER_CROOKED'];
+      return GRIND_CATALOG[prefix + 'NOSE'];
+    }
+    if (pitchInput < -0.35) {
+      if (inwardSteer) return GRIND_CATALOG[prefix + 'SMITH'];
+      if (outwardSteer) return GRIND_CATALOG[prefix + 'FEEBLE'];
+      return GRIND_CATALOG[prefix + '5_0'];
+    }
+    if (inwardSteer) return GRIND_CATALOG[prefix + 'WILLY'];
+    if (outwardSteer) return GRIND_CATALOG[prefix + 'SALAD'];
+
+    return GRIND_CATALOG[prefix + '50_50'];
   }
 
   public getSnapshot(input: FrameInput, isBailing: boolean): SkaterSnapshot {

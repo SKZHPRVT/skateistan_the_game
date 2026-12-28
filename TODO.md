@@ -25,9 +25,9 @@
 ## БЛОК 3. Все 36 грайндов и слайдов `FS / BS` из `skater.bin` (`GRIND_CLASS`)
 В эталоне (`docs/REFERENCE_AUDIT.md`) присутствуют все **36 парных Frontside/Backside грайндов и слайдов**:
 `GRIND_BS_50_50, GRIND_BS_5_0, GRIND_BS_BLUNT_SLIDE, GRIND_BS_BOARD_SLIDE, GRIND_BS_CROOKED, GRIND_BS_FEEBLE, GRIND_BS_LIP_SLIDE, GRIND_BS_NOSE, GRIND_BS_NOSE_BLUNT, GRIND_BS_NOSE_SLIDE, GRIND_BS_OVER_CROOKED, GRIND_BS_OVER_WILLY, GRIND_BS_SALAD, GRIND_BS_SMITH, GRIND_BS_TAIL_SLIDE, GRIND_BS_WILLY, GRIND_CLASS, GRIND_FS_50_50, GRIND_FS_5_0, GRIND_FS_BLUNT_SLIDE, GRIND_FS_BOARD_SLIDE, GRIND_FS_CROOKED, GRIND_FS_FEEBLE, GRIND_FS_LIP_SLIDE, GRIND_FS_NOSE, GRIND_FS_NOSE_BLUNT, GRIND_FS_NOSE_SLIDE, GRIND_FS_OVER_CROOKED, GRIND_FS_OVER_WILLY, GRIND_FS_SALAD, GRIND_FS_SMITH, GRIND_FS_TAIL_SLIDE, GRIND_FS_WILLY`
-- [ ] **3.1. Полный каталог всех 36 `FS / BS` грайндов и слайдов с точными углами деки (`pitchX`, `yawY`, `rollZ`)** (`src/tricks/trickCatalog.ts`).
-- [ ] **3.2. Детектор стороны захода `Frontside (FS)` vs `Backside (BS)` относительно стойки (`Regular / Goofy`) и положения стиков в момент захвата рейла (`GrindAlignForce` / `BoardSlide Align Force`)** (`src/physics/boardPhysics.ts`).
-- [ ] **3.3. Полноценный выход с грайнда (`Ollie out`, `Kickflip / 360 Flip / Shuvit out`, `Side hop`)** (`src/physics/boardPhysics.ts`).
+- [x] **3.1. Полный каталог всех 36 `FS / BS` грайндов и слайдов с точными углами деки (`pitchX`, `yawY`, `rollZ`)** (`src/tricks/trickCatalog.ts`).
+- [x] **3.2. Детектор стороны захода `Frontside (FS)` vs `Backside (BS)` относительно стойки (`Regular / Goofy`) и положения стиков в момент захвата рейла (`GrindAlignForce` / `BoardSlide Align Force`)** (`src/physics/boardPhysics.ts`).
+- [x] **3.3. Полноценный выход с грайнда (`Ollie out`, `Kickflip / 360 Flip / Shuvit out`, `Side hop`)** (`src/physics/boardPhysics.ts`).
 
 ---
 

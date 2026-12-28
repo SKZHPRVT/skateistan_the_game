@@ -218,15 +218,48 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
   }
 };
 
-export const GRIND_CATALOG: GrindPreset[] = [
-  { name: '50-50 Grind', points: 200, pitchX: 0, yawY: 0, rollZ: 0 },
-  { name: '5-0 Grind', points: 250, pitchX: 0.24, yawY: 0, rollZ: 0 },
-  { name: 'Nosegrind', points: 250, pitchX: -0.24, yawY: 0, rollZ: 0 },
-  { name: 'BS Boardslide', points: 220, pitchX: 0, yawY: Math.PI / 2, rollZ: 0 },
-  { name: 'FS Lipslide', points: 260, pitchX: 0, yawY: -Math.PI / 2, rollZ: 0 },
-  { name: 'FS Tailslide', points: 280, pitchX: 0.14, yawY: Math.PI / 2, rollZ: 0.08 },
-  { name: 'BS Noseslide', points: 280, pitchX: -0.14, yawY: -Math.PI / 2, rollZ: -0.08 },
-  { name: 'Crooked Grind', points: 320, pitchX: -0.22, yawY: 0.36, rollZ: 0.16 },
-  { name: 'BS Feeble', points: 300, pitchX: 0.18, yawY: -0.35, rollZ: -0.2 },
-  { name: 'FS Smith', points: 300, pitchX: 0.18, yawY: 0.35, rollZ: 0.2 }
-];
+export const GRIND_CATALOG: Record<string, GrindPreset> = {
+  // 50-50
+  GRIND_FS_50_50: { name: 'FS 50-50', points: 200, pitchX: 0, yawY: 0, rollZ: 0 },
+  GRIND_BS_50_50: { name: 'BS 50-50', points: 200, pitchX: 0, yawY: 0, rollZ: 0 },
+  // 5-0
+  GRIND_FS_5_0: { name: 'FS 5-0', points: 250, pitchX: 0.24, yawY: 0, rollZ: 0 },
+  GRIND_BS_5_0: { name: 'BS 5-0', points: 250, pitchX: 0.24, yawY: 0, rollZ: 0 },
+  // Nosegrind
+  GRIND_FS_NOSE: { name: 'FS Nosegrind', points: 250, pitchX: -0.24, yawY: 0, rollZ: 0 },
+  GRIND_BS_NOSE: { name: 'BS Nosegrind', points: 250, pitchX: -0.24, yawY: 0, rollZ: 0 },
+  // Crooked & Overcrook
+  GRIND_FS_CROOKED: { name: 'FS Crooked', points: 320, pitchX: -0.22, yawY: 0.36, rollZ: 0.16 },
+  GRIND_BS_CROOKED: { name: 'BS Crooked', points: 320, pitchX: -0.22, yawY: -0.36, rollZ: -0.16 },
+  GRIND_FS_OVER_CROOKED: { name: 'FS Overcrook', points: 350, pitchX: -0.22, yawY: -0.38, rollZ: -0.18 },
+  GRIND_BS_OVER_CROOKED: { name: 'BS Overcrook', points: 350, pitchX: -0.22, yawY: 0.38, rollZ: 0.18 },
+  // Feeble & Smith
+  GRIND_FS_FEEBLE: { name: 'FS Feeble', points: 300, pitchX: 0.18, yawY: 0.35, rollZ: 0.20 },
+  GRIND_BS_FEEBLE: { name: 'BS Feeble', points: 300, pitchX: 0.18, yawY: -0.35, rollZ: -0.20 },
+  GRIND_FS_SMITH: { name: 'FS Smith', points: 300, pitchX: 0.18, yawY: -0.35, rollZ: -0.20 },
+  GRIND_BS_SMITH: { name: 'BS Smith', points: 300, pitchX: 0.18, yawY: 0.35, rollZ: 0.20 },
+  // Salad & Willy & Overwilly
+  GRIND_FS_SALAD: { name: 'FS Salad', points: 320, pitchX: 0.20, yawY: 0.28, rollZ: 0.14 },
+  GRIND_BS_SALAD: { name: 'BS Salad', points: 320, pitchX: 0.20, yawY: -0.28, rollZ: -0.14 },
+  GRIND_FS_WILLY: { name: 'FS Willy', points: 310, pitchX: -0.18, yawY: 0.32, rollZ: 0.18 },
+  GRIND_BS_WILLY: { name: 'BS Willy', points: 310, pitchX: -0.18, yawY: -0.32, rollZ: -0.18 },
+  GRIND_FS_OVER_WILLY: { name: 'FS Overwilly', points: 340, pitchX: -0.18, yawY: -0.34, rollZ: -0.20 },
+  GRIND_BS_OVER_WILLY: { name: 'BS Overwilly', points: 340, pitchX: -0.18, yawY: 0.34, rollZ: 0.20 },
+  // Boardslide & Lipslide
+  GRIND_FS_BOARD_SLIDE: { name: 'FS Boardslide', points: 220, pitchX: 0, yawY: Math.PI / 2, rollZ: 0 },
+  GRIND_BS_BOARD_SLIDE: { name: 'BS Boardslide', points: 220, pitchX: 0, yawY: -Math.PI / 2, rollZ: 0 },
+  GRIND_FS_LIP_SLIDE: { name: 'FS Lipslide', points: 260, pitchX: 0, yawY: -Math.PI / 2, rollZ: 0.08 },
+  GRIND_BS_LIP_SLIDE: { name: 'BS Lipslide', points: 260, pitchX: 0, yawY: Math.PI / 2, rollZ: -0.08 },
+  // Tailslide & Noseslide
+  GRIND_FS_TAIL_SLIDE: { name: 'FS Tailslide', points: 280, pitchX: 0.14, yawY: Math.PI / 2, rollZ: 0.08 },
+  GRIND_BS_TAIL_SLIDE: { name: 'BS Tailslide', points: 280, pitchX: 0.14, yawY: -Math.PI / 2, rollZ: -0.08 },
+  GRIND_FS_NOSE_SLIDE: { name: 'FS Noseslide', points: 280, pitchX: -0.14, yawY: -Math.PI / 2, rollZ: -0.08 },
+  GRIND_BS_NOSE_SLIDE: { name: 'BS Noseslide', points: 280, pitchX: -0.14, yawY: Math.PI / 2, rollZ: 0.08 },
+  // Bluntslide & Noseblunt
+  GRIND_FS_BLUNT_SLIDE: { name: 'FS Bluntslide', points: 380, pitchX: 0.42, yawY: Math.PI / 2, rollZ: 0.14 },
+  GRIND_BS_BLUNT_SLIDE: { name: 'BS Bluntslide', points: 380, pitchX: 0.42, yawY: -Math.PI / 2, rollZ: -0.14 },
+  GRIND_FS_NOSE_BLUNT: { name: 'FS Noseblunt', points: 400, pitchX: -0.42, yawY: -Math.PI / 2, rollZ: -0.14 },
+  GRIND_BS_NOSE_BLUNT: { name: 'BS Noseblunt', points: 400, pitchX: -0.42, yawY: Math.PI / 2, rollZ: 0.14 },
+  // Darkslide
+  GRIND_BS_DARKSLIDE: { name: 'BS Darkslide', points: 420, pitchX: 0, yawY: Math.PI / 2, rollZ: Math.PI }
+};
