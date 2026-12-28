@@ -453,3 +453,182 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
 
   return rails;
 }
+
+
+/**
+ * Пресет №2: Стрит + Верт-Халфпайп Арена (большой 4.6м халфпайп, боул со спайном, A-Frame фанбокс и 8 ступеней)
+ */
+export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
+  const rails: RailSegment[] = [];
+  const concreteMat = createArchitecturalConcrete('#cbd5e1', 'rgba(71,85,105,0.45)', 4, 4, 18, 24, false);
+  const darkMat = createArchitecturalConcrete('#475569', 'rgba(30,41,59,0.5)', 4, 4, 8, 8, false);
+  const woodMat = createArchitecturalConcrete('#d97706', 'rgba(120,53,15,0.45)', 2, 8, 8, 5, false);
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.78, roughness: 0.22 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.18 });
+
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, rx = 0, edges: ('left' | 'right')[] = []) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = rx;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    const rb = world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation({ x: Math.sin(rx / 2), y: 0, z: 0, w: Math.cos(rx / 2) })
+    );
+    world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.02), rb);
+    for (const e of edges) {
+      const ex = e === 'left' ? x - w / 2 + 0.04 : x + w / 2 - 0.04;
+      const hd = (d / 2) * Math.cos(rx);
+      const dy = (d / 2) * Math.sin(rx);
+      const ty = (h / 2) * Math.cos(rx);
+      rails.push({ x: ex, yStart: y + ty + dy, yEnd: y + ty - dy, zStart: z - hd, zEnd: z + hd });
+    }
+  };
+
+  const rail = (x: number, ys: number, ye: number, zs: number, ze: number) => {
+    const len = Math.hypot(ze - zs, ye - ys);
+    const ang = Math.atan2(ye - ys, ze - zs);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, len, 10).rotateX(Math.PI / 2), goldMat);
+    mesh.position.set(x, (ys + ye) / 2, (zs + ze) / 2);
+    mesh.rotation.x = -ang;
+    scene.add(mesh);
+    box(0.07, ys, 0.07, x, ys / 2, zs + (ze > zs ? 0.2 : -0.2), darkMat);
+    box(0.07, ye, 0.07, x, ye / 2, ze - (ze > zs ? 0.2 : -0.2), darkMat);
+    rails.push({ x, yStart: ys, yEnd: ye, zStart: zs, zEnd: ze });
+  };
+
+  const qp = (x: number, zLip: number, w: number, h: number, r: number, dirZ: -1 | 1, mat: THREE.Material) => {
+    const segs = 28;
+    const effR = Math.max(r, h * 1.45);
+    const maxA = Math.min(Math.PI * 0.35, Math.acos(Math.max(0.08, 1 - h / effR)));
+    const pts: { y: number; z: number }[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * maxA;
+      pts.push({ y: effR * (1 - Math.cos(a)) - 0.01, z: zLip - dirZ * effR * (Math.sin(maxA) - Math.sin(a)) });
+    }
+    const lipY = pts[pts.length - 1].y;
+    const backZ = zLip + dirZ * 2.4;
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    const surf = [...pts, { y: lipY, z: backZ }];
+    for (let i = 0; i < surf.length; i++) {
+      pos.push(x - w / 2, surf[i].y, surf[i].z, x + w / 2, surf[i].y, surf[i].z);
+      uvs.push(0, i / 4, w / 3, i / 4);
+      if (i > 0) {
+        const b = (i - 1) * 2, c = i * 2;
+        if (dirZ === -1) idx.push(b, c, b + 1, b + 1, c, c + 1);
+        else idx.push(b, b + 1, c, b + 1, c + 1, c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true;
+    scene.add(m);
+    const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(pos), new Uint32Array(idx)).setFriction(0.012), rb);
+    const cop = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, w, 10).rotateZ(Math.PI / 2), steelMat);
+    cop.position.set(x, lipY + 0.02, zLip);
+    scene.add(cop);
+  };
+
+  box(84, 1, 120, 0, -0.5, -25, concreteMat);
+  rail(-3.6, 0.5, 0.5, -14, -2);
+  box(1.5, 0.48, 12, 3.8, 0.24, -8, darkMat, 0, ['left', 'right']);
+  // A-Frame Фанбокс с кинк-рейлом
+  box(7.4, 0.9, 5.6, 0, 0.45, -30, concreteMat, 0, ['left', 'right']);
+  box(7.4, 0.9, 6.2, 0, -0.02, -24.3, concreteMat, 0.155);
+  box(7.4, 0.9, 6.2, 0, -0.02, -35.7, concreteMat, -0.155);
+  rail(0, 0.44, 1.32, -21.8, -27.2);
+  rail(0, 1.32, 1.32, -27.2, -32.8);
+  rail(0, 1.32, 0.44, -32.8, -38.2);
+  // Верт-халфпайп 4.2м
+  qp(0, -68, 20, 4.2, 5.0, -1, woodMat);
+  qp(0, -46, 20, 4.2, 5.0, 1, woodMat);
+  qp(0, 22, 22, 3.4, 4.2, 1, woodMat);
+  // Левый боул со спайном
+  qp(-20, -52, 15, 3.4, 4.0, -1, concreteMat);
+  qp(-20, -29.2, 15, 2.4, 3.0, 1, concreteMat);
+  qp(-20, -28.8, 15, 2.4, 3.0, -1, concreteMat);
+  qp(-20, -6, 15, 3.4, 4.0, 1, concreteMat);
+  // Правый подиум со ступенями и хэндрейлом
+  box(11, 1.2, 10, 18, 0.6, -18, concreteMat, 0, ['left']);
+  box(11, 1.2, 7.6, 18, -0.02, -9.6, concreteMat, -0.165);
+  for (let i = 0; i < 7; i++) {
+    const sh = 1.2 - i * 0.17;
+    box(7, sh, 0.54, 16.5, sh / 2, -23.3 - i * 0.5, concreteMat);
+  }
+  rail(20.4, 1.65, 0.52, -23.0, -27.2);
+  return rails;
+}
+
+/**
+ * Пресет №3: Самый первый классический стрит-спот (флэт-рейл, мануал-пад, подиум со ступенями и 2 квотерпайпа)
+ */
+export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
+  const rails: RailSegment[] = [];
+  const asphaltMat = createArchitecturalConcrete('#334155', 'rgba(15,23,42,0.4)', 2, 4, 10, 40, false);
+  const concreteMat = createArchitecturalConcrete('#cbd5e1', 'rgba(71,85,105,0.45)', 4, 4, 10, 25, false);
+  const darkMat = createArchitecturalConcrete('#475569', 'rgba(30,41,59,0.5)', 4, 4, 6, 6, false);
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.78, roughness: 0.22 });
+
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, rx = 0, edges: ('left' | 'right')[] = []) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = rx;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    const rb = world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation({ x: Math.sin(rx / 2), y: 0, z: 0, w: Math.cos(rx / 2) })
+    );
+    world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.02), rb);
+    for (const e of edges) {
+      const ex = e === 'left' ? x - w / 2 + 0.04 : x + w / 2 - 0.04;
+      const hd = (d / 2) * Math.cos(rx);
+      const dy = (d / 2) * Math.sin(rx);
+      const ty = (h / 2) * Math.cos(rx);
+      rails.push({ x: ex, yStart: y + ty + dy, yEnd: y + ty - dy, zStart: z - hd, zEnd: z + hd });
+    }
+  };
+
+  box(16, 1, 180, 0, -0.5, -40, asphaltMat);
+  box(26, 1.18, 180, -21, -0.41, -40, concreteMat);
+  box(26, 1.18, 180, 21, -0.41, -40, concreteMat);
+  rails.push({ x: -8.02, yStart: 0.18, yEnd: 0.18, zStart: -120, zEnd: 40 });
+  rails.push({ x: 8.02, yStart: 0.18, yEnd: 0.18, zStart: -120, zEnd: 40 });
+
+  // Центральный флэт-рейл + мануал-пад
+  const rMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 13, 10).rotateX(Math.PI / 2), goldMat);
+  rMesh.position.set(-2.5, 0.52, -10);
+  scene.add(rMesh);
+  box(0.08, 0.52, 0.08, -2.5, 0.26, -3.8, darkMat);
+  box(0.08, 0.52, 0.08, -2.5, 0.26, -16.2, darkMat);
+  rails.push({ x: -2.5, yStart: 0.52, yEnd: 0.52, zStart: -16.5, zEnd: -3.5 });
+
+  box(2.2, 0.28, 10, 2.5, 0.14, -10, darkMat, 0, ['left', 'right']);
+
+  // Подиум со скатом и 6 ступенями + наклонный хэндрейл
+  box(8, 1.1, 10, 12.5, 0.73, -24, darkMat, 0, ['left']);
+  box(8, 1.1, 6.5, 12.5, 0.10, -16.2, concreteMat, -0.165);
+  for (let i = 0; i < 6; i++) {
+    const sh = 1.1 - i * 0.18;
+    box(5.5, sh, 0.6, 11.2, 0.18 + sh / 2, -29.3 - i * 0.55, concreteMat);
+  }
+  const hrLen = Math.hypot(3.8, 0.95);
+  const hrAng = Math.atan2(-0.95, -3.8);
+  const hrMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, hrLen, 10).rotateX(Math.PI / 2), goldMat);
+  hrMesh.position.set(14.5, 1.15, -30.9);
+  hrMesh.rotation.x = -hrAng;
+  scene.add(hrMesh);
+  rails.push({ x: 14.5, yStart: 1.62, yEnd: 0.68, zStart: -29.0, zEnd: -32.8 });
+
+  // Два квотерпайпа в торцах
+  box(16, 2.4, 4.5, 0, 0.85, -48, darkMat, 0.38);
+  box(16, 2.4, 4.5, 0, 0.85, 24, darkMat, -0.38);
+
+  return rails;
+}

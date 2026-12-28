@@ -14,7 +14,7 @@ import { SkateAudioEngine } from './audio/skateAudio';
 import { createDefaultDeckTexture, applyPhotoToDeck } from './world/deckCustom';
 import { buildSkateboardMesh } from './world/boardMesh';
 import { scanSpotFromPhoto } from './world/spotScanner';
-import { buildCityEnvironment } from './world/citySpot';
+import { buildCityEnvironment, buildVertArenaPark, buildClassicFirstSpot } from './world/citySpot';
 import { loadGlbSkatepark } from './world/parkLoader';
 
 window.addEventListener('error', (e) => {
@@ -158,9 +158,9 @@ async function bootstrap() {
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
     <div id="parks-dropdown">
-      <button class="park-opt" id="opt-park-glb">1. Shane's Backyard (GLB)</button>
-      <button class="park-opt" id="opt-park-3ddd">2. Граффити-Плаза + Пул (3D)</button>
-      <button class="park-opt" id="opt-park-upload">3. Загрузить свой .GLB...</button>
+      <button class="park-opt" id="opt-park-3ddd">1. Граффити-Плаза + Пул (Основной)</button>
+      <button class="park-opt" id="opt-park-vert">2. Стрит + Верт-Халфпайп Арена</button>
+      <button class="park-opt" id="opt-park-classic">3. Классический Стрит-Спот (Первый)</button>
     </div>
     <input type="file" id="park-input" accept=".glb,.gltf" style="display:none" />
     <input type="file" id="deck-input" accept="image/*" style="display:none" />
@@ -267,15 +267,10 @@ async function bootstrap() {
   window.addEventListener('mousedown', () => audio.unlock());
   let rails: RailSegment[] = [];
 
-  const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
-  if (defaultGlb) {
-    rails = defaultGlb.rails;
-    skate.setParkBounds(defaultGlb.bounds);
-    skate.setSpawn(defaultGlb.spawnPoint);
-  } else {
-    rails = buildCityEnvironment(world, scene);
-    world.step();
-  }
+  rails = buildCityEnvironment(world, scene);
+  world.step();
+  skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
+  skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
   camRig.snapTo(skate.pos, skate.yaw);
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
@@ -316,18 +311,6 @@ async function bootstrap() {
     });
   };
 
-  document.getElementById('opt-park-glb')!.addEventListener('click', async () => {
-    parksDropdown.classList.remove('open');
-    clearCurrentWorldObjects();
-    const glb = await loadGlbSkatepark('./park.glb', world, scene);
-    if (glb) {
-      rails = glb.rails;
-      skate.setParkBounds(glb.bounds);
-      skate.setSpawn(glb.spawnPoint);
-      showBanner("SHANE'S BACKYARD LOADED", '#38bdf8');
-    }
-  });
-
   document.getElementById('opt-park-3ddd')!.addEventListener('click', () => {
     parksDropdown.classList.remove('open');
     clearCurrentWorldObjects();
@@ -335,12 +318,27 @@ async function bootstrap() {
     world.step();
     skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
     skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
-    showBanner('GRAFFITI PLAZA & POOL LOADED', '#facc15');
+    showBanner('ГРАФФИТИ-ПЛАЗА + ПУЛ', '#facc15');
   });
 
-  document.getElementById('opt-park-upload')!.addEventListener('click', () => {
+  document.getElementById('opt-park-vert')!.addEventListener('click', () => {
     parksDropdown.classList.remove('open');
-    parkInput.click();
+    clearCurrentWorldObjects();
+    rails = buildVertArenaPark(world, scene);
+    world.step();
+    skate.parkBounds = { minX: -40, maxX: 40, minZ: -72, maxZ: 24 };
+    skate.setSpawn(new THREE.Vector3(0, 0.25, 10));
+    showBanner('СТРИТ + ВЕРТ-ХАЛФПАЙП АРЕНА', '#38bdf8');
+  });
+
+  document.getElementById('opt-park-classic')!.addEventListener('click', () => {
+    parksDropdown.classList.remove('open');
+    clearCurrentWorldObjects();
+    rails = buildClassicFirstSpot(world, scene);
+    world.step();
+    skate.parkBounds = { minX: -28, maxX: 28, minZ: -52, maxZ: 28 };
+    skate.setSpawn(new THREE.Vector3(0, 0.25, 14));
+    showBanner('КЛАССИЧЕСКИЙ СТРИТ-СПОТ', '#4ade80');
   });
   parkInput.addEventListener('change', async () => {
     const file = parkInput.files?.[0];
@@ -366,15 +364,10 @@ async function bootstrap() {
       hapticNotify('success');
       showBanner(`ПАРК ЗАГРУЖЕН (РЕЙЛОВ: ${rails.length})`, '#4ade80');
     } else {
-      const defaultGlb = await loadGlbSkatepark('./park.glb', world, scene);
-  if (defaultGlb) {
-    rails = defaultGlb.rails;
-    skate.setParkBounds(defaultGlb.bounds);
-    skate.setSpawn(defaultGlb.spawnPoint);
-  } else {
-    rails = buildCityEnvironment(world, scene);
-    world.step();
-  }
+      rails = buildCityEnvironment(world, scene);
+  world.step();
+  skate.parkBounds = { minX: -32, maxX: 32, minZ: -45, maxZ: 15 };
+  skate.setSpawn(new THREE.Vector3(-2, 0.15, 6));
       skate.reset();
     character.root.visible = true;
     boardGroup.visible = true;
