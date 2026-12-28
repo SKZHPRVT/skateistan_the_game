@@ -684,7 +684,9 @@ export class BoardPhysicsEngine {
       this.isPushing = false;
       this.airElapsed += dt;
       this.airProgress = THREE.MathUtils.clamp(this.airElapsed / Math.max(0.35, this.expectedAirDuration), 0.04, 0.98);
-      this.popSnapPitch = THREE.MathUtils.lerp(this.popSnapPitch, 0, dt * 8.5);
+      // Каноническое выравнивание олли (Ollie Leveling): в первые 25% полета ноуз задран вверх, на пике выравнивается, перед посадкой чуть опускается
+      const levelTarget = this.airProgress < 0.25 ? 0.42 : this.airProgress > 0.78 ? -0.14 : 0;
+      this.popSnapPitch = THREE.MathUtils.lerp(this.popSnapPitch, levelTarget, dt * 11.0);
 
       const nearWestWall = this.pos.x < -20.6 && this.vel.length() > 5.0 && this.pos.y > 0.4 && this.pos.y < 2.5;
       const nearEastWall = this.pos.x > 20.6 && this.vel.length() > 5.0 && this.pos.y > 0.4 && this.pos.y < 2.5;
@@ -826,8 +828,8 @@ export class BoardPhysicsEngine {
             const halfTurns = Math.round(this.bodyAirSpin / Math.PI);
             const snappedSpin = halfTurns * Math.PI;
             const snapDelta = snappedSpin - this.bodyAirSpin;
-            // Канон Skate 3 (B_LAND_NICE vs B_WIPE): если недокрут > 42° (0.73 рад) — скейтер падает (Wipeout)!
-            if (Math.abs(snapDelta) > 0.73) {
+            // Допуск приземления ±52° (0.91 рад): плавный докрут колесами при нормальном приземлении, бэйл только при посадке поперек
+            if (Math.abs(snapDelta) > 0.91) {
               events.onBail();
               this.pendingTrick = null;
               this.activeGrab = null;

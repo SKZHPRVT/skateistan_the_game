@@ -76,10 +76,13 @@ export function evaluateAirTrickPose(
   const footLYaw = isGoofy ? backAngle : frontAngle;
   const footRYaw = isGoofy ? frontAngle : backAngle;
 
-  // Взмах рук при щелчке и стабилизация в полете
-  const popFlare = snap.airProgress < 0.26 ? 0.42 : 0.18;
-  const armLRot = new THREE.Vector3(0.20, 0, 0.54 + popFlare);
-  const armRRot = new THREE.Vector3(-0.20, 0, -0.54 - popFlare);
+  // Мощный скейтерский взмах руками вверх при щелчке (Pop) и живая балансировка на пике полета
+  const popArc = Math.sin(Math.min(1, snap.airProgress / 0.55) * Math.PI);
+  const armSpread = 0.72 + popArc * 0.52;
+  const armFwd = -0.25 + popArc * 0.45;
+  const armLRot = new THREE.Vector3(armFwd, 0, armSpread);
+  const armRRot = new THREE.Vector3(armFwd * 0.6, 0, -armSpread);
+  const elbowBend = -0.62 + popArc * 0.24;
 
   return {
     pelvisPos,
@@ -91,8 +94,8 @@ export function evaluateAirTrickPose(
     footLYaw,
     footRYaw,
     armLRot,
-    elbowLX: -0.44,
+    elbowLX: elbowBend,
     armRRot,
-    elbowRX: -0.44
+    elbowRX: elbowBend
   };
 }

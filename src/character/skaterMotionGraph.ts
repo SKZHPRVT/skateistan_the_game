@@ -41,12 +41,17 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
   const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
   const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
 
+  // В Three.js дека вытянута вдоль оси Z, поэтому Kickflip / Heelflip — это бочка по оси Z (snap.flipX -> rollZ),
+  // с легким скейтерским наклоном ноуза во время крутки!
+  const isFlipping = Math.abs(snap.flipX) > 0.05;
+  const flipRocketPitch = isFlipping && !snap.isCaught ? Math.sin(snap.airProgress * Math.PI) * 0.22 : 0;
+
   return {
     pos: new THREE.Vector3(0, airLiftDeck + (grabPose ? 0.12 * tweakMult : 0), 0),
     euler: new THREE.Euler(
-      snap.flipX + snap.boardPitch + snap.popSnapPitch + snap.airPitchSpin + gPitch,
+      snap.boardPitch + snap.popSnapPitch + flipRocketPitch + snap.airPitchSpin + gPitch,
       snap.spinY + snap.boardYawOffset + gYaw,
-      snap.boardRoll + gRoll,
+      snap.flipX + snap.boardRoll + gRoll,
       'YXZ'
     )
   };

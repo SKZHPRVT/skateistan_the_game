@@ -126,42 +126,40 @@ export function evaluateLocomotionPose(
   const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.05 : frontAngle);
   const footRYaw = isGoofy ? (snap.isPushing ? -0.05 : frontAngle) : backAngle;
 
-  // 5. Естественная скейтерская постановка рук (торс повернут на ±73°, поэтому вдоль доски работает ось Z плеча!)
-  // Lead Arm (передняя рука) вынесена вперед по траектории, Trail Arm (задняя) — назад за бедро
-  const armLRot = new THREE.Vector3(0.18, 0, isGoofy ? 0.14 : 0.48);
-  let elbowLX = isGoofy ? -0.48 : -0.68;
-  const armRRot = new THREE.Vector3(0.18, 0, isGoofy ? -0.48 : -0.14);
-  let elbowRX = isGoofy ? -0.68 : -0.48;
+  // 5. Выразительная, живая работа рук и плеч (скейтер постоянно балансирует руками!)
+  const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.08 : Math.sin(elapsedSec * 2.1) * 0.04;
+  const armLRot = new THREE.Vector3(0.22 + cruiseWave, 0, isGoofy ? 0.34 : 0.68);
+  let elbowLX = isGoofy ? -0.58 : -0.78;
+  const armRRot = new THREE.Vector3(0.22 - cruiseWave, 0, isGoofy ? -0.68 : -0.34);
+  let elbowRX = isGoofy ? -0.78 : -0.58;
 
   if (snap.isPushing) {
-    // Активный мах руками в противофазе толчковой ноге (LeftPush / RightPush)
-    const armSwing = Math.cos(snap.pushPhase * Math.PI * 2) * stanceSign;
-    armLRot.set(armSwing * 0.78, 0, 0.24);
-    elbowLX = -0.64;
-    armRRot.set(-armSwing * 0.78, 0, -0.24);
-    elbowRX = -0.64;
+    // Широкий, мощный мах руками вперед-назад в противофазе толчковой ноге!
+    const armSwing = Math.cos(snap.pushPhase * Math.PI * 2);
+    armLRot.set(armSwing * 0.95, 0, 0.36);
+    elbowLX = -0.72;
+    armRRot.set(-armSwing * 0.95, 0, -0.36);
+    elbowRX = -0.72;
   } else if (snap.isPowersliding) {
-    // Широкий баланс руками при слайде (LeftSlide / RightSlide)
-    armLRot.set(0.22, 0, 0.88 + snap.steer * 0.25);
-    elbowLX = -0.35;
-    armRRot.set(-0.22, 0, -0.88 + snap.steer * 0.25);
-    elbowRX = -0.35;
+    armLRot.set(0.28, 0, 1.05 + snap.steer * 0.25);
+    elbowLX = -0.38;
+    armRRot.set(-0.28, 0, -1.05 + snap.steer * 0.25);
+    elbowRX = -0.38;
   } else if (snap.crouch > 0.15) {
-    // AnticInto / AnticCyc (подготовка к щелчку): руки собраны перед коленями
-    armLRot.set(-0.34, 0, 0.16);
-    elbowLX = -0.42;
-    armRRot.set(-0.34, 0, -0.16);
-    elbowRX = -0.42;
+    // Глубокая подготовка к прыжку: руки опускаются вперед к коленям, готовясь к взмаху вверх!
+    const charge = Math.min(1, snap.crouch);
+    armLRot.set(-0.55 * charge, 0, 0.22);
+    elbowLX = -0.45;
+    armRRot.set(-0.55 * charge, 0, -0.22);
+    elbowRX = -0.45;
   } else {
-    // HardTurn / Cruise / Landing: руки компенсируют крен дуги и сжатие приземления
-    const carveArm = snap.steer * (0.22 + speedNorm * 0.18);
-    const landFlare = snap.landingCompress * 0.68;
+    // Активный баланс руками в поворотах и при приземлении
+    const carveArm = snap.steer * (0.34 + speedNorm * 0.24);
+    const landFlare = snap.landingCompress * 0.95;
     armLRot.z += carveArm + landFlare;
     armRRot.z += carveArm - landFlare;
-    if (isHardTurn) {
-      armLRot.x += snap.steer * 0.18;
-      armRRot.x -= snap.steer * 0.18;
-    }
+    armLRot.x += snap.steer * 0.28 + snap.landingCompress * 0.35;
+    armRRot.x -= snap.steer * 0.28 - snap.landingCompress * 0.35;
   }
 
   return {
