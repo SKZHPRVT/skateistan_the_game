@@ -532,13 +532,38 @@ async function bootstrap() {
       analyzer.rtPressed = pressed;
       btnRt.classList.toggle('active', pressed);
     }
-    if (!pressed) {
+    if (crashSystem.active) return;
+
+    if (!analyzer.ltPressed && !analyzer.rtPressed) {
+      if (skate.isGrounded && skate.activeGrab?.id.startsWith('GROUND_')) {
+        addLineTrick(skate.activeGrab.name, skate.activeGrab.points);
+      }
       skate.activeGrab = null;
       skate.isGrabTweaked = false;
-    } else if (analyzer.ltPressed && analyzer.rtPressed && !crashSystem.active) {
-      addLineTrick(TRICK_CATALOG.SPECIAL_COFFIN.name, TRICK_CATALOG.SPECIAL_COFFIN.points);
-      showBanner('COFFIN!', '#fb923c');
-      hapticImpact('medium');
+      return;
+    }
+
+    if (!skate.isGrounded) {
+      const grab = analyzer.ltPressed && analyzer.rtPressed
+        ? TRICK_CATALOG.GRAB_CHRIST_AIR
+        : analyzer.rtPressed
+          ? TRICK_CATALOG.GRAB_INDY
+          : TRICK_CATALOG.GRAB_MELON;
+      skate.activeGrab = grab;
+      skate.registerAirGrab(grab);
+      showBanner(grab.name.toUpperCase(), '#38bdf8');
+      hapticImpact('light');
+    } else {
+      if (analyzer.ltPressed && analyzer.rtPressed) {
+        skate.activeGrab = TRICK_CATALOG.GROUND_DOUBLE_GRAB;
+        showBanner('COFFIN / DOUBLE GRAB', '#fb923c');
+        hapticImpact('medium');
+      } else {
+        const gGrab = analyzer.rtPressed ? TRICK_CATALOG.GROUND_FS_GRAB : TRICK_CATALOG.GROUND_BS_GRAB;
+        skate.activeGrab = gGrab;
+        showBanner(gGrab.name.toUpperCase(), '#38bdf8');
+        hapticImpact('light');
+      }
     }
   };
 

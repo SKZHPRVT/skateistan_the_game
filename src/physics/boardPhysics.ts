@@ -245,6 +245,19 @@ export class BoardPhysicsEngine {
     this.expectedAirDuration = Math.max(0.38, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
   }
 
+  public registerAirGrab(grab: TrickDefinition) {
+    if (this.isGrounded || this.activeRail || this.isOffBoard) return;
+    if (!this.pendingTrick) {
+      this.pendingTrick = grab;
+    } else if (!this.pendingTrick.name.includes(grab.name)) {
+      this.pendingTrick = {
+        ...this.pendingTrick,
+        name: `${this.pendingTrick.name} + ${grab.name}`,
+        points: this.pendingTrick.points + grab.points
+      };
+    }
+  }
+
   public triggerAirLateFlip(lateTrick: TrickDefinition) {
     if (this.isGrounded || this.activeRail || this.isOffBoard) return;
     this.isCaught = false;
