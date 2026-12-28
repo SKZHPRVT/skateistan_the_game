@@ -417,27 +417,7 @@ export class BoardPhysicsEngine {
         }
       }
 
-      const spdXZ = Math.hypot(this.vel.x, this.vel.z);
-      if (spdXZ > 0.05) {
-        const dX = this.vel.x / spdXZ;
-        const dZ = this.vel.z / spdXZ;
-        const sideX = -dZ * 0.16;
-        const sideZ = dX * 0.16;
-        for (const off of [0, -1, 1]) {
-          const wRay = new RAPIER.Ray(
-            { x: this.pos.x + sideX * off, y: this.pos.y + 0.34, z: this.pos.z + sideZ * off },
-            { x: dX, y: 0, z: dZ }
-          );
-          const wHit = world.castRayAndGetNormal(wRay, 0.44, true);
-          if (wHit && Math.abs(wHit.normal.y) < 0.05) {
-            const dot = this.vel.x * wHit.normal.x + this.vel.z * wHit.normal.z;
-            if (dot < 0) {
-              this.vel.x -= wHit.normal.x * dot;
-              this.vel.z -= wHit.normal.z * dot;
-            }
-          }
-        }
-      }
+
 
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
@@ -584,7 +564,7 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      forwardSpeed += Math.sin(ground.slopePitch) * 6.5 * dt;
+      if (!input.pushHeld && input.throttle <= 0.58) { forwardSpeed += Math.sin(ground.slopePitch) * 5.2 * dt; }
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
         const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);
@@ -702,7 +682,7 @@ export class BoardPhysicsEngine {
       const newRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
       // Сохраняем полную скорость заезда на радиусы и пандусы (без обрезки cosSlope)
-      const slopeMoveScale = ground.slopePitch < -0.15 ? 0.82 : Math.max(0.55, Math.cos(ground.slopePitch));
+      const slopeMoveScale = ground.slopePitch < -0.05 ? 1.0 : Math.max(0.75, Math.cos(ground.slopePitch));
       this.vel.x = newForward.x * forwardSpeed * slopeMoveScale + newRight.x * lateralSpeed;
       this.vel.z = newForward.z * forwardSpeed * slopeMoveScale + newRight.z * lateralSpeed;
 
@@ -712,7 +692,7 @@ export class BoardPhysicsEngine {
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
       // Вылет вверх с коупинга квотерпайпа / халфпайпа (когда доехали до верхней площадки y > 2.2 и склон выровнялся)
-      const reachedVertCoping = ground.slopePitch < -0.35 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 2.2 && nextGround.slopePitch > -0.12;
+      const reachedVertCoping = ground.slopePitch < -0.25 && Math.abs(forwardSpeed) > 3.0 && this.pos.y > 1.65 && nextGround.slopePitch > -0.14;
       // Перелет с вершины фанбокса / спайна / трамплина (когда склон переходит в горизонталь или спуск)
       const launchedFunbox = ground.slopePitch < -0.13 && Math.abs(forwardSpeed) > 4.2 && this.pos.y > 0.65 && this.pos.y <= 2.2 && nextGround.slopePitch > -0.04;
 
@@ -720,7 +700,7 @@ export class BoardPhysicsEngine {
         this.isGrounded = false;
         this.isVertAir = true;
         this.airElapsed = 0;
-        this.vel.y = Math.max(6.8, Math.abs(forwardSpeed) * 1.05);
+        this.vel.y = Math.max(8.2, Math.abs(forwardSpeed) * 1.18);
         this.expectedAirDuration = Math.max(0.75, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
         this.vel.x *= 0.14;
         this.vel.z *= 0.14;

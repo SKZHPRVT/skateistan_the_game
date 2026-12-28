@@ -171,14 +171,15 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     deckDepth = 2.6,
     mat: THREE.Material = vertWoodMat
   ) {
-    const segs = 28;
-    const maxAngle = Math.min(Math.PI * 0.44, Math.acos(Math.max(0.05, 1 - height / radius)));
+    const segs = 32;
+    const effectiveR = Math.max(radius, height * 1.45);
+    const maxAngle = Math.min(Math.PI * 0.35, Math.acos(Math.max(0.08, 1 - height / effectiveR)));
     const profile: { y: number; z: number }[] = [];
 
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * maxAngle;
-      const py = radius * (1 - Math.cos(a)) - 0.02; // плавное касание земли без ступеньки
-      const pz = zLip - dirZ * radius * (Math.sin(maxAngle) - Math.sin(a));
+      const py = effectiveR * (1 - Math.cos(a)) - 0.015;
+      const pz = zLip - dirZ * effectiveR * (Math.sin(maxAngle) - Math.sin(a));
       profile.push({ y: py, z: pz });
     }
     const lipY = profile[profile.length - 1].y;
@@ -206,16 +207,6 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
       }
     }
 
-    const baseStart = positions.length / 3;
-    positions.push(xL, 0, backZ, xR, 0, backZ);
-    uvs.push(0, 0, 1, 0);
-    const topBackIdx = (surfPts.length - 1) * 2;
-    if (dirZ === -1) {
-      indices.push(topBackIdx, baseStart, topBackIdx + 1, topBackIdx + 1, baseStart, baseStart + 1);
-    } else {
-      indices.push(topBackIdx, topBackIdx + 1, baseStart, topBackIdx + 1, baseStart + 1, baseStart);
-    }
-
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -224,27 +215,22 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
 
     const mesh = new THREE.Mesh(geom, mat);
     mesh.receiveShadow = true;
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     scene.add(mesh);
 
-    // Сплошные боковые стенки рампы
-    const sideDepth = Math.abs(backZ - profile[0].z);
+    // Боковые стенки и задний короб утоплены на 0.05м от настила — 0% Z-fighting мерцания!
+    const sideDepth = Math.abs(backZ - profile[0].z) - 0.06;
     const sideCenterZ = (backZ + profile[0].z) / 2;
-    addBox(0.24, lipY - 0.04, sideDepth - 0.06, xL - 0.12, (lipY - 0.04) / 2, sideCenterZ, darkSteelMat);
-    addBox(0.24, lipY - 0.04, sideDepth - 0.06, xR + 0.12, (lipY - 0.04) / 2, sideCenterZ, darkSteelMat);
+    addBox(0.24, lipY - 0.05, sideDepth, xL - 0.13, (lipY - 0.05) / 2, sideCenterZ, darkSteelMat);
+    addBox(0.24, lipY - 0.05, sideDepth, xR + 0.13, (lipY - 0.05) / 2, sideCenterZ, darkSteelMat);
+    addBox(width - 0.04, lipY - 0.05, Math.max(0.5, deckDepth - 0.08), x, (lipY - 0.05) / 2, zLip + dirZ * (deckDepth / 2), darkSteelMat);
 
-    // Двусторонний набор треугольников для Rapier Trimesh (гарантированный hit луча под любым углом)
-    const doubleIndices: number[] = [...indices];
-    for (let i = 0; i < indices.length; i += 3) {
-      doubleIndices.push(indices[i], indices[i + 2], indices[i + 1]);
-    }
+    // Единый точный коллайдер настила для Rapier3D
     const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     world.createCollider(
-      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(doubleIndices)).setFriction(0.02),
+      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.01),
       rb
     );
-    // Сплошная опорная плита под задней площадкой верта (исключает проезд сквозь тыльную стену)
-    addBox(width, lipY, Math.max(0.6, deckDepth), x, lipY / 2, zLip + dirZ * (deckDepth / 2), darkSteelMat);
 
     const copingBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, width, 10).rotateZ(Math.PI / 2), copingSteelMat);
     copingBar.position.set(x, lipY + 0.02, zLip);
