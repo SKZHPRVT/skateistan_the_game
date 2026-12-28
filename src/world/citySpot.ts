@@ -448,7 +448,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   // Внешние стены подиума с граффити
   addBox(0.3, 2.6, 32, 30.05, 1.3, -30, graffitiMat);
   addBox(28, 2.6, 0.3, 16, 1.3, -46.05, graffitiMat);
-  addBox(0.3, 2.6, 32, 2.0, 1.3, -30, darkSlopeConcrete);
+  addBox(0.3, 2.6, 32, 2.0, 1.3, -30, darkSlopeConcrete, 0, true, yellowSteelMat, ['left', 'right']);
 
   // Спуск-квотер с подиума (+2.6м -> 0.0м) в центральную плазу + вмонтированный волл-ледж
   addQuarterPipe(16, -14.0, 28, 2.6, 3.8, -1, darkSlopeConcrete, darkSlopeConcrete, yellowSteelMat, 0.4, 0);
@@ -600,11 +600,18 @@ export function buildVertArenaPark(world: RAPIER.World, scene: THREE.Scene): Rai
   addCylinderRail(15.2, 0.55, 1.45, -8.5, -16.5, orangeMetalMat, darkSlateMat, 3);
   addCylinderRail(15.2, 1.45, 0.55, -27.5, -35.5, orangeMetalMat, darkSlateMat, 3);
 
-  // Передний квотерпайп за спавном + ступенчатые трибуны зрителей справа
+  // Передний квотерпайп за спавном + 4-уровневые грайндабельные трибуны с синим металлическим кантом справа!
   addQuarterPipe(0, 18, 36, 3.4, 4.2, 1, birchWoodMat, darkSlateMat, chromeSteelMat, 2.4, 0);
   for (let t = 0; t < 4; t++) {
-    addBox(1.4, 0.6 + t * 0.55, 56, 33.5 + t * 1.1, (0.6 + t * 0.55) / 2, -24, darkSlateMat, 0, true);
+    addBox(1.4, 0.6 + t * 0.55, 56, 33.5 + t * 1.1, (0.6 + t * 0.55) / 2, -24, darkSlateMat, 0, true, blueMetalMat, ['left']);
   }
+
+  // Дополнительный каскад во 2-м парке: длинный радужный кинк-рейл + два грайнд-леджа + вылетной трамплин в центр!
+  addCylinderRail(-10.5, 0.45, 1.05, 12.0, 4.0, orangeMetalMat, darkSlateMat, 3);
+  addCylinderRail(-10.5, 1.05, 1.05, 4.0, -4.0, orangeMetalMat, darkSlateMat, 2);
+  addCylinderRail(-10.5, 1.05, 0.45, -4.0, -12.0, orangeMetalMat, darkSlateMat, 3);
+  addBox(1.4, 0.52, 14.0, 11.5, 0.26, -24.0, darkSlateMat, 0, true, blueMetalMat, ['left', 'right']);
+  addWedgeRamp(5.5, 0.95, 4.5, 0, -18.0, -1, birchWoodMat, chromeSteelMat, ['left', 'right']);
 
   // Сплошной 4-сторонний периметр стадиона + деревья вокруг
   addBox(76, 2.2, 0.8, 0, 1.1, -69.5, darkSlateMat, 0, true, orangeMetalMat, ['left', 'right']);
@@ -672,11 +679,16 @@ export function buildClassicFirstSpot(world: RAPIER.World, scene: THREE.Scene): 
   addBox(2.6, 2.7, 7.5, -21.5, 1.53, -8.0, darkIronMat, 0, true);
   addBox(0.8, 0.44, 6.5, -19.6, 0.40, -8.0, redBrickMat, 0, true, steelEdgeMat, ['right']);
 
-  // Разгонные бэнки с верхними площадками в торцах бульвара
+  // Разгонные бэнки с верхними площадками и грайнд-кантами в торцах бульвара
   addWedgeRamp(16, 2.1, 6.5, 0, -52.0, -1, darkIronMat, steelEdgeMat, ['left', 'right']);
-  addBox(56, 2.1, 14.0, 0, 1.05, -65.5, sidewalkGraniteMat, 0, true);
+  addBox(56, 2.1, 14.0, 0, 1.05, -65.5, sidewalkGraniteMat, 0, true, goldRailMat, ['left', 'right']);
   addWedgeRamp(16, 2.1, 6.5, 0, 22.0, 1, darkIronMat, steelEdgeMat, ['left', 'right']);
-  addBox(56, 2.1, 10.0, 0, 1.05, 33.5, sidewalkGraniteMat, 0, true);
+  addBox(56, 2.1, 10.0, 0, 1.05, 33.5, sidewalkGraniteMat, 0, true, goldRailMat, ['left', 'right']);
+
+  // Дополнительный уличный спот в 3-м парке: длинный золотой рейл на левом тротуаре + бетонный пикник-стол для грайндов
+  addCylinderRail(-10.2, 0.62, 0.62, -32.0, -18.0, goldRailMat, darkIronMat, 4);
+  addBox(2.2, 0.72, 4.8, 12.5, 0.54, -2.0, redBrickMat, 0, true, steelEdgeMat, ['left', 'right']);
+  addBox(3.4, 0.42, 4.8, 12.5, 0.39, -2.0, sidewalkGraniteMat, 0, true, steelEdgeMat, ['left', 'right']);
 
   // Сплошной 4-сторонний городской периметр (стены, дома и деревья)
   addBox(56, 2.8, 0.8, 0, 2.5, -72.0, redBrickMat, 0, true);

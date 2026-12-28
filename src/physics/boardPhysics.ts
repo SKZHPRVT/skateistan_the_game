@@ -514,7 +514,8 @@ export class BoardPhysicsEngine {
         const wobble = Math.sin(now * 0.0065) * 0.32 * techDifficulty * graceFactor;
         this.grindBalance += (this.grindBalance * 1.25 * graceFactor + wobble + input.steer * SK8_CONSTANTS.grindBalanceForce) * dt;
 
-        if (this.pos.x < xMin || this.pos.x > xMax || Math.abs(this.grindBalance) > 1.15) {
+        const manualXExit = this.grindElapsed > 0.12 && (Math.abs(input.steer) > 0.65 || Math.abs(input.throttle) > 0.65);
+        if (this.pos.x < xMin || this.pos.x > xMax || Math.abs(this.grindBalance) > 1.15 || manualXExit) {
           const hopZ = Math.sign(this.grindBalance || input.steer || 1) * 2.4;
           this.activeRail = null;
           this.railCooldownUntil = now + 420;
@@ -545,8 +546,9 @@ export class BoardPhysicsEngine {
       const wobble = Math.sin(now * 0.0065) * 0.32 * techDifficulty * graceFactor;
       this.grindBalance += (this.grindBalance * 1.25 * graceFactor + wobble + input.steer * SK8_CONSTANTS.grindBalanceForce) * dt;
 
-      if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.15) {
-        const hopSide = Math.sign(this.grindBalance || input.steer) * 2.35;
+      const manualZExit = this.grindElapsed > 0.12 && Math.abs(input.steer) > 0.65;
+      if (this.pos.z < zMin || this.pos.z > zMax || Math.abs(this.grindBalance) > 1.15 || manualZExit) {
+        const hopSide = Math.sign(manualZExit ? input.steer : (this.grindBalance || input.steer)) * 2.75;
         this.activeRail = null;
         this.railCooldownUntil = now + 420;
         this.vel.addScaledVector(right, hopSide);
