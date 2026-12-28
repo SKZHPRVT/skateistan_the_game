@@ -237,7 +237,7 @@ async function bootstrap() {
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 1.1));
   const sun = new THREE.DirectionalLight(0xfff7ed, 1.35);
-  sun.position.set(22, 42, 18);
+  sun.position.set(38, 26, 24);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   const d = 32;

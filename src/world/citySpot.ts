@@ -68,27 +68,27 @@ function createCleanSurfaceMaterial(
 
 /**
  * Точная аналитическая карта высот бетонной скейт-плазы с ВРЕЗАННЫМ ВГЛУБЬ (y < 0) боулом FK-Ramps!
- * Верхний уровень плазы = 0.0м; дно двухсекционного боула утоплено до y = -1.65м (как на фото 1, 2, 3, 4).
+ * Верхний уровень плазы = 0.0м; дно двухсекционного боула утоплено до y = -2.25м (как на фото 1, 2, 3, 4).
  */
 function sampleConcretePlazaHeight(x: number, z: number): number {
   let h = 0;
 
-  // 1. Глубокая секция боула (слева-сзади: X = -25..-6, Z = -52..-32, глубина -1.65м)
+  // 1. Глубокая секция боула (слева-сзади: X = -25..-6, Z = -52..-32, глубина -2.25м)
   const bowlDeepDistX = Math.max(0, Math.abs(x - -15.5) - 6.8);
   const bowlDeepDistZ = Math.max(0, Math.abs(z - -42.0) - 7.2);
   const dDeep = Math.hypot(bowlDeepDistX, bowlDeepDistZ);
   if (dDeep < 3.2) {
-    const t = dDeep / 3.2; // 0 = дно боула (-1.65м), 1 = верхний красный коупинг (0.0м)
-    h = Math.min(h, -1.65 * (1 - t * t));
+    const t = dDeep / 3.2; // 0 = дно боула (-2.25м), 1 = верхний красный коупинг (0.0м)
+    h = Math.min(h, -2.25 * (1 - t * t));
   }
 
-  // 2. Вторая секция боула + полуостров-спайн (центр-сзади: X = -6..+9, Z = -52..-36, глубина -1.55м)
+  // 2. Вторая секция боула + полуостров-спайн (центр-сзади: X = -6..+9, Z = -52..-36, глубина -2.10м)
   const bowlRightDistX = Math.max(0, Math.abs(x - 2.0) - 5.2);
   const bowlRightDistZ = Math.max(0, Math.abs(z - -44.0) - 5.5);
   const dRight = Math.hypot(bowlRightDistX, bowlRightDistZ);
   if (dRight < 3.0) {
     const t = dRight / 3.0;
-    h = Math.min(h, -1.55 * (1 - t * t));
+    h = Math.min(h, -2.10 * (1 - t * t));
   }
 
   // Выступающий полуостров-спайн в центре боула (X = -2..+4, Z = -39..-33, поднимается обратно до 0.0м!)
@@ -97,17 +97,17 @@ function sampleConcretePlazaHeight(x: number, z: number): number {
   const dPen = Math.hypot(penDistX, penDistZ);
   if (dPen < 2.6) {
     const t = dPen / 2.6;
-    const penH = -1.55 * (t * t);
+    const penH = -2.10 * (t * t);
     h = Math.max(h, penH);
   }
 
-  // 3. Вытянутый мелководный рукав боула вдоль левого забора (X = -24..-15, Z = -32..-14, глубина -1.15м)
+  // 3. Вытянутый мелководный рукав боула вдоль левого забора (X = -24..-15, Z = -32..-14, глубина -1.55м)
   const armDistX = Math.max(0, Math.abs(x - -19.5) - 2.2);
   const armDistZ = Math.max(0, Math.abs(z - -23.0) - 7.5);
   const dArm = Math.hypot(armDistX, armDistZ);
   if (dArm < 2.6) {
     const t = dArm / 2.6;
-    h = Math.min(h, -1.15 * (1 - t * t));
+    h = Math.min(h, -1.55 * (1 - t * t));
   }
 
   // 4. Плавный стрит-бэнк (перепад высот плазы на Z = -10..-3, подъем на +0.48м в сторону юга, фото 2, 5, 12, 13)
@@ -128,7 +128,7 @@ function sampleConcretePlazaHeight(x: number, z: number): number {
     const qt = THREE.MathUtils.clamp((-42 - z) / 8.0, 0, 1);
     const sideFade = 1 - Math.pow(Math.max(0, Math.abs(x - 20) - 7.5) / 2.0, 2);
     if (sideFade > 0) {
-      h = Math.max(h, 1.45 * (qt * qt) * sideFade);
+      h = Math.max(h, 1.85 * (qt * qt) * sideFade);
     }
   }
 
@@ -149,11 +149,11 @@ function samplePumpTrackHeight(x: number, z: number): number {
   let berm = 0;
   if (radial > 0.62 && radial < 1.15) {
     const bt = Math.sin(((radial - 0.62) / 0.53) * Math.PI);
-    berm = Math.max(0, bt) * 1.45;
+    berm = Math.max(0, bt) * 1.95;
   }
 
   // Внутренние волны-роллеры (3 продольные ветки памп-трека, как на фото 6–11)
-  const waveZ = Math.sin((z - 20) * 0.62) * 0.42 + Math.cos((z - 20) * 0.31) * 0.22;
+  const waveZ = Math.sin((z - 20) * 0.62) * 0.68 + Math.cos((z - 20) * 0.31) * 0.32;
   const trackLane = Math.cos(x * 0.28) * 0.35 + 0.65;
   const innerFade = THREE.MathUtils.clamp(1 - Math.pow(radial / 0.85, 3), 0, 1);
   const rollers = (waveZ * trackLane + 0.15) * innerFade;
@@ -327,7 +327,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     sampleConcretePlazaHeight,
     concreteSurfaceMat,
     0xdde2e8, // основной светлый бетон
-    0x7c8796, // глубокое затенение в чаше боула (-1.65м)
+    0x525d6b, // глубокое затенение в чаше боула (-2.25м)
     0xf8fafc  // светлые гребни и верхняя плаза
   );
 
@@ -338,7 +338,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     samplePumpTrackHeight,
     pumpSurfaceMat,
     0x4b5563, // асфальт памп-трека
-    0x1f2937, // тени в ложбинах между волнами
+    0x111827, // тени в ложбинах между волнами
     0x9ca3af  // светлые гребни роллеров и берм
   );
 

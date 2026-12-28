@@ -357,7 +357,7 @@ export class BoardPhysicsEngine {
     const rearHit = this.castWheelRay(world, x - fwdX * halfBase, originY, z - fwdZ * halfBase, maxReachY);
 
     if (!frontHit && !rearHit) {
-      return { y: -1.65, slopePitch: 0, isConcaveTransition: false };
+      return { y: -2.25, slopePitch: 0, isConcaveTransition: false };
     }
 
     const fy = frontHit ? frontHit.y : rearHit!.y;
@@ -426,7 +426,7 @@ export class BoardPhysicsEngine {
       const walkRayOrigin = Math.min(this.pos.y + 0.55, 3.5);
       const walkRay = new RAPIER.Ray({ x: this.pos.x, y: walkRayOrigin, z: this.pos.z }, { x: 0, y: -1, z: 0 });
       const walkHit = world.castRay(walkRay, 4.0, true);
-      const footFloorY = walkHit ? Math.max(-1.65, walkRayOrigin - walkHit.timeOfImpact + 0.08) : 0.08;
+      const footFloorY = walkHit ? Math.max(-2.25, walkRayOrigin - walkHit.timeOfImpact + 0.08) : 0.08;
 
       if (!this.isGrounded) {
         this.vel.y += SK8_CONSTANTS.gravity * dt;
