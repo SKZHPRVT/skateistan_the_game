@@ -471,13 +471,13 @@ export class SkatePhysicsEngine {
       this.shoulderPreWind = THREE.MathUtils.lerp(this.shoulderPreWind, 0, dt * 6);
 
       if (this.pendingTrick && !this.isDarkCatch) {
-        this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * 13.5);
-        this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * 13.5);
+        this.flipX += (this.targetFlipX - this.flipX) * Math.min(1, dt * 19.5);
+        this.spinY += (this.targetSpinY - this.spinY) * Math.min(1, dt * 19.5);
 
         // Ловля доски ногами в воздухе (Catch) как только оборот завершен
         const flipRem = Math.abs(this.targetFlipX - this.flipX);
         const spinRem = Math.abs(this.targetSpinY - this.spinY);
-        if (!this.isCaught && this.airProgress > 0.28 && flipRem < 0.16 && spinRem < 0.16) {
+        if (!this.isCaught && this.airProgress > 0.18 && flipRem < 0.16 && spinRem < 0.16) {
           this.flipX = this.targetFlipX;
           this.spinY = this.targetSpinY;
           this.isCaught = true;
