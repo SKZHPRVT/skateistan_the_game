@@ -26,8 +26,8 @@ export interface PhysicsEvents {
 export class BoardPhysicsEngine {
   private readonly WHEELBASE = 0.45;
 
-  public spawnPos = new THREE.Vector3(0, 0.3, 14);
-  public pos = new THREE.Vector3(0, 0.3, 14);
+  public spawnPos = new THREE.Vector3(-4, 0.15, -16);
+  public pos = new THREE.Vector3(-4, 0.15, -16);
   public vel = new THREE.Vector3(0, 0, 0);
   public yaw = 0;
 
@@ -357,7 +357,7 @@ export class BoardPhysicsEngine {
     const rearHit = this.castWheelRay(world, x - fwdX * halfBase, originY, z - fwdZ * halfBase, maxReachY);
 
     if (!frontHit && !rearHit) {
-      return { y: 0.08, slopePitch: 0, isConcaveTransition: false };
+      return { y: -1.65, slopePitch: 0, isConcaveTransition: false };
     }
 
     const fy = frontHit ? frontHit.y : rearHit!.y;
@@ -426,7 +426,7 @@ export class BoardPhysicsEngine {
       const walkRayOrigin = Math.min(this.pos.y + 0.55, 3.5);
       const walkRay = new RAPIER.Ray({ x: this.pos.x, y: walkRayOrigin, z: this.pos.z }, { x: 0, y: -1, z: 0 });
       const walkHit = world.castRay(walkRay, 4.0, true);
-      const footFloorY = walkHit ? Math.max(0.08, walkRayOrigin - walkHit.timeOfImpact + 0.08) : 0.08;
+      const footFloorY = walkHit ? Math.max(-1.65, walkRayOrigin - walkHit.timeOfImpact + 0.08) : 0.08;
 
       if (!this.isGrounded) {
         this.vel.y += SK8_CONSTANTS.gravity * dt;

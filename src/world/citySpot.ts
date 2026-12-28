@@ -10,8 +10,7 @@ export interface RailSegment {
 }
 
 /**
- * Чистые архитектурные текстуры без пиксельного шума и мерцания
- * (шлифованный бетон, тёмный асфальт памп-трека и щебёночная отсыпка).
+ * Процедурная текстура шлифованного бетона / асфальта / щебня без мерцания
  */
 function createCleanSurfaceMaterial(
   baseHex: string,
@@ -21,6 +20,7 @@ function createCleanSurfaceMaterial(
   repeatX: number,
   repeatY: number,
   roughness = 0.85,
+  vertexColors = false,
   addGravelSpecks = false
 ): THREE.MeshStandardMaterial {
   const size = 512;
@@ -33,10 +33,10 @@ function createCleanSurfaceMaterial(
   ctx.fillRect(0, 0, size, size);
 
   if (addGravelSpecks) {
-    for (let i = 0; i < 2400; i++) {
+    for (let i = 0; i < 2600; i++) {
       const gx = (i * 97) % size;
       const gy = (i * 151 + Math.floor(i / 32) * 23) % size;
-      ctx.fillStyle = i % 3 === 0 ? '#6b7280' : i % 3 === 1 ? '#d1d5db' : '#9ca3af';
+      ctx.fillStyle = i % 3 === 0 ? '#6b7280' : i % 3 === 1 ? '#e5e7eb' : '#9ca3af';
       ctx.fillRect(gx, gy, 3, 3);
     }
   } else {
@@ -61,27 +61,194 @@ function createCleanSurfaceMaterial(
     map,
     roughness,
     metalness: 0.04,
+    vertexColors,
     side: THREE.DoubleSide
   });
+}
+
+/**
+ * Точная аналитическая карта высот бетонной скейт-плазы с ВРЕЗАННЫМ ВГЛУБЬ (y < 0) боулом FK-Ramps!
+ * Верхний уровень плазы = 0.0м; дно двухсекционного боула утоплено до y = -1.65м (как на фото 1, 2, 3, 4).
+ */
+function sampleConcretePlazaHeight(x: number, z: number): number {
+  let h = 0;
+
+  // 1. Глубокая секция боула (слева-сзади: X = -25..-6, Z = -52..-32, глубина -1.65м)
+  const bowlDeepDistX = Math.max(0, Math.abs(x - -15.5) - 6.8);
+  const bowlDeepDistZ = Math.max(0, Math.abs(z - -42.0) - 7.2);
+  const dDeep = Math.hypot(bowlDeepDistX, bowlDeepDistZ);
+  if (dDeep < 3.2) {
+    const t = dDeep / 3.2; // 0 = дно боула (-1.65м), 1 = верхний красный коупинг (0.0м)
+    h = Math.min(h, -1.65 * (1 - t * t));
+  }
+
+  // 2. Вторая секция боула + полуостров-спайн (центр-сзади: X = -6..+9, Z = -52..-36, глубина -1.55м)
+  const bowlRightDistX = Math.max(0, Math.abs(x - 2.0) - 5.2);
+  const bowlRightDistZ = Math.max(0, Math.abs(z - -44.0) - 5.5);
+  const dRight = Math.hypot(bowlRightDistX, bowlRightDistZ);
+  if (dRight < 3.0) {
+    const t = dRight / 3.0;
+    h = Math.min(h, -1.55 * (1 - t * t));
+  }
+
+  // Выступающий полуостров-спайн в центре боула (X = -2..+4, Z = -39..-33, поднимается обратно до 0.0м!)
+  const penDistX = Math.max(0, Math.abs(x - 1.0) - 1.4);
+  const penDistZ = Math.max(0, Math.abs(z - -35.5) - 2.2);
+  const dPen = Math.hypot(penDistX, penDistZ);
+  if (dPen < 2.6) {
+    const t = dPen / 2.6;
+    const penH = -1.55 * (t * t);
+    h = Math.max(h, penH);
+  }
+
+  // 3. Вытянутый мелководный рукав боула вдоль левого забора (X = -24..-15, Z = -32..-14, глубина -1.15м)
+  const armDistX = Math.max(0, Math.abs(x - -19.5) - 2.2);
+  const armDistZ = Math.max(0, Math.abs(z - -23.0) - 7.5);
+  const dArm = Math.hypot(armDistX, armDistZ);
+  if (dArm < 2.6) {
+    const t = dArm / 2.6;
+    h = Math.min(h, -1.15 * (1 - t * t));
+  }
+
+  // 4. Плавный стрит-бэнк (перепад высот плазы на Z = -10..-3, подъем на +0.48м в сторону юга, фото 2, 5, 12, 13)
+  if (x > -14 && x < 28 && z > -14 && z < 16) {
+    if (z < -6) {
+      const bt = THREE.MathUtils.clamp((z - -11) / 5.0, 0, 1);
+      h = Math.max(h, 0.48 * (0.5 - 0.5 * Math.cos(bt * Math.PI)));
+    } else if (z < 11) {
+      h = Math.max(h, 0.48);
+    } else {
+      const dt = THREE.MathUtils.clamp((16 - z) / 5.0, 0, 1);
+      h = Math.max(h, 0.48 * (0.5 - 0.5 * Math.cos(dt * Math.PI)));
+    }
+  }
+
+  // 5. Разгонный квотер-бэнк справа-сзади (X = +12..+28, Z = -52..-44, подъем до +1.45м, фото 1, 2, 7)
+  if (x > 11 && x < 29 && z > -54 && z < -42) {
+    const qt = THREE.MathUtils.clamp((-42 - z) / 8.0, 0, 1);
+    const sideFade = 1 - Math.pow(Math.max(0, Math.abs(x - 20) - 7.5) / 2.0, 2);
+    if (sideFade > 0) {
+      h = Math.max(h, 1.45 * (qt * qt) * sideFade);
+    }
+  }
+
+  return h;
+}
+
+/**
+ * Непрерывный 3D-рельеф асфальтового памп-трека FK-Ramps (Z = +18 .. +68)
+ * с глубокими впадинами, волнами-роллерами и высокими контруклонами (бермами) по периметру!
+ */
+function samplePumpTrackHeight(x: number, z: number): number {
+  const cz = 43.0;
+  // Внешняя чаша контруклонов (берм) по периметру памп-трека
+  const nx = x / 29.0;
+  const nz = (z - cz) / 23.0;
+  const radial = Math.hypot(nx, nz);
+
+  let berm = 0;
+  if (radial > 0.62 && radial < 1.15) {
+    const bt = Math.sin(((radial - 0.62) / 0.53) * Math.PI);
+    berm = Math.max(0, bt) * 1.45;
+  }
+
+  // Внутренние волны-роллеры (3 продольные ветки памп-трека, как на фото 6–11)
+  const waveZ = Math.sin((z - 20) * 0.62) * 0.42 + Math.cos((z - 20) * 0.31) * 0.22;
+  const trackLane = Math.cos(x * 0.28) * 0.35 + 0.65;
+  const innerFade = THREE.MathUtils.clamp(1 - Math.pow(radial / 0.85, 3), 0, 1);
+  const rollers = (waveZ * trackLane + 0.15) * innerFade;
+
+  return berm + rollers;
 }
 
 export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
 
-  // Палитра 1-в-1 по фотографиям скейтпарка FK-Ramps:
-  const lightConcreteMat = createCleanSurfaceMaterial('#d8dde3', 'rgba(100,116,139,0.34)', 4, 4, 16, 18, 0.84);
-  const darkConcreteSideMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.85, side: THREE.DoubleSide });
-  const asphaltPumpMat = createCleanSurfaceMaterial('#374151', 'rgba(17,24,39,0.25)', 2, 2, 12, 12, 0.90);
-  const gravelMat = createCleanSurfaceMaterial('#9ca3af', '#6b7280', 1, 1, 8, 8, 0.96, true);
+  const concreteSurfaceMat = createCleanSurfaceMaterial('#eef1f5', 'rgba(100,116,139,0.28)', 4, 4, 18, 20, 0.84, true);
+  const pumpSurfaceMat = createCleanSurfaceMaterial('#4b5563', 'rgba(17,24,39,0.22)', 2, 2, 14, 14, 0.90, true);
+  const darkLedgeMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.84 });
+  const gravelMat = createCleanSurfaceMaterial('#9ca3af', '#6b7280', 1, 1, 8, 8, 0.96, false, true);
   const grassMat = new THREE.MeshLambertMaterial({ color: 0x65834a });
 
-  // Фирменные цвета металла FK-Ramps с фото:
-  const redCopingMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.65, roughness: 0.25 });
+  const redCopingMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.65, roughness: 0.24 });
   const blueCopingMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.72, roughness: 0.22 });
   const burgundyPoleMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, metalness: 0.55, roughness: 0.32 });
   const blackFenceMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.6, roughness: 0.4 });
   const woodShelterMat = new THREE.MeshLambertMaterial({ color: 0x92400e });
-  const yellowStripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+  const yellowBermMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+
+  /**
+   * Строит единую бесшовную 3D-поверхность (Mesh + Rapier Trimesh) с Vertex-Color AO затенением глубины!
+   */
+  function buildHeightfieldTerrain(
+    xMin: number, xMax: number, segX: number,
+    zMin: number, zMax: number, segZ: number,
+    heightFn: (x: number, z: number) => number,
+    mat: THREE.Material,
+    baseColorHex: number,
+    deepColorHex: number,
+    ridgeColorHex: number
+  ) {
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const colors: number[] = [];
+    const indices: number[] = [];
+
+    const cBase = new THREE.Color(baseColorHex);
+    const cDeep = new THREE.Color(deepColorHex);
+    const cRidge = new THREE.Color(ridgeColorHex);
+    const tmpCol = new THREE.Color();
+
+    for (let iz = 0; iz <= segZ; iz++) {
+      const tz = iz / segZ;
+      const z = THREE.MathUtils.lerp(zMin, zMax, tz);
+      for (let ix = 0; ix <= segX; ix++) {
+        const tx = ix / segX;
+        const x = THREE.MathUtils.lerp(xMin, xMax, tx);
+        const y = heightFn(x, z);
+        positions.push(x, y, z);
+        uvs.push(tx * 14, tz * 16);
+
+        // Затенение глубины (AO): дно боула и впадины темнее, гребни и верхняя плаза светлее!
+        if (y < 0) {
+          const depthT = THREE.MathUtils.clamp(-y / 1.65, 0, 1);
+          tmpCol.copy(cBase).lerp(cDeep, depthT * 0.78);
+        } else {
+          const ridgeT = THREE.MathUtils.clamp(y / 1.45, 0, 1);
+          tmpCol.copy(cBase).lerp(cRidge, ridgeT * 0.45);
+        }
+        colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+      }
+    }
+
+    const rowStride = segX + 1;
+    for (let iz = 0; iz < segZ; iz++) {
+      for (let ix = 0; ix < segX; ix++) {
+        const a = iz * rowStride + ix;
+        const b = a + 1;
+        const c = (iz + 1) * rowStride + ix;
+        const d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geom.setIndex(indices);
+    geom.computeVertexNormals();
+
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    world.createCollider(
+      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.015),
+      rb
+    );
+  }
 
   function addBox(
     w: number, h: number, d: number,
@@ -103,9 +270,8 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
         .setTranslation(x, y, z)
         .setRotation({ x: Math.sin(rotX / 2), y: 0, z: 0, w: Math.cos(rotX / 2) })
     );
-    world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.025), rb);
+    world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.02), rb);
 
-    // Фирменный синий стальной уголок FK-Ramps по краям бетонных граней
     for (const edge of blueEdges) {
       const edgeX = edge === 'left' ? x - w / 2 + 0.035 : x + w / 2 - 0.035;
       const halfD = (d / 2) * Math.cos(rotX);
@@ -127,9 +293,6 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     return mesh;
   }
 
-  /**
-   * Красный трубчатый рейл FK-Ramps на стойках (как на фото 1, 2, 3, 4, 12, 13)
-   */
   function addRedRail(x: number, yStart: number, yEnd: number, zStart: number, zEnd: number, posts = 4) {
     const len = Math.hypot(zEnd - zStart, yEnd - yStart);
     const angle = Math.atan2(yEnd - yStart, zEnd - zStart);
@@ -150,220 +313,105 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     rails.push({ x, yStart, yEnd, zStart, zEnd });
   }
 
-  /**
-   * Плавный бетонный радиус боула с фирменным красным трубчатым коупингом (без Z-fighting)
-   */
-  function addBowlTransition(
-    x: number,
-    zLip: number,
-    width: number,
-    height: number,
-    radius: number,
-    dirZ: -1 | 1,
-    deckDepth = 2.8,
-    addRedLip = true
-  ) {
-    const segs = 28;
-    const effectiveR = Math.max(radius, height * 1.45);
-    const maxAngle = Math.min(Math.PI * 0.35, Math.acos(Math.max(0.08, 1 - height / effectiveR)));
-    const profile: { y: number; z: number }[] = [];
+  // ============================================================================
+  // 1. ОКРУЖАЮЩИЙ ГАЗОН + БЕСШОВНАЯ 3D-ЧАША БЕТОННОЙ ПЛАЗЫ И АСФАЛЬТОВОГО ПАМП-ТРЕКА
+  // ============================================================================
+  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 220).rotateX(-Math.PI / 2), grassMat);
+  groundMesh.position.set(0, -1.85, 5);
+  scene.add(groundMesh);
 
-    for (let i = 0; i <= segs; i++) {
-      const a = (i / segs) * maxAngle;
-      const py = effectiveR * (1 - Math.cos(a)) - 0.012;
-      const pz = zLip - dirZ * effectiveR * (Math.sin(maxAngle) - Math.sin(a));
-      profile.push({ y: py, z: pz });
-    }
-    const lipY = profile[profile.length - 1].y;
-    const backZ = zLip + dirZ * deckDepth;
+  // Бетонная скейт-плаза с врезанным боулом (Z = -58 .. +18, X = -34 .. +34)
+  buildHeightfieldTerrain(
+    -34, 34, 96,
+    -58, 18, 108,
+    sampleConcretePlazaHeight,
+    concreteSurfaceMat,
+    0xdde2e8, // основной светлый бетон
+    0x7c8796, // глубокое затенение в чаше боула (-1.65м)
+    0xf8fafc  // светлые гребни и верхняя плаза
+  );
 
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const indices: number[] = [];
-    const xL = x - width / 2;
-    const xR = x + width / 2;
+  // Асфальтовый памп-трек (Z = +18 .. +68, X = -34 .. +34)
+  buildHeightfieldTerrain(
+    -34, 34, 88,
+    18, 68, 72,
+    samplePumpTrackHeight,
+    pumpSurfaceMat,
+    0x4b5563, // асфальт памп-трека
+    0x1f2937, // тени в ложбинах между волнами
+    0x9ca3af  // светлые гребни роллеров и берм
+  );
 
-    const surfPts = [...profile, { y: lipY, z: backZ }];
-    for (let i = 0; i < surfPts.length; i++) {
-      const p = surfPts[i];
-      positions.push(xL, p.y, p.z, xR, p.y, p.z);
-      uvs.push(0, i / 4, width / 3, i / 4);
-      if (i > 0) {
-        const b = (i - 1) * 2;
-        const c = i * 2;
-        if (dirZ === -1) {
-          indices.push(b, c, b + 1, b + 1, c, c + 1);
-        } else {
-          indices.push(b, b + 1, c, b + 1, c + 1, c);
-        }
-      }
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geom.setIndex(indices);
-    geom.computeVertexNormals();
-
-    const mesh = new THREE.Mesh(geom, lightConcreteMat);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-
-    const sideDepth = Math.abs(backZ - profile[0].z) - 0.08;
-    const sideCenterZ = (backZ + profile[0].z) / 2;
-    addBox(0.22, lipY - 0.06, sideDepth, xL - 0.12, (lipY - 0.06) / 2, sideCenterZ, darkConcreteSideMat);
-    addBox(0.22, lipY - 0.06, sideDepth, xR + 0.12, (lipY - 0.06) / 2, sideCenterZ, darkConcreteSideMat);
-    addBox(width - 0.06, lipY - 0.06, Math.max(0.5, deckDepth - 0.1), x, (lipY - 0.06) / 2, zLip + dirZ * (deckDepth / 2), darkConcreteSideMat);
-
-    const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    world.createCollider(
-      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.012),
-      rb
-    );
-
-    if (addRedLip) {
-      const copingBar = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, width, 10).rotateZ(Math.PI / 2), redCopingMat);
-      copingBar.position.set(x, lipY + 0.02, zLip);
-      scene.add(copingBar);
-    }
+  // ============================================================================
+  // 2. КРАСНЫЙ ТРУБЧАТЫЙ КОУПИНГ ПО КРОМКЕ ВРЕЗАННОГО БОУЛА (Y = 0.02м, ФОТО 1–4)
+  // ============================================================================
+  function addRedCopingSegment(x1: number, z1: number, x2: number, z2: number) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const angle = Math.atan2(x2 - x1, z2 - z1);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, len, 8).rotateX(Math.PI / 2), redCopingMat);
+    bar.position.set((x1 + x2) / 2, 0.03, (z1 + z2) / 2);
+    bar.rotation.y = angle;
+    scene.add(bar);
   }
+  // Контур красного коупинга по верхнему краю врезанного боула
+  addRedCopingSegment(-25.5, -52.2, 10.2, -52.2);
+  addRedCopingSegment(-25.5, -52.2, -25.5, -13.0);
+  addRedCopingSegment(-25.5, -13.0, -14.0, -13.0);
+  addRedCopingSegment(-14.0, -13.0, -14.0, -32.0);
+  addRedCopingSegment(-14.0, -32.0, -2.5, -32.0);
+  addRedCopingSegment(-2.5, -32.0, -2.5, -38.8);
+  addRedCopingSegment(-2.5, -38.8, 4.5, -38.8);
+  addRedCopingSegment(4.5, -38.8, 4.5, -32.0);
+  addRedCopingSegment(4.5, -32.0, 10.2, -32.0);
+  addRedCopingSegment(10.2, -32.0, 10.2, -52.2);
 
-  /**
-   * Асфальтовый роллер / волна памп-трека с плавной косинусоидой и точным Trimesh-коллайдером
-   */
-  function addPumpRoller(x: number, zCenter: number, width: number, length: number, height: number, yellowStripe = false) {
-    const segs = 22;
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const indices: number[] = [];
-    const xL = x - width / 2;
-    const xR = x + width / 2;
-
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const pz = zCenter - length / 2 + t * length;
-      const py = height * (0.5 - 0.5 * Math.cos(t * Math.PI * 2)) - 0.01;
-      positions.push(xL, py, pz, xR, py, pz);
-      uvs.push(0, t * 2, width / 3, t * 2);
-      if (i > 0) {
-        const b = (i - 1) * 2;
-        const c = i * 2;
-        indices.push(b, c, b + 1, b + 1, c, c + 1);
-      }
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geom.setIndex(indices);
-    geom.computeVertexNormals();
-
-    const mesh = new THREE.Mesh(geom, asphaltPumpMat);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-
-    const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    world.createCollider(
-      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.015),
-      rb
-    );
-
-    if (yellowStripe) {
-      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.32, length * 0.65).rotateX(-Math.PI / 2), yellowStripeMat);
-      stripe.position.set(x + width * 0.34, height * 0.62, zCenter);
-      scene.add(stripe);
-    }
-  }
+  // Гранитный ледж с синим уголком на верхней площадке за боулом (фото 1, 2, 14)
+  addBox(7.8, 0.48, 1.35, -13.5, 0.24, -54.5, darkLedgeMat, 0, true, ['left', 'right']);
 
   // ============================================================================
-  // 1. ОКРУЖАЮЩИЙ ГАЗОН ПАРКА + ОСНОВАНИЕ БЕТОННОЙ ПЛАЗЫ И АСФАЛЬТОВОГО ПАМП-ТРЕКА
+  // 3. СТРИТ-ФИГУРЫ FK-RAMPS С СИНИМ КОУПИНГОМ И КРАСНЫМИ ПЕРИЛАМИ (ФОТО 2–5, 12–13)
   // ============================================================================
-  addBox(160, 0.6, 200, 0, -0.35, 5, grassMat);
-  // Бетонная скейт-плаза (Z = -58 .. +18, X = -34 .. +34)
-  addBox(68, 1.0, 76, 0, -0.5, -20, lightConcreteMat);
-  // Асфальтовый памп-трек (Z = +18 .. +72, X = -36 .. +36)
-  addBox(72, 1.0, 54, 0, -0.5, 45, asphaltPumpMat);
+  // Левый длинный ледж у ограждения (фото 2, 12)
+  addBox(1.15, 0.48, 11.5, -24.5, 0.42, -5.0, darkLedgeMat, 0, true, ['left', 'right']);
 
-  // ============================================================================
-  // 2. ДВУХСЕКЦИОННЫЙ БЕТОННЫЙ БОУЛ С ПОЛУОСТРОВОМ И КРАСНЫМ КОУПИНГОМ (ФОТО 1, 2, 14)
-  // ============================================================================
-  // Дальний радиус боула (Z = -52) + гранитный верхний ледж с синим уголком за боулом
-  addBowlTransition(-8, -52, 32, 2.35, 3.6, -1, 3.2, true);
-  addBox(7.5, 0.52, 1.3, -12, 2.58, -54.2, darkConcreteSideMat, 0, true, ['left', 'right']);
+  // Центральный кинк-ледж с синим коупингом на стрит-бэнке (фото 2, 4, 12, 13)
+  addBox(1.25, 0.46, 5.2, -5.5, 0.71, -3.5, darkLedgeMat, 0, true, ['left', 'right']);
+  addBox(1.25, 0.46, 4.8, -5.5, 0.48, -8.4, darkLedgeMat, 0.095, true, ['left', 'right']);
 
-  // Полуостров-спайн в центре боула (выступает из правой части боула, фото 1, 2, 13, 14)
-  addBowlTransition(3, -38, 12, 2.15, 3.3, -1, 1.8, true);
-  addBowlTransition(3, -36.2, 12, 2.15, 3.3, 1, 1.8, true);
-  // Верхний мини-ледж на полуострове боула (фото 2, 13)
-  addBox(3.8, 0.35, 1.4, 3, 2.28, -37.1, darkConcreteSideMat, 0, true, ['left', 'right']);
+  // Красный рейл с изломом параллельно центральному леджу (5 стоек, фото 2, 4, 12, 13)
+  addRedRail(-8.6, 0.92, 0.92, -5.8, -1.2, 3);
+  addRedRail(-8.6, 0.52, 0.92, -10.5, -5.8, 3);
 
-  // Ближний радиус боула с красным коупингом (Z = -24)
-  addBowlTransition(-14, -24, 18, 1.95, 3.2, 1, 2.4, true);
+  // Длинный красный флэт-рейл на правой части плазы (фото 3, 5)
+  addRedRail(12.5, 0.92, 0.92, -4.0, 8.5, 5);
 
-  // ============================================================================
-  // 3. СТРИТ-СЕКЦИЯ С КРАСНЫМИ ПЕРИЛАМИ И СИНИМИ ГРАНЯМИ FK-RAMPS (ФОТО 2, 3, 4, 5, 12, 13)
-  // ============================================================================
-  // Левый длинный наклонный/прямой ледж с синим коупингом у ограждения (фото 2, 12)
-  addBox(1.15, 0.46, 11.5, -24.5, 0.23, -8, darkConcreteSideMat, 0, true, ['left', 'right']);
-  // Пологий разгон с синим уголком вдоль левого забора (фото 12)
-  addBox(4.8, 0.55, 11.0, -28.5, 0.08, -8, lightConcreteMat, 0.055, false, ['right']);
+  // Правый длинный бетонный ледж с синим стальным уголком (фото 3, 5, 13)
+  addBox(1.35, 0.44, 15.0, 23.5, 0.68, -2.0, darkLedgeMat, 0, true, ['left']);
 
-  // Центральный кинк-ледж с синим коупингом + красный рейл с изломом рядом (фото 2, 4, 12, 13)
-  addBox(1.25, 0.48, 5.2, -5.5, 0.24, -14.5, darkConcreteSideMat, 0, true, ['left', 'right']);
-  addBox(1.25, 0.48, 4.6, -5.5, 0.05, -9.8, darkConcreteSideMat, -0.085, true, ['left', 'right']);
+  // Гравийные островки-клумбы (фото 2, 4, 5, 10)
+  addBox(9.2, 0.06, 10.5, 18.0, 0.49, 10.5, gravelMat);
+  addBox(5.5, 0.06, 18.0, -7.2, 0.36, 43.0, gravelMat);
+  addBox(5.5, 0.06, 18.0, 7.2, 0.36, 43.0, gravelMat);
 
-  // Красный рейл (прямой + наклонный участок, 5 стоек, фото 2, 4, 12, 13)
-  addRedRail(-8.6, 0.46, 0.46, -16.8, -12.2, 3);
-  addRedRail(-8.6, 0.46, 0.24, -12.2, -7.8, 3);
-
-  // Длинный прямой красный флэт-рейл на правой плазе (фото 3, 5)
-  addRedRail(12.5, 0.45, 0.45, -18.5, -5.5, 5);
-
-  // Длинный бетонный ледж с синим стальным уголком вдоль правой стороны плазы (фото 3, 5, 13)
-  addBox(1.4, 0.44, 16.0, 23.5, 0.22, -24, darkConcreteSideMat, 0, true, ['left']);
-  addBox(1.2, 0.36, 9.0, 23.5, 0.18, 2.0, darkConcreteSideMat, 0, true, ['left']);
-
-  // Гравийные островки-клумбы в бетонных нишах (точно как на фото 2, 4, 5, 10)
-  addBox(9.5, 0.04, 11.0, 17.5, 0.02, 11.5, gravelMat);
-  addBox(6.5, 0.04, 5.5, -18.0, 0.02, 13.5, gravelMat);
+  // Жёлтые дуги разметки на контруклонах (бермах) памп-трека (фото 6–11)
+  const yellowArc1 = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.06, 0.42), yellowBermMat);
+  yellowArc1.position.set(0, 1.38, 63.5);
+  scene.add(yellowArc1);
+  const yellowArc2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 28.0), yellowBermMat);
+  yellowArc2.position.set(-26.5, 1.38, 43.0);
+  scene.add(yellowArc2);
+  const yellowArc3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 28.0), yellowBermMat);
+  yellowArc3.position.set(26.5, 1.38, 43.0);
+  scene.add(yellowArc3);
 
   // ============================================================================
-  // 4. АСФАЛЬТОВЫЙ ПАМП-ТРЕК С ЖЁЛТЫМИ ВИРАЖАМИ И ЩЕБЁНКОЙ (ФОТО 6–11)
+  // 4. ПЕРИМЕТР: ЧЁРНЫЙ ЗАБОР, ДЕРЕВЯННЫЙ НАВЕС, БОРДОВЫЕ МАЧТЫ И ДЕРЕВЬЯ
   // ============================================================================
-  // Три параллельные линии волн-роллеров (можно прокачивать скорость через присед/памп!)
-  for (let i = 0; i < 4; i++) {
-    const rz = 25 + i * 9.5;
-    addPumpRoller(-14, rz, 7.5, 7.2, 0.72, i === 1);
-    addPumpRoller(0, rz + 2.2, 7.5, 7.2, 0.78, i === 2);
-    addPumpRoller(14, rz, 7.5, 7.2, 0.72, i === 1);
-  }
-
-  // Высокие контруклоны (бермы) памп-трека с жёлтой разметкой на концах трека (Z = +66)
-  addBowlTransition(-10, 66, 22, 1.85, 3.2, 1, 1.8, false);
-  addBowlTransition(12, 66, 22, 1.85, 3.2, 1, 1.8, false);
-  const yellowArcL = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.06, 0.38), yellowStripeMat);
-  yellowArcL.position.set(-10, 1.72, 65.8);
-  scene.add(yellowArcL);
-  const yellowArcR = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.06, 0.38), yellowStripeMat);
-  yellowArcR.position.set(12, 1.72, 65.8);
-  scene.add(yellowArcR);
-
-  // Островки светло-серого щебня между линиями памп-трека (фото 6, 9, 10, 11)
-  addBox(3.4, 0.04, 18.0, -7.0, 0.02, 42, gravelMat);
-  addBox(3.8, 0.04, 22.0, 7.0, 0.02, 44, gravelMat);
-
-  // ============================================================================
-  // 5. ПЕРИМЕТР FK-RAMPS: ЧЁРНЫЙ ЗАБОР, ДЕРЕВЯННЫЙ НАВЕС, БОРДОВЫЕ МАЧТЫ И ДЕРЕВЬЯ
-  // ============================================================================
-  // Чёрное металлическое ограждение по периметру бетонной плазы
   addBox(68, 1.35, 0.12, 0, 0.675, -58.2, blackFenceMat);
   addBox(0.12, 1.35, 76, -34.2, 0.675, -20, blackFenceMat);
   addBox(0.12, 1.35, 76, 34.2, 0.675, -20, blackFenceMat);
-
-  // Деревянный навес-пергола со скамейками справа (фото 1, 2, 12, 13)
   addBox(2.8, 2.6, 9.5, 31.8, 1.3, -38, woodShelterMat, 0, true);
 
-  // Бордовые мачты освещения FK-Ramps (фото 2, 4, 6, 8, 9)
   const poleCoords: [number, number][] = [
     [-33.5, -56], [-33.5, -26], [-33.5, 4],
     [33.5, -56], [33.5, -26], [33.5, 4],
@@ -375,7 +423,6 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     scene.add(pole);
   }
 
-  // Парковые деревья вокруг комплекса (InstancedMesh — 2 draw calls)
   const dummy = new THREE.Object3D();
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.2, 7);
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
