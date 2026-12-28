@@ -26,8 +26,8 @@ export interface PhysicsEvents {
 export class BoardPhysicsEngine {
   private readonly WHEELBASE = 0.45;
 
-  public spawnPos = new THREE.Vector3(-4, 0.15, -16);
-  public pos = new THREE.Vector3(-4, 0.15, -16);
+  public spawnPos = new THREE.Vector3(-2, 0.15, 6);
+  public pos = new THREE.Vector3(-2, 0.15, 6);
   public vel = new THREE.Vector3(0, 0, 0);
   public yaw = 0;
 

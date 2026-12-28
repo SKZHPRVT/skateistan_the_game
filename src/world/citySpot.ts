@@ -10,18 +10,65 @@ export interface RailSegment {
 }
 
 /**
- * Процедурная текстура шлифованного бетона / асфальта / щебня без мерцания
+ * Генератор текстуры уличного граффити для внешних стен скейтпарка (как на рендерах 3ddd)
  */
-function createCleanSurfaceMaterial(
+function createGraffitiTexture(): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, w, h);
+
+  const palette = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ec4899', '#facc15', '#22d3ee'];
+  for (let i = 0; i < 65; i++) {
+    const cx = ((i * 173) % (w - 80)) + 40;
+    const cy = ((i * 89) % (h - 60)) + 30;
+    const rx = 26 + (i % 5) * 14;
+    const ry = 18 + (i % 4) * 11;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, (i % 7) * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0f172a';
+    ctx.stroke();
+  }
+
+  // Яркие теги и обводки поверх заливки
+  ctx.font = '900 54px sans-serif';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#090d16';
+  const tags = ['SKATE', 'FLOW', '3DDD', 'BELGOROD', 'VERT', 'OLLIE'];
+  tags.forEach((tag, idx) => {
+    const tx = 40 + idx * 165;
+    const ty = 145 + (idx % 2 === 0 ? -18 : 22);
+    ctx.strokeText(tag, tx, ty);
+    ctx.fillStyle = palette[(idx * 2 + 1) % palette.length];
+    ctx.fillText(tag, tx, ty);
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Чистая архитектурная текстура бетонных плит / тротуарной плитки без мерцания
+ */
+function createArchitecturalConcrete(
   baseHex: string,
   seamHex: string,
   cols: number,
   rows: number,
   repeatX: number,
   repeatY: number,
-  roughness = 0.85,
-  vertexColors = false,
-  addGravelSpecks = false
+  vertexColors = false
 ): THREE.MeshStandardMaterial {
   const size = 512;
   const canvas = document.createElement('canvas');
@@ -32,22 +79,13 @@ function createCleanSurfaceMaterial(
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
 
-  if (addGravelSpecks) {
-    for (let i = 0; i < 2600; i++) {
-      const gx = (i * 97) % size;
-      const gy = (i * 151 + Math.floor(i / 32) * 23) % size;
-      ctx.fillStyle = i % 3 === 0 ? '#6b7280' : i % 3 === 1 ? '#e5e7eb' : '#9ca3af';
-      ctx.fillRect(gx, gy, 3, 3);
-    }
-  } else {
-    ctx.strokeStyle = seamHex;
-    ctx.lineWidth = 2;
-    const cw = size / cols;
-    const ch = size / rows;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        ctx.strokeRect(c * cw, r * ch, cw, ch);
-      }
+  ctx.strokeStyle = seamHex;
+  ctx.lineWidth = 2;
+  const cw = size / cols;
+  const ch = size / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      ctx.strokeRect(c * cw, r * ch, cw, ch);
     }
   }
 
@@ -59,204 +97,35 @@ function createCleanSurfaceMaterial(
 
   return new THREE.MeshStandardMaterial({
     map,
-    roughness,
+    roughness: 0.85,
     metalness: 0.04,
     vertexColors,
     side: THREE.DoubleSide
   });
 }
 
-/**
- * Точная аналитическая карта высот бетонной скейт-плазы с ВРЕЗАННЫМ ВГЛУБЬ (y < 0) боулом FK-Ramps!
- * Верхний уровень плазы = 0.0м; дно двухсекционного боула утоплено до y = -2.25м (как на фото 1, 2, 3, 4).
- */
-function sampleConcretePlazaHeight(x: number, z: number): number {
-  let h = 0;
-
-  // 1. Глубокая секция боула (слева-сзади: X = -25..-6, Z = -52..-32, глубина -2.25м)
-  const bowlDeepDistX = Math.max(0, Math.abs(x - -15.5) - 6.8);
-  const bowlDeepDistZ = Math.max(0, Math.abs(z - -42.0) - 7.2);
-  const dDeep = Math.hypot(bowlDeepDistX, bowlDeepDistZ);
-  if (dDeep < 3.2) {
-    const t = dDeep / 3.2; // 0 = дно боула (-2.25м), 1 = верхний красный коупинг (0.0м)
-    h = Math.min(h, -2.25 * (1 - t * t));
-  }
-
-  // 2. Вторая секция боула + полуостров-спайн (центр-сзади: X = -6..+9, Z = -52..-36, глубина -2.10м)
-  const bowlRightDistX = Math.max(0, Math.abs(x - 2.0) - 5.2);
-  const bowlRightDistZ = Math.max(0, Math.abs(z - -44.0) - 5.5);
-  const dRight = Math.hypot(bowlRightDistX, bowlRightDistZ);
-  if (dRight < 3.0) {
-    const t = dRight / 3.0;
-    h = Math.min(h, -2.10 * (1 - t * t));
-  }
-
-  // Выступающий полуостров-спайн в центре боула (X = -2..+4, Z = -39..-33, поднимается обратно до 0.0м!)
-  const penDistX = Math.max(0, Math.abs(x - 1.0) - 1.4);
-  const penDistZ = Math.max(0, Math.abs(z - -35.5) - 2.2);
-  const dPen = Math.hypot(penDistX, penDistZ);
-  if (dPen < 2.6) {
-    const t = dPen / 2.6;
-    const penH = -2.10 * (t * t);
-    h = Math.max(h, penH);
-  }
-
-  // 3. Вытянутый мелководный рукав боула вдоль левого забора (X = -24..-15, Z = -32..-14, глубина -1.55м)
-  const armDistX = Math.max(0, Math.abs(x - -19.5) - 2.2);
-  const armDistZ = Math.max(0, Math.abs(z - -23.0) - 7.5);
-  const dArm = Math.hypot(armDistX, armDistZ);
-  if (dArm < 2.6) {
-    const t = dArm / 2.6;
-    h = Math.min(h, -1.55 * (1 - t * t));
-  }
-
-  // 4. Плавный стрит-бэнк (перепад высот плазы на Z = -10..-3, подъем на +0.48м в сторону юга, фото 2, 5, 12, 13)
-  if (x > -14 && x < 28 && z > -14 && z < 16) {
-    if (z < -6) {
-      const bt = THREE.MathUtils.clamp((z - -11) / 5.0, 0, 1);
-      h = Math.max(h, 0.48 * (0.5 - 0.5 * Math.cos(bt * Math.PI)));
-    } else if (z < 11) {
-      h = Math.max(h, 0.48);
-    } else {
-      const dt = THREE.MathUtils.clamp((16 - z) / 5.0, 0, 1);
-      h = Math.max(h, 0.48 * (0.5 - 0.5 * Math.cos(dt * Math.PI)));
-    }
-  }
-
-  // 5. Разгонный квотер-бэнк справа-сзади (X = +12..+28, Z = -52..-44, подъем до +1.45м, фото 1, 2, 7)
-  if (x > 11 && x < 29 && z > -54 && z < -42) {
-    const qt = THREE.MathUtils.clamp((-42 - z) / 8.0, 0, 1);
-    const sideFade = 1 - Math.pow(Math.max(0, Math.abs(x - 20) - 7.5) / 2.0, 2);
-    if (sideFade > 0) {
-      h = Math.max(h, 1.85 * (qt * qt) * sideFade);
-    }
-  }
-
-  return h;
-}
-
-/**
- * Непрерывный 3D-рельеф асфальтового памп-трека FK-Ramps (Z = +18 .. +68)
- * с глубокими впадинами, волнами-роллерами и высокими контруклонами (бермами) по периметру!
- */
-function samplePumpTrackHeight(x: number, z: number): number {
-  const cz = 43.0;
-  // Внешняя чаша контруклонов (берм) по периметру памп-трека
-  const nx = x / 29.0;
-  const nz = (z - cz) / 23.0;
-  const radial = Math.hypot(nx, nz);
-
-  let berm = 0;
-  if (radial > 0.62 && radial < 1.15) {
-    const bt = Math.sin(((radial - 0.62) / 0.53) * Math.PI);
-    berm = Math.max(0, bt) * 1.95;
-  }
-
-  // Внутренние волны-роллеры (3 продольные ветки памп-трека, как на фото 6–11)
-  const waveZ = Math.sin((z - 20) * 0.62) * 0.68 + Math.cos((z - 20) * 0.31) * 0.32;
-  const trackLane = Math.cos(x * 0.28) * 0.35 + 0.65;
-  const innerFade = THREE.MathUtils.clamp(1 - Math.pow(radial / 0.85, 3), 0, 1);
-  const rollers = (waveZ * trackLane + 0.15) * innerFade;
-
-  return berm + rollers;
-}
-
 export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): RailSegment[] {
   const rails: RailSegment[] = [];
 
-  const concreteSurfaceMat = createCleanSurfaceMaterial('#eef1f5', 'rgba(100,116,139,0.28)', 4, 4, 18, 20, 0.84, true);
-  const pumpSurfaceMat = createCleanSurfaceMaterial('#4b5563', 'rgba(17,24,39,0.22)', 2, 2, 14, 14, 0.90, true);
-  const darkLedgeMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.84 });
-  const gravelMat = createCleanSurfaceMaterial('#9ca3af', '#6b7280', 1, 1, 8, 8, 0.96, false, true);
-  const grassMat = new THREE.MeshLambertMaterial({ color: 0x65834a });
+  // Материалы 1-в-1 как на 3D-рендерах:
+  const lightDeckConcrete = createArchitecturalConcrete('#d1d5db', 'rgba(107,114,128,0.32)', 4, 4, 16, 16, false);
+  const poolConcreteMat = createArchitecturalConcrete('#e5e7eb', 'rgba(107,114,128,0.28)', 4, 4, 10, 10, true);
+  const darkSlopeConcrete = createArchitecturalConcrete('#6b7280', 'rgba(55,65,81,0.42)', 4, 4, 8, 8, false);
+  const tileWalkwayMat = createArchitecturalConcrete('#9ca3af', 'rgba(55,65,81,0.48)', 8, 8, 22, 22, false);
+  const graffitiMat = new THREE.MeshStandardMaterial({ map: createGraffitiTexture(), roughness: 0.78 });
 
-  const redCopingMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.65, roughness: 0.24 });
-  const blueCopingMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.72, roughness: 0.22 });
-  const burgundyPoleMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, metalness: 0.55, roughness: 0.32 });
-  const blackFenceMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.6, roughness: 0.4 });
-  const woodShelterMat = new THREE.MeshLambertMaterial({ color: 0x92400e });
-  const yellowBermMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
-
-  /**
-   * Строит единую бесшовную 3D-поверхность (Mesh + Rapier Trimesh) с Vertex-Color AO затенением глубины!
-   */
-  function buildHeightfieldTerrain(
-    xMin: number, xMax: number, segX: number,
-    zMin: number, zMax: number, segZ: number,
-    heightFn: (x: number, z: number) => number,
-    mat: THREE.Material,
-    baseColorHex: number,
-    deepColorHex: number,
-    ridgeColorHex: number
-  ) {
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const colors: number[] = [];
-    const indices: number[] = [];
-
-    const cBase = new THREE.Color(baseColorHex);
-    const cDeep = new THREE.Color(deepColorHex);
-    const cRidge = new THREE.Color(ridgeColorHex);
-    const tmpCol = new THREE.Color();
-
-    for (let iz = 0; iz <= segZ; iz++) {
-      const tz = iz / segZ;
-      const z = THREE.MathUtils.lerp(zMin, zMax, tz);
-      for (let ix = 0; ix <= segX; ix++) {
-        const tx = ix / segX;
-        const x = THREE.MathUtils.lerp(xMin, xMax, tx);
-        const y = heightFn(x, z);
-        positions.push(x, y, z);
-        uvs.push(tx * 14, tz * 16);
-
-        // Затенение глубины (AO): дно боула и впадины темнее, гребни и верхняя плаза светлее!
-        if (y < 0) {
-          const depthT = THREE.MathUtils.clamp(-y / 1.65, 0, 1);
-          tmpCol.copy(cBase).lerp(cDeep, depthT * 0.78);
-        } else {
-          const ridgeT = THREE.MathUtils.clamp(y / 1.45, 0, 1);
-          tmpCol.copy(cBase).lerp(cRidge, ridgeT * 0.45);
-        }
-        colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
-      }
-    }
-
-    const rowStride = segX + 1;
-    for (let iz = 0; iz < segZ; iz++) {
-      for (let ix = 0; ix < segX; ix++) {
-        const a = iz * rowStride + ix;
-        const b = a + 1;
-        const c = (iz + 1) * rowStride + ix;
-        const d = c + 1;
-        indices.push(a, c, b, b, c, d);
-      }
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geom.setIndex(indices);
-    geom.computeVertexNormals();
-
-    const mesh = new THREE.Mesh(geom, mat);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-
-    const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    world.createCollider(
-      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.015),
-      rb
-    );
-  }
+  const yellowSteelMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.28 });
+  const blackSteelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.65, roughness: 0.35 });
+  const treeFoliageMat = new THREE.MeshLambertMaterial({ color: 0x2f5d27 });
+  const planterSoilMat = new THREE.MeshLambertMaterial({ color: 0x4b3621 });
 
   function addBox(
     w: number, h: number, d: number,
     x: number, y: number, z: number,
     mat: THREE.Material,
     rotX = 0,
-    castShadow = false,
-    blueEdges: ('left' | 'right')[] = []
+    castShadow = true,
+    yellowEdges: ('left' | 'right')[] = []
   ) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     mesh.position.set(x, y, z);
@@ -272,8 +141,9 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     );
     world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.02), rb);
 
-    for (const edge of blueEdges) {
-      const edgeX = edge === 'left' ? x - w / 2 + 0.035 : x + w / 2 - 0.035;
+    // Фирменный жёлтый стальной кант по краям фигур (как на рендерах)
+    for (const edge of yellowEdges) {
+      const edgeX = edge === 'left' ? x - w / 2 + 0.04 : x + w / 2 - 0.04;
       const halfD = (d / 2) * Math.cos(rotX);
       const deltaY = (d / 2) * Math.sin(rotX);
       const topOffsetY = (h / 2) * Math.cos(rotX);
@@ -283,7 +153,7 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
       const zEnd = z + halfD;
 
       const cLen = Math.hypot(zEnd - zStart, yEnd - yStart);
-      const angleMesh = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, cLen), blueCopingMat);
+      const angleMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, cLen), yellowSteelMat);
       angleMesh.position.set(edgeX, (yStart + yEnd) / 2, (zStart + zEnd) / 2);
       angleMesh.rotation.x = rotX;
       scene.add(angleMesh);
@@ -293,11 +163,11 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
     return mesh;
   }
 
-  function addRedRail(x: number, yStart: number, yEnd: number, zStart: number, zEnd: number, posts = 4) {
+  function addYellowRail(x: number, yStart: number, yEnd: number, zStart: number, zEnd: number, posts = 3) {
     const len = Math.hypot(zEnd - zStart, yEnd - yStart);
     const angle = Math.atan2(yEnd - yStart, zEnd - zStart);
-    const geo = new THREE.CylinderGeometry(0.048, 0.048, len, 10).rotateX(Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, redCopingMat);
+    const geo = new THREE.CylinderGeometry(0.052, 0.052, len, 10).rotateX(Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, yellowSteelMat);
     mesh.position.set(x, (yStart + yEnd) / 2, (zStart + zEnd) / 2);
     mesh.rotation.x = -angle;
     mesh.castShadow = true;
@@ -307,149 +177,279 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
       const t = posts === 1 ? 0.5 : 0.06 + (i / (posts - 1)) * 0.88;
       const pz = THREE.MathUtils.lerp(zStart, zEnd, t);
       const py = THREE.MathUtils.lerp(yStart, yEnd, t);
-      addBox(0.055, py, 0.055, x, py / 2, pz, redCopingMat);
+      addBox(0.055, py, 0.055, x, py / 2, pz, yellowSteelMat);
     }
 
     rails.push({ x, yStart, yEnd, zStart, zEnd });
   }
 
-  // ============================================================================
-  // 1. ОКРУЖАЮЩИЙ ГАЗОН + БЕСШОВНАЯ 3D-ЧАША БЕТОННОЙ ПЛАЗЫ И АСФАЛЬТОВОГО ПАМП-ТРЕКА
-  // ============================================================================
-  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 220).rotateX(-Math.PI / 2), grassMat);
-  groundMesh.position.set(0, -1.85, 5);
-  scene.add(groundMesh);
+  function addQuarterPipe(
+    x: number,
+    zLip: number,
+    width: number,
+    height: number,
+    radius: number,
+    dirZ: -1 | 1,
+    deckDepth = 2.2,
+    yBase = 0
+  ) {
+    const segs = 28;
+    const effectiveR = Math.max(radius, height * 1.45);
+    const maxAngle = Math.min(Math.PI * 0.35, Math.acos(Math.max(0.08, 1 - height / effectiveR)));
+    const profile: { y: number; z: number }[] = [];
 
-  // Бетонная скейт-плаза с врезанным боулом (Z = -58 .. +18, X = -34 .. +34)
-  buildHeightfieldTerrain(
-    -34, 34, 96,
-    -58, 18, 108,
-    sampleConcretePlazaHeight,
-    concreteSurfaceMat,
-    0xdde2e8, // основной светлый бетон
-    0x525d6b, // глубокое затенение в чаше боула (-2.25м)
-    0xf8fafc  // светлые гребни и верхняя плаза
-  );
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * maxAngle;
+      const py = yBase + effectiveR * (1 - Math.cos(a)) - 0.01;
+      const pz = zLip - dirZ * effectiveR * (Math.sin(maxAngle) - Math.sin(a));
+      profile.push({ y: py, z: pz });
+    }
+    const lipY = profile[profile.length - 1].y;
+    const backZ = zLip + dirZ * deckDepth;
 
-  // Асфальтовый памп-трек (Z = +18 .. +68, X = -34 .. +34)
-  buildHeightfieldTerrain(
-    -34, 34, 88,
-    18, 68, 72,
-    samplePumpTrackHeight,
-    pumpSurfaceMat,
-    0x4b5563, // асфальт памп-трека
-    0x111827, // тени в ложбинах между волнами
-    0x9ca3af  // светлые гребни роллеров и берм
-  );
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    const xL = x - width / 2;
+    const xR = x + width / 2;
+
+    const surfPts = [...profile, { y: lipY, z: backZ }];
+    for (let i = 0; i < surfPts.length; i++) {
+      const p = surfPts[i];
+      positions.push(xL, p.y, p.z, xR, p.y, p.z);
+      uvs.push(0, i / 4, width / 3, i / 4);
+      if (i > 0) {
+        const b = (i - 1) * 2;
+        const c = i * 2;
+        if (dirZ === -1) {
+          indices.push(b, c, b + 1, b + 1, c, c + 1);
+        } else {
+          indices.push(b, b + 1, c, b + 1, c + 1, c);
+        }
+      }
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geom.setIndex(indices);
+    geom.computeVertexNormals();
+
+    const mesh = new THREE.Mesh(geom, darkSlopeConcrete);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const sideDepth = Math.abs(backZ - profile[0].z) - 0.08;
+    const sideCenterZ = (backZ + profile[0].z) / 2;
+    const wallH = lipY - yBase - 0.05;
+    if (wallH > 0.1) {
+      addBox(0.22, wallH, sideDepth, xL - 0.12, yBase + wallH / 2, sideCenterZ, darkSlopeConcrete, 0, false);
+      addBox(0.22, wallH, sideDepth, xR + 0.12, yBase + wallH / 2, sideCenterZ, darkSlopeConcrete, 0, false);
+      addBox(width - 0.06, wallH, Math.max(0.5, deckDepth - 0.1), x, yBase + wallH / 2, zLip + dirZ * (deckDepth / 2), darkSlopeConcrete, 0, false);
+    }
+
+    const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    world.createCollider(
+      RAPIER.ColliderDesc.trimesh(new Float32Array(positions), new Uint32Array(indices)).setFriction(0.012),
+      rb
+    );
+
+    const copingBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, width, 10).rotateZ(Math.PI / 2), yellowSteelMat);
+    copingBar.position.set(x, lipY + 0.02, zLip);
+    scene.add(copingBar);
+  }
 
   // ============================================================================
-  // 2. КРАСНЫЙ ТРУБЧАТЫЙ КОУПИНГ ПО КРОМКЕ ВРЕЗАННОГО БОУЛА (Y = 0.02м, ФОТО 1–4)
+  // 1. ВНЕШНИЙ ТРОТУАР ИЗ ПЛИТКИ + ОСНОВНАЯ БЕТОННАЯ АРЕНА (64м × 64м)
   // ============================================================================
-  function addRedCopingSegment(x1: number, z1: number, x2: number, z2: number) {
+  addBox(96, 0.4, 96, 0, -0.25, -16, tileWalkwayMat, 0, false);
+  addBox(64, 0.6, 64, 0, -0.30, -16, lightDeckConcrete, 0, false);
+
+  // ============================================================================
+  // 2. ВЕРХНИЙ ПОДИУМ С ВРЕЗАННЫМ ПУЛОМ-БОУЛОМ («ФАСОЛИНА» С ЖЁЛТЫМ КОУПИНГОМ)
+  //    Расположен справа-сзади (X = +2..+30, Z = -46..-14, высота подиума +2.6м)
+  // ============================================================================
+  const poolXMin = 2, poolXMax = 30, poolZMin = -46, poolZMax = -14;
+  const segX = 56, segZ = 64;
+  const pPos: number[] = [];
+  const pUvs: number[] = [];
+  const pCols: number[] = [];
+  const pIdx: number[] = [];
+  const cTop = new THREE.Color(0xd1d5db);
+  const cBottom = new THREE.Color(0x6b7280);
+  const tmpC = new THREE.Color();
+
+  function sampleUpperPool(x: number, z: number): number {
+    // Плавный пул в форме фасолины внутри подиума y = 2.6м (глубина пула до y = 0.65м)
+    const d1 = Math.hypot((x - 13.5) / 5.2, (z - -28.0) / 6.2);
+    const d2 = Math.hypot((x - 20.5) / 4.5, (z - -35.5) / 5.5);
+    const dMin = Math.min(d1, d2);
+    if (dMin < 1.0) {
+      const t = dMin;
+      return 0.65 + 1.95 * (t * t);
+    }
+    return 2.60;
+  }
+
+  for (let iz = 0; iz <= segZ; iz++) {
+    const tz = iz / segZ;
+    const z = THREE.MathUtils.lerp(poolZMin, poolZMax, tz);
+    for (let ix = 0; ix <= segX; ix++) {
+      const tx = ix / segX;
+      const x = THREE.MathUtils.lerp(poolXMin, poolXMax, tx);
+      const y = sampleUpperPool(x, z);
+      pPos.push(x, y, z);
+      pUvs.push(tx * 8, tz * 8);
+      const depthT = THREE.MathUtils.clamp((2.60 - y) / 1.95, 0, 1);
+      tmpC.copy(cTop).lerp(cBottom, depthT * 0.75);
+      pCols.push(tmpC.r, tmpC.g, tmpC.b);
+    }
+  }
+  const stride = segX + 1;
+  for (let iz = 0; iz < segZ; iz++) {
+    for (let ix = 0; ix < segX; ix++) {
+      const a = iz * stride + ix;
+      const b = a + 1;
+      const c = (iz + 1) * stride + ix;
+      const d = c + 1;
+      pIdx.push(a, c, b, b, c, d);
+    }
+  }
+  const poolGeom = new THREE.BufferGeometry();
+  poolGeom.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+  poolGeom.setAttribute('uv', new THREE.Float32BufferAttribute(pUvs, 2));
+  poolGeom.setAttribute('color', new THREE.Float32BufferAttribute(pCols, 3));
+  poolGeom.setIndex(pIdx);
+  poolGeom.computeVertexNormals();
+  const poolMesh = new THREE.Mesh(poolGeom, poolConcreteMat);
+  poolMesh.receiveShadow = true;
+  scene.add(poolMesh);
+
+  const poolRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(pPos), new Uint32Array(pIdx)).setFriction(0.015), poolRb);
+
+  // Внешние стены подиума с ярким граффити (по периметру X=30 и Z=-46) и бетонная перегородка внутри
+  addBox(0.3, 2.6, 32, 30.05, 1.3, -30, graffitiMat);
+  addBox(28, 2.6, 0.3, 16, 1.3, -46.05, graffitiMat);
+  addBox(0.3, 2.6, 32, 2.0, 1.3, -30, darkSlopeConcrete);
+
+  // Большой спуск-бэнк с подиума (+2.6м -> 0.0м) в центральную плазу + вмонтированный волл-ледж!
+  addQuarterPipe(16, -14.0, 28, 2.6, 3.8, -1, 0.4, 0);
+  addBox(6.8, 0.45, 1.1, 18.0, 1.55, -12.6, lightDeckConcrete, 0, true, ['left', 'right']);
+
+  // ============================================================================
+  // 3. СТРИТ-ПЛАЗА С ЖЁЛТЫМИ ПЕРИЛАМИ, ПИРАМИДОЙ, СТУПЕНЯМИ И КВОТЕРПАЙПАМИ
+  // ============================================================================
+  // Дальняя стена из квотерпайпов вдоль Z = -44 (слева от подиума, X = -30 .. +2)
+  addQuarterPipe(-14, -44.0, 32, 2.6, 3.8, -1, 2.0, 0);
+
+  // Подиум со ступенями (5 ступеней) и двумя жёлтыми хэндрейлами (слева-сзади, X = -14, Z = -28)
+  addBox(8.5, 0.95, 9.0, -14.0, 0.475, -31.0, lightDeckConcrete, 0, true, ['left', 'right']);
+  for (let i = 0; i < 5; i++) {
+    const sh = 0.95 - i * 0.19;
+    addBox(4.8, sh, 0.45, -14.0, sh / 2, -26.2 + i * 0.45, darkSlopeConcrete, 0, false);
+  }
+  addYellowRail(-16.2, 1.35, 0.42, -26.4, -24.0, 2);
+  addYellowRail(-11.8, 1.35, 0.42, -26.4, -24.0, 2);
+
+  // Кинк-ледж с жёлтым кантом вдоль левого борта (X = -26, Z = -34..-20)
+  addBox(1.2, 0.55, 6.0, -26.5, 0.55, -32.0, darkSlopeConcrete, 0, true, ['right']);
+  addBox(1.2, 0.55, 5.5, -26.5, 0.28, -26.4, darkSlopeConcrete, -0.09, true, ['right']);
+  addYellowRail(-23.2, 0.52, 0.52, -33.0, -26.0, 3);
+
+  // Центральная A-Frame Пирамида с жёлтым кинк-рейлом и наклонным Hubba-леджем (X = -4, Z = -6)
+  addBox(6.8, 0.95, 3.4, -4.0, 0.475, -6.0, darkSlopeConcrete, 0, true, ['left', 'right']);
+  addBox(6.8, 0.95, 4.8, -4.0, -0.02, -10.0, darkSlopeConcrete, 0.195, false);
+  addBox(6.8, 0.95, 4.8, -4.0, -0.02, -2.0, darkSlopeConcrete, -0.195, false);
+  // Hubba-ледж и жёлтый кинк-рейл на пирамиде
+  addBox(1.1, 0.42, 4.6, -1.2, 0.72, -10.0, lightDeckConcrete, 0.195, true, ['left', 'right']);
+  addBox(1.1, 0.42, 3.4, -1.2, 1.15, -6.0, lightDeckConcrete, 0, true, ['left', 'right']);
+  addYellowRail(-6.4, 0.48, 1.38, -12.0, -7.8, 2);
+  addYellowRail(-6.4, 1.38, 1.38, -7.8, -4.2, 2);
+  addYellowRail(-6.4, 1.38, 0.48, -4.2, 0.0, 2);
+
+  // Вторая пирамида с выносным жёлтым трамплином-леджем перед подиумом (X = +14, Z = -4)
+  addBox(6.4, 1.05, 3.6, 14.0, 0.525, -4.0, darkSlopeConcrete, 0, true);
+  addBox(6.4, 1.05, 4.8, 14.0, -0.02, -8.0, darkSlopeConcrete, 0.215, false);
+  addBox(6.4, 1.05, 4.8, 14.0, -0.02, 0.0, darkSlopeConcrete, -0.215, false);
+  addBox(1.4, 0.22, 3.2, 11.2, 1.12, -5.2, lightDeckConcrete, 0, true, ['left', 'right']);
+
+  // Прямой жёлтый флэт-рейл, мануал-пад и низкий жёлтый слайд-бар на передней плазе (Z = +6 .. +12)
+  addYellowRail(4.5, 0.48, 0.48, 1.0, 9.5, 3);
+  addBox(1.3, 0.44, 9.0, 21.0, 0.22, 7.5, darkSlopeConcrete, 0, true, ['left', 'right']);
+  addBox(4.5, 0.26, 7.5, -18.0, 0.13, 8.0, lightDeckConcrete, 0, true, ['left', 'right']);
+  // Округлый жёлтый слайд-бар (polejam / curb)
+  const yellowCurb = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 6.2, 12).rotateX(Math.PI / 2), yellowSteelMat);
+  yellowCurb.position.set(12.5, 0.12, 8.5);
+  scene.add(yellowCurb);
+  rails.push({ x: 12.5, yStart: 0.26, yEnd: 0.26, zStart: 5.4, zEnd: 11.6 });
+
+  // Передний квотерпайп и граффити-стена вдоль Z = +16
+  addQuarterPipe(-10, 14.0, 36, 1.85, 3.2, 1, 2.0, 0);
+  addBox(64, 1.85, 0.3, 0, 0.925, 16.05, graffitiMat);
+
+  // ============================================================================
+  // 4. ПЕРИМЕТР: ЧЁРНЫЕ СЕКЦИОННЫЕ ЗАБОРЫ, Г-ОБРАЗНЫЕ ФОНАРИ, СКАМЕЙКИ И ДЕРЕВО НА ПОДИУМЕ
+  // ============================================================================
+  function addFenceLine(x1: number, z1: number, x2: number, z2: number, yBase: number) {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const angle = Math.atan2(x2 - x1, z2 - z1);
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, len, 8).rotateX(Math.PI / 2), redCopingMat);
-    bar.position.set((x1 + x2) / 2, 0.03, (z1 + z2) / 2);
-    bar.rotation.y = angle;
-    scene.add(bar);
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), blackSteelMat);
+    topRail.position.set((x1 + x2) / 2, yBase + 1.25, (z1 + z2) / 2);
+    topRail.rotation.y = angle;
+    scene.add(topRail);
+
+    const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), blackSteelMat);
+    botRail.position.set((x1 + x2) / 2, yBase + 0.12, (z1 + z2) / 2);
+    botRail.rotation.y = angle;
+    scene.add(botRail);
+
+    const steps = Math.max(2, Math.floor(len / 0.42));
+    const barGeo = new THREE.BoxGeometry(0.03, 1.25, 0.03);
+    const bars = new THREE.InstancedMesh(barGeo, blackSteelMat, steps + 1);
+    const d = new THREE.Object3D();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      d.position.set(THREE.MathUtils.lerp(x1, x2, t), yBase + 0.625, THREE.MathUtils.lerp(z1, z2, t));
+      d.updateMatrix();
+      bars.setMatrixAt(i, d.matrix);
+    }
+    scene.add(bars);
   }
-  // Контур красного коупинга по верхнему краю врезанного боула
-  addRedCopingSegment(-25.5, -52.2, 10.2, -52.2);
-  addRedCopingSegment(-25.5, -52.2, -25.5, -13.0);
-  addRedCopingSegment(-25.5, -13.0, -14.0, -13.0);
-  addRedCopingSegment(-14.0, -13.0, -14.0, -32.0);
-  addRedCopingSegment(-14.0, -32.0, -2.5, -32.0);
-  addRedCopingSegment(-2.5, -32.0, -2.5, -38.8);
-  addRedCopingSegment(-2.5, -38.8, 4.5, -38.8);
-  addRedCopingSegment(4.5, -38.8, 4.5, -32.0);
-  addRedCopingSegment(4.5, -32.0, 10.2, -32.0);
-  addRedCopingSegment(10.2, -32.0, 10.2, -52.2);
 
-  // Гранитный ледж с синим уголком на верхней площадке за боулом (фото 1, 2, 14)
-  addBox(7.8, 0.48, 1.35, -13.5, 0.24, -54.5, darkLedgeMat, 0, true, ['left', 'right']);
+  // Заборы наверху подиума (+2.6м) и по периметру арены
+  addFenceLine(2.0, -45.9, 29.9, -45.9, 2.6);
+  addFenceLine(29.9, -45.9, 29.9, -14.2, 2.6);
+  addFenceLine(-31.8, -45.9, 2.0, -45.9, 2.6);
+  addFenceLine(-31.8, 15.9, 31.8, 15.9, 1.85);
 
-  // ============================================================================
-  // 3. СТРИТ-ФИГУРЫ FK-RAMPS С СИНИМ КОУПИНГОМ И КРАСНЫМИ ПЕРИЛАМИ (ФОТО 2–5, 12–13)
-  // ============================================================================
-  // Левый длинный ледж у ограждения (фото 2, 12)
-  addBox(1.15, 0.48, 11.5, -24.5, 0.42, -5.0, darkLedgeMat, 0, true, ['left', 'right']);
+  // Дерево в белой клумбе + 2 скамейки на верхнем подиуме (как на рендерах 3ddd!)
+  addBox(3.4, 0.45, 2.2, 24.5, 2.82, -41.5, lightDeckConcrete, 0, true);
+  addBox(3.0, 0.48, 1.8, 24.5, 2.84, -41.5, planterSoilMat, 0, false);
+  const treeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.4, 8), planterSoilMat);
+  treeTrunk.position.set(24.5, 4.1, -41.5);
+  scene.add(treeTrunk);
+  const treeCrown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85, 1), treeFoliageMat);
+  treeCrown.position.set(24.5, 5.9, -41.5);
+  treeCrown.castShadow = true;
+  scene.add(treeCrown);
 
-  // Центральный кинк-ледж с синим коупингом на стрит-бэнке (фото 2, 4, 12, 13)
-  addBox(1.25, 0.46, 5.2, -5.5, 0.71, -3.5, darkLedgeMat, 0, true, ['left', 'right']);
-  addBox(1.25, 0.46, 4.8, -5.5, 0.48, -8.4, darkLedgeMat, 0.095, true, ['left', 'right']);
-
-  // Красный рейл с изломом параллельно центральному леджу (5 стоек, фото 2, 4, 12, 13)
-  addRedRail(-8.6, 0.92, 0.92, -5.8, -1.2, 3);
-  addRedRail(-8.6, 0.52, 0.92, -10.5, -5.8, 3);
-
-  // Длинный красный флэт-рейл на правой части плазы (фото 3, 5)
-  addRedRail(12.5, 0.92, 0.92, -4.0, 8.5, 5);
-
-  // Правый длинный бетонный ледж с синим стальным уголком (фото 3, 5, 13)
-  addBox(1.35, 0.44, 15.0, 23.5, 0.68, -2.0, darkLedgeMat, 0, true, ['left']);
-
-  // Гравийные островки-клумбы (фото 2, 4, 5, 10)
-  addBox(9.2, 0.06, 10.5, 18.0, 0.49, 10.5, gravelMat);
-  addBox(5.5, 0.06, 18.0, -7.2, 0.36, 43.0, gravelMat);
-  addBox(5.5, 0.06, 18.0, 7.2, 0.36, 43.0, gravelMat);
-
-  // Жёлтые дуги разметки на контруклонах (бермах) памп-трека (фото 6–11)
-  const yellowArc1 = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.06, 0.42), yellowBermMat);
-  yellowArc1.position.set(0, 1.38, 63.5);
-  scene.add(yellowArc1);
-  const yellowArc2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 28.0), yellowBermMat);
-  yellowArc2.position.set(-26.5, 1.38, 43.0);
-  scene.add(yellowArc2);
-  const yellowArc3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 28.0), yellowBermMat);
-  yellowArc3.position.set(26.5, 1.38, 43.0);
-  scene.add(yellowArc3);
-
-  // ============================================================================
-  // 4. ПЕРИМЕТР: ЧЁРНЫЙ ЗАБОР, ДЕРЕВЯННЫЙ НАВЕС, БОРДОВЫЕ МАЧТЫ И ДЕРЕВЬЯ
-  // ============================================================================
-  addBox(68, 1.35, 0.12, 0, 0.675, -58.2, blackFenceMat);
-  addBox(0.12, 1.35, 76, -34.2, 0.675, -20, blackFenceMat);
-  addBox(0.12, 1.35, 76, 34.2, 0.675, -20, blackFenceMat);
-  addBox(2.8, 2.6, 9.5, 31.8, 1.3, -38, woodShelterMat, 0, true);
-
-  const poleCoords: [number, number][] = [
-    [-33.5, -56], [-33.5, -26], [-33.5, 4],
-    [33.5, -56], [33.5, -26], [33.5, 4],
-    [-34, 34], [34, 34], [0, 69]
+  // Современные чёрные Г-образные фонари и скамейки вдоль внешнего тротуара
+  const lightCoords: [number, number, number][] = [
+    [-34.5, -40, 1], [-34.5, -22, 1], [-34.5, -4, 1], [-34.5, 14, 1],
+    [34.5, -40, -1], [34.5, -22, -1], [34.5, -4, -1], [34.5, 14, -1]
   ];
-  for (const [px, pz] of poleCoords) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 7.5, 8), burgundyPoleMat);
-    pole.position.set(px, 3.75, pz);
-    scene.add(pole);
+  for (const [lx, lz, dirX] of lightCoords) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 6.2, 8), blackSteelMat);
+    mast.position.set(lx, 3.1, lz);
+    scene.add(mast);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.16), blackSteelMat);
+    arm.position.set(lx + dirX * 0.65, 6.15, lz);
+    scene.add(arm);
+
+    // Парковая скамейка у фонаря
+    addBox(0.65, 0.45, 2.2, lx - dirX * 1.4, 0.225, lz + 3.5, blackSteelMat, 0, true);
   }
-
-  const dummy = new THREE.Object3D();
-  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.2, 7);
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 28);
-
-  const crownGeo = new THREE.DodecahedronGeometry(2.3, 1);
-  const crownMat = new THREE.MeshLambertMaterial({ color: 0x2e6f28 });
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, 28);
-
-  let idx = 0;
-  for (let z = -66; z <= 74; z += 14) {
-    [-1, 1].forEach((side) => {
-      if (idx >= 28) return;
-      const tx = side * 41;
-      dummy.position.set(tx, 1.6, z);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(tx, 4.4, z);
-      dummy.scale.set(1.15, 1.0, 1.15);
-      dummy.updateMatrix();
-      crowns.setMatrixAt(idx, dummy.matrix);
-      idx++;
-    });
-  }
-  scene.add(trunks, crowns);
 
   return rails;
 }
