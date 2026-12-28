@@ -64,7 +64,7 @@ export class SetTrickAnalyzer {
     if (!this.trailPathEl) return;
     clearTimeout(this.trailFadeTimer);
     if (this.samples.length < 2) {
-      this.trailPathEl.style.opacity = '0';
+      this.trailPathEl.setAttribute('opacity', '0');
       return;
     }
     const d = this.samples
@@ -72,10 +72,10 @@ export class SetTrickAnalyzer {
       .join(' ');
     this.trailPathEl.setAttribute('d', d);
     this.trailPathEl.setAttribute('stroke', color);
-    this.trailPathEl.style.opacity = '0.9';
+    this.trailPathEl.setAttribute('opacity', '0.9');
     if (keepMs > 0) {
       this.trailFadeTimer = window.setTimeout(() => {
-        if (this.trailPathEl) this.trailPathEl.style.opacity = '0';
+        if (this.trailPathEl) this.trailPathEl.setAttribute('opacity', '0');
       }, keepMs);
     }
   }
