@@ -454,8 +454,8 @@ export class BoardPhysicsEngine {
       this.boardYawOffset = 0;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.2, dt * 10);
 
-      if (this.pos.x < -44.0) this.pos.x = -44.0;
-      if (this.pos.x > 44.0) this.pos.x = 44.0;
+      if (this.pos.x < -33.2) this.pos.x = -33.2;
+      if (this.pos.x > 33.2) this.pos.x = 33.2;
       return;
     }
 
@@ -954,8 +954,8 @@ export class BoardPhysicsEngine {
       }
     }
 
-    if (this.pos.x < -44.0) { this.pos.x = -44.0; this.vel.x = Math.max(0, this.vel.x); }
-    if (this.pos.x > 44.0) { this.pos.x = 44.0; this.vel.x = Math.min(0, this.vel.x); }
+    if (this.pos.x < -33.2) { this.pos.x = -33.2; this.vel.x = Math.max(0, this.vel.x); }
+    if (this.pos.x > 33.2) { this.pos.x = 33.2; this.vel.x = Math.min(0, this.vel.x); }
   }
 
   private selectGrind(r: RailSegment, steer: number, throttle: number, crouchBias: number): GrindPreset {
