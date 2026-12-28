@@ -43,7 +43,7 @@ export function solveTwoBoneLegIK(
 
   // Ориентируем плоскость сгиба ноги в сторону носка стопы + легкий развод колена наружу (kneeOutX)
   const dir = toFoot.clone().normalize();
-  const bendYaw = footYawOffset * 0.65 + kneeOutX * 0.16;
+  const bendYaw = footYawOffset * 0.85;
 
   // Переводим вектор к стопе в систему координат, повернутую на bendYaw
   const cosY = Math.cos(-bendYaw);

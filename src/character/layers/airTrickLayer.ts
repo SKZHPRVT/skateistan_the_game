@@ -12,7 +12,7 @@ export function evaluateAirTrickPose(
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
   const isGoofy = snap.isGoofy !== snap.isSwitch;
-  const stanceSign = isGoofy ? -1 : 1;
+  const stanceSign = isGoofy ? 1 : -1;
   const deckYaw = standEuler.y;
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
@@ -71,8 +71,8 @@ export function evaluateAirTrickPose(
     0
   );
 
-  const frontAngle = -stanceSign * 0.42 + deckYaw * 0.25;
-  const backAngle = -stanceSign * 1.48 + deckYaw * 0.25;
+  const frontAngle = stanceSign * 0.42 + deckYaw * 0.25;
+  const backAngle = stanceSign * 1.38 + deckYaw * 0.25;
   const footLYaw = isGoofy ? backAngle : frontAngle;
   const footRYaw = isGoofy ? frontAngle : backAngle;
 

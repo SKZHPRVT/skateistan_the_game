@@ -14,7 +14,7 @@ export function evaluateLocomotionPose(
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
   const isGoofy = snap.isGoofy !== snap.isSwitch;
-  const stanceSign = isGoofy ? -1 : 1;
+  const stanceSign = isGoofy ? 1 : -1;
   const deckYaw = standEuler.y;
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
@@ -134,8 +134,8 @@ export function evaluateLocomotionPose(
   );
 
   // 4. Углы стоп на деке
-  const frontAngle = -stanceSign * 0.42 + deckYaw * 0.25;
-  const backAngle = -stanceSign * 1.48 + deckYaw * 0.25;
+  const frontAngle = stanceSign * 0.42 + deckYaw * 0.25;
+  const backAngle = stanceSign * 1.38 + deckYaw * 0.25;
   const footLYaw = isGoofy ? backAngle : (snap.isPushing ? 0.05 : frontAngle);
   const footRYaw = isGoofy ? (snap.isPushing ? -0.05 : frontAngle) : backAngle;
 
