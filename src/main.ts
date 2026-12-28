@@ -97,6 +97,14 @@ async function bootstrap() {
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
+      #btn-walk {
+        position: fixed; right: 218px; bottom: 26px; z-index: 8;
+        width: 52px; height: 52px; border-radius: 50%;
+        border: 1.5px solid rgba(255,255,255,0.55); background: rgba(245, 158, 11, 0.48);
+        color: #fff; font-weight: 900; font-size: 9px; text-align: center; line-height: 1.05;
+        display: flex; align-items: center; justify-content: center; touch-action: none;
+      }
+      #btn-walk.active, #btn-walk:active { background: rgba(245, 158, 11, 0.95); color: #0f172a; transform: scale(0.94); }
       #btn-push.active, #btn-push:active { background: rgba(56, 189, 248, 0.95); color: #0f172a; transform: scale(0.94); }
 
       #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
@@ -155,6 +163,7 @@ async function bootstrap() {
     <div class="trig-btn" id="btn-lt">LT</div>
     <div class="trig-btn" id="btn-rt">RT</div>
     <div id="btn-push">PUSH</div>
+    <div id="btn-walk">WALK</div>
     <div id="btn-foot">FOOT</div>
     <div id="steer-zone"><div class="xbox-pad"><div class="stick-knob" id="left-knob"></div></div></div>
     <div id="flick-zone"><div class="xbox-pad"><div class="stick-knob" id="stick-dot"></div></div></div>
@@ -569,6 +578,8 @@ async function bootstrap() {
   btnPush.addEventListener('touchcancel', () => setPushBtn(false));
   btnPush.addEventListener('mousedown', () => setPushBtn(true));
   btnPush.addEventListener('mouseup', () => setPushBtn(false));
+
+
 
   document.getElementById('btn-foot')!.addEventListener('touchstart', (e) => { e.preventDefault(); triggerFoot(); }, { passive: false });
   document.getElementById('btn-foot')!.addEventListener('click', triggerFoot);

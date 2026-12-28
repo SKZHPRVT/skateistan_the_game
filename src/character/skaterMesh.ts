@@ -325,8 +325,11 @@ export class SkaterCharacter {
     this.curPelvisPos.lerp(targetPelvisPos, blend);
     this.pelvis.position.copy(this.curPelvisPos);
 
+    const deckYaw = snap.boardYawOffset + (snap.state === 'GRINDING' ? snap.activeGrind.yawY : 0);
+    const deckPitch = snap.boardPitch + snap.popSnapPitch + (snap.state === 'GRINDING' ? snap.activeGrind.pitchX : 0);
+    const deckEuler = new THREE.Euler(deckPitch, deckYaw, snap.boardRoll * 0.85, 'YXZ');
     const pushPelvisTurn = snap.isPushing ? -sideSign * 0.62 : 0;
-    const stancePelvisYaw = sideSign * 1.26 + pushPelvisTurn;
+    const stancePelvisYaw = sideSign * 1.26 + pushPelvisTurn + deckYaw * 0.85;
     const targetPelvisRot = new THREE.Vector3(
       snap.boardPitch * 0.35 + (grabId === 'GRAB_METHOD' ? -0.25 : 0),
       stancePelvisYaw + snap.upperBodyYaw * 0.35,
@@ -356,8 +359,9 @@ export class SkaterCharacter {
     this.curHeadRot.lerp(targetHeadRot, blend);
     this.headGroup.rotation.set(this.curHeadRot.x, this.curHeadRot.y, this.curHeadRot.z);
 
-    const frontBoltWorld = new THREE.Vector3(0, 0.06, -0.21);
-    const backBoltWorld = new THREE.Vector3(0, 0.06, 0.22);
+
+    const frontBoltWorld = new THREE.Vector3(0, 0.055, -0.215).applyEuler(deckEuler);
+    const backBoltWorld = new THREE.Vector3(0, 0.055, 0.215).applyEuler(deckEuler);
 
     if (!snap.isGrounded) {
       if (snap.airProgress < 0.14) {
@@ -397,7 +401,7 @@ export class SkaterCharacter {
     const frontTargetLocal = this.curFrontFoot.clone().applyMatrix4(invPelvis);
     const backTargetLocal = this.curBackFoot.clone().applyMatrix4(invPelvis);
 
-    const targetFrontYaw = snap.isPushing ? -sideSign * 0.9 : -sideSign * 0.42;
+    const targetFrontYaw = (snap.isPushing ? -sideSign * 0.9 : -sideSign * 0.42) + deckYaw * 0.25;
     this.curFrontFootYaw = THREE.MathUtils.lerp(this.curFrontFootYaw, targetFrontYaw, blend);
     this.curBackFootYaw = THREE.MathUtils.lerp(this.curBackFootYaw, 0, blend);
 
