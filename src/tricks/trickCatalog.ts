@@ -3,6 +3,72 @@ import { GrindPreset, TrickDefinition } from '../core/types';
 // Каноническая база трюков из skater.bin (218 констант) и skater.vlt (150 / 200 / 250 / 275 / 300 / 400 pts)
 export const TRICK_CATALOG: Record<string, TrickDefinition> = {
   // --- REGULAR OLLIE & SHUVITS ---
+  GROUND_FS_GRAB: {
+    id: 'GROUND_FS_GRAB',
+    name: 'FS Ground Grab',
+    points: 120,
+    flipX: 0,
+    spinY: 0,
+    popForce: 0,
+    isGrab: true,
+    grabPose: { pitch: 0.05, roll: 0.12, yaw: 0, armLift: 0.65, legTuck: 0.28 }
+  },
+  GROUND_BS_GRAB: {
+    id: 'GROUND_BS_GRAB',
+    name: 'BS Ground Grab',
+    points: 130,
+    flipX: 0,
+    spinY: 0,
+    popForce: 0,
+    isGrab: true,
+    grabPose: { pitch: 0.05, roll: -0.12, yaw: 0, armLift: 0.65, legTuck: 0.28 }
+  },
+  GROUND_DOUBLE_GRAB: {
+    id: 'GROUND_DOUBLE_GRAB',
+    name: 'Double Ground Grab',
+    points: 180,
+    flipX: 0,
+    spinY: 0,
+    popForce: 0,
+    isGrab: true,
+    grabPose: { pitch: 0.08, roll: 0, yaw: 0, armLift: 0.45, legTuck: 0.34 }
+  },
+  GRAB_NO_FOOT_AIR: {
+    id: 'GRAB_NO_FOOT_AIR',
+    name: 'No-Foot Air',
+    points: 420,
+    flipX: 0,
+    spinY: 0,
+    popForce: 1.0,
+    isGrab: true,
+    grabPose: { pitch: -0.18, roll: 0.12, yaw: 0.15, armLift: 0.85, legTuck: 0.36 }
+  },
+  GRAB_CROSS_BONE: {
+    id: 'GRAB_CROSS_BONE',
+    name: 'Cross Bone',
+    points: 360,
+    flipX: 0,
+    spinY: 0,
+    popForce: 1.0,
+    isGrab: true,
+    grabPose: { pitch: -0.22, roll: 0.32, yaw: 0.48, armLift: 0.90, legTuck: 0.30 }
+  },
+  LATE_BACKFOOT_KICKFLIP: {
+    id: 'LATE_BACKFOOT_KICKFLIP',
+    name: 'Late Backfoot Kickflip',
+    points: 340,
+    flipX: 0,
+    spinY: Math.PI * 2,
+    popForce: 1.0
+  },
+  LATE_BACKFOOT_HEELFLIP: {
+    id: 'LATE_BACKFOOT_HEELFLIP',
+    name: 'Late Backfoot Heelflip',
+    points: 340,
+    flipX: 0,
+    spinY: -Math.PI * 2,
+    popForce: 1.0
+  },
   OLLIE: { id: 'ID_TRICK_FLIP_OLLIE', name: 'Ollie', points: 150, flipX: 0, spinY: 0, popForce: 1.0 },
   POP_SHUVIT: { id: 'ID_TRICK_FLIP_POP_SHUVIT', name: 'Pop Shuvit', points: 200, flipX: 0, spinY: -Math.PI, popForce: 1.0 },
   FS_POP_SHUVIT: { id: 'ID_TRICK_FLIP_FS_POP_SHUVIT', name: 'FS Pop Shuvit', points: 200, flipX: 0, spinY: Math.PI, popForce: 1.0 },
@@ -47,8 +113,6 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
   LATE_HEELFLIP: { id: 'ID_TRICK_FLIP_LATE_HEELFLIP', name: 'Late Heelflip', points: 250, flipX: -Math.PI * 2, spinY: 0, popForce: 1.0 },
   LATE_SHUVIT: { id: 'ID_TRICK_FLIP_LATE_SHUVIT', name: 'Late Shuvit', points: 200, flipX: 0, spinY: -Math.PI, popForce: 1.0 },
   LATE_FS_SHUVIT: { id: 'ID_TRICK_FLIP_LATE_FS_SHUVIT', name: 'Late FS Shuvit', points: 200, flipX: 0, spinY: Math.PI, popForce: 1.0 },
-  LATE_BACKFOOT_KICKFLIP: { id: 'ID_TRICK_LATE_BACKFOOT_KICKFLIP', name: 'Late Backfoot Kickflip', points: 300, flipX: Math.PI * 2, spinY: 0, popForce: 1.0 },
-  LATE_BACKFOOT_HEELFLIP: { id: 'ID_TRICK_LATE_BACKFOOT_HEELFLIP', name: 'Late Backfoot Heelflip', points: 300, flipX: -Math.PI * 2, spinY: 0, popForce: 1.0 },
 
   // --- FOOTPLANTS & NO COMPLY ---
   BONELESS: { id: 'BONELESS', name: 'Boneless', points: 275, flipX: 0, spinY: 0, popForce: 1.24 },
