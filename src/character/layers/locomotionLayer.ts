@@ -81,8 +81,12 @@ export function evaluateLocomotionPose(
     pushPelvisTurn = 0;
     pushLeanFwd = 0.32 + pushCrouch * 0.95;
 
-    // Левая нога (footLWorld) всегда толкается слева от деки (-0.235), правая опорная на деке
-    footLWorld.set(-0.235, footY, footZ);
+    // Левая нога толкается вплотную вдоль края деки (-0.155), без широкого шага наружу
+    footLWorld.set(-0.155, footY, footZ);
+    // В Regular правая опорная нога ставится на передний болт по центру деки
+    if (!isGoofy) {
+      footRWorld.copy(frontBolt);
+    }
   }
 
   // 2. Позиция таза (Pelvis): Regular -> грудь направо (-1.22 рад), Goofy -> грудь налево (+1.22 рад)
@@ -147,15 +151,14 @@ export function evaluateLocomotionPose(
   let elbowRX = isGoofy ? -0.78 : -0.58;
 
   if (snap.isPushing) {
-    // Естественный человеческий мах руками вдоль боков корпуса (без сведения перед грудью!)
-    // -X = вперед, +X = назад; при махе вперед локоть мягко сгибается, при отведении назад выпрямляется
-    const swing = Math.cos(snap.pushPhase * Math.PI * 2); // +1.. -1
-    const leftPitch = -swing * 0.46;  // -0.46 вперед .. +0.46 назад
-    const rightPitch = swing * 0.46;  // +0.46 назад .. -0.46 вперед
-    armLRot.set(leftPitch, 0, 0.22);
-    elbowLX = leftPitch < 0 ? -0.44 + leftPitch * 0.35 : -0.16;
-    armRRot.set(rightPitch, 0, -0.22);
-    elbowRX = rightPitch < 0 ? -0.44 + rightPitch * 0.35 : -0.16;
+    // Разворот маха рук на 180° — руки расходятся ОТ туловища наружу
+    const swing = Math.cos(snap.pushPhase * Math.PI * 2);
+    const leftPitch = swing * 0.46;
+    const rightPitch = -swing * 0.46;
+    armLRot.set(leftPitch, 0, -0.34);
+    elbowLX = leftPitch > 0 ? -0.44 - leftPitch * 0.35 : -0.16;
+    armRRot.set(rightPitch, 0, 0.34);
+    elbowRX = rightPitch > 0 ? -0.44 - rightPitch * 0.35 : -0.16;
   } else if (snap.isPowersliding) {
     armLRot.set(0.28, 0, 1.05 + snap.steer * 0.25);
     elbowLX = -0.38;
