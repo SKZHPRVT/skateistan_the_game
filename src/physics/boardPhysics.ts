@@ -334,24 +334,27 @@ export class BoardPhysicsEngine {
     onAction(special);
   }
 
-  private castWheelRay(world: RAPIER.World, x: number, originY: number, z: number) {
+  private castWheelRay(world: RAPIER.World, x: number, originY: number, z: number, maxReachY: number) {
     const ray = new RAPIER.Ray({ x, y: originY, z }, { x: 0, y: -1, z: 0 });
-    const hit = world.castRayAndGetNormal(ray, 5.5, true);
+    const hit = world.castRayAndGetNormal(ray, 12.0, true);
     if (!hit) return null;
+    const hitY = originY - hit.timeOfImpact;
+    if (hitY > maxReachY) return null;
     return {
-      y: originY - hit.timeOfImpact,
+      y: hitY,
       normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z).normalize()
     };
   }
 
   private sampleBoardContact(world: RAPIER.World, x: number, y: number, z: number, yaw: number) {
-    const originY = y + 1.15;
+    const originY = y + 6.5;
+    const maxReachY = y + 1.45;
     const halfBase = this.WHEELBASE * 0.5;
     const fwdX = -Math.sin(yaw);
     const fwdZ = -Math.cos(yaw);
 
-    const frontHit = this.castWheelRay(world, x + fwdX * halfBase, originY, z + fwdZ * halfBase);
-    const rearHit = this.castWheelRay(world, x - fwdX * halfBase, originY, z - fwdZ * halfBase);
+    const frontHit = this.castWheelRay(world, x + fwdX * halfBase, originY, z + fwdZ * halfBase, maxReachY);
+    const rearHit = this.castWheelRay(world, x - fwdX * halfBase, originY, z - fwdZ * halfBase, maxReachY);
 
     if (!frontHit && !rearHit) {
       return { y: 0.08, slopePitch: 0, isConcaveTransition: false };
@@ -414,6 +417,28 @@ export class BoardPhysicsEngine {
         }
       }
 
+      const spdXZ = Math.hypot(this.vel.x, this.vel.z);
+      if (spdXZ > 0.05) {
+        const dX = this.vel.x / spdXZ;
+        const dZ = this.vel.z / spdXZ;
+        const sideX = -dZ * 0.16;
+        const sideZ = dX * 0.16;
+        for (const off of [0, -1, 1]) {
+          const wRay = new RAPIER.Ray(
+            { x: this.pos.x + sideX * off, y: this.pos.y + 0.34, z: this.pos.z + sideZ * off },
+            { x: dX, y: 0, z: dZ }
+          );
+          const wHit = world.castRayAndGetNormal(wRay, 0.44, true);
+          if (wHit && Math.abs(wHit.normal.y) < 0.24) {
+            const dot = this.vel.x * wHit.normal.x + this.vel.z * wHit.normal.z;
+            if (dot < 0) {
+              this.vel.x -= wHit.normal.x * dot;
+              this.vel.z -= wHit.normal.z * dot;
+            }
+          }
+        }
+      }
+
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
 
@@ -449,8 +474,8 @@ export class BoardPhysicsEngine {
       this.boardYawOffset = 0;
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.2, dt * 10);
 
-      if (this.pos.x < -21.2) this.pos.x = -21.2;
-      if (this.pos.x > 21.2) this.pos.x = 21.2;
+      if (this.pos.x < -44.0) this.pos.x = -44.0;
+      if (this.pos.x > 44.0) this.pos.x = 44.0;
       return;
     }
 
@@ -559,7 +584,7 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
+      forwardSpeed += Math.sin(ground.slopePitch) * 11.5 * dt;
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
         const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);
@@ -940,8 +965,8 @@ export class BoardPhysicsEngine {
       }
     }
 
-    if (this.pos.x < -21.2) { this.pos.x = -21.2; this.vel.x = Math.max(0, this.vel.x); }
-    if (this.pos.x > 21.2) { this.pos.x = 21.2; this.vel.x = Math.min(0, this.vel.x); }
+    if (this.pos.x < -44.0) { this.pos.x = -44.0; this.vel.x = Math.max(0, this.vel.x); }
+    if (this.pos.x > 44.0) { this.pos.x = 44.0; this.vel.x = Math.min(0, this.vel.x); }
   }
 
   private selectGrind(r: RailSegment, steer: number, throttle: number, crouchBias: number): GrindPreset {

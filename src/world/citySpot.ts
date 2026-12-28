@@ -24,7 +24,7 @@ function createDepthMaterial(
   bumpScale = 0.045,
   roughness = 0.80
 ): THREE.MeshStandardMaterial {
-  const size = 256;
+  const size = 512;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
@@ -40,14 +40,14 @@ function createDepthMaterial(
   bCtx.fillStyle = '#888888';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 900; i++) {
     const x = (i * 73) % size;
     const y = (i * 137 + Math.floor(i / 40) * 19) % size;
     const dark = i % 2 === 0;
     cCtx.fillStyle = dark ? grainHex : 'rgba(255,255,255,0.08)';
-    cCtx.fillRect(x, y, 2, 2);
+    cCtx.fillRect(x, y, 4, 4);
     bCtx.fillStyle = dark ? '#585858' : '#c4c4c4';
-    bCtx.fillRect(x, y, 2, 2);
+    bCtx.fillRect(x, y, 4, 4);
   }
 
   cCtx.strokeStyle = jointHex;
@@ -70,10 +70,14 @@ function createDepthMaterial(
   const map = new THREE.CanvasTexture(colorCanvas);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(repeatX, repeatY);
+  map.anisotropy = 8;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.repeat.set(repeatX, repeatY);
+  bumpMap.anisotropy = 8;
+  bumpMap.minFilter = THREE.LinearMipmapLinearFilter;
 
   return new THREE.MeshStandardMaterial({
     map,
