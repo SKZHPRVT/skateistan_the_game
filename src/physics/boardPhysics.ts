@@ -812,13 +812,15 @@ export class BoardPhysicsEngine {
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      // Квотерпайпы (высота > 1.25м и крутой радиус) запускают строго вверх над коупингом с возвратом обратно в радиус
-      const reachedVertCoping = ground.slopePitch < -0.20 && Math.abs(forwardSpeed) > 2.4 && this.pos.y > 1.15 && nextGround.slopePitch > -0.18;
-      // Низкие пирамиды и фанбоксы (высота <= 1.25м) перебрасывают вперед через стол
-      const launchedTransfer = !reachedVertCoping && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.5 && this.pos.y > 0.55 && this.pos.y <= 1.25 && nextGround.slopePitch > -0.08;
+      // Проверяем через 1.7м впереди: если там встречный спуск (спайн боула / пирамида / фанбокс) — летим ВПЕРЁД, иначе — строго ВВЕРХ (Vert Air)!
+      const aheadVert = this.sampleBoardContact(world, this.pos.x + newForward.x * 1.7, this.pos.y, this.pos.z + newForward.z * 1.7, this.yaw);
+      const hasOppositeDownslope = aheadVert.slopePitch > 0.12;
+
+      const reachedVertCoping = !hasOppositeDownslope && ground.slopePitch < -0.20 && Math.abs(forwardSpeed) > 2.4 && this.pos.y > 1.15 && nextGround.slopePitch > -0.18;
+      const launchedTransfer = (hasOppositeDownslope || this.pos.y <= 1.25) && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.2 && this.pos.y > 0.55 && nextGround.slopePitch > -0.12;
 
       if (reachedVertCoping) {
-        // Чистый верт: вылетаем строго вверх чуть внутри коупинга (-0.35м), чтобы гарантированно вернуться в радиус без зависания на верхней кромке!
+        // Одиночный верт / квотерпайп: вылетаем строго вверх чуть внутри коупинга (-0.35м), чтобы вернуться обратно в радиус!
         this.pos.x -= newForward.x * 0.35;
         this.pos.z -= newForward.z * 0.35;
         this.isGrounded = false;
@@ -829,11 +831,11 @@ export class BoardPhysicsEngine {
         this.vel.x = 0;
         this.vel.z = 0;
       } else if (launchedTransfer) {
-        // Сдвоенный трансфер / спайн / фанбокс: перелет через вершину во второй встречный скат с сохранением скорости!
+        // Спайн боула / пирамида / фанбокс: перелет ВПЕРЁД через вершину во второй встречный скат!
         this.isGrounded = false;
         this.isVertAir = false;
         this.airElapsed = 0;
-        this.vel.y = Math.max(4.6, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.15);
+        this.vel.y = Math.max(5.2, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.15);
         this.expectedAirDuration = Math.max(0.55, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.58) {
         this.isGrounded = false;
@@ -969,17 +971,21 @@ export class BoardPhysicsEngine {
           if (r === this.lastExitedRail && now < this.lastExitedRailUntil) continue;
           const isXRail = r.xStart !== undefined && r.xEnd !== undefined && Math.abs(r.xEnd - r.xStart) > Math.abs(r.zEnd - r.zStart);
           if (isXRail) {
-            // В чистом верт-вылете не залипаем в коупинг при спуске, если игрок специально не зажал стик вбок для коупинг-грайнда
-            if (this.isVertAir) continue;
+            // После любого вылета вверх над вертом: встаём в коупинг-грайнд ТОЛЬКО если зажат стик вбок (|steer| > 0.35) или доска поперёк (> 45°),
+            // иначе плавно спускаемся обратно в радиус!
+            const boardCrossAngle = Math.abs(Math.sin(this.yaw));
+            if (Math.abs(input.steer) <= 0.35 && boardCrossAngle <= 0.72) continue;
             const xMin = Math.min(r.xStart!, r.xEnd!);
             const xMax = Math.max(r.xStart!, r.xEnd!);
-            if (this.pos.x >= xMin && this.pos.x <= xMax && Math.abs(this.pos.z - r.zStart) < 0.72 && Math.abs(this.pos.y - r.yStart) < 0.75) {
+            if (this.pos.x >= xMin && this.pos.x <= xMax && Math.abs(this.pos.z - r.zStart) < 0.78 && Math.abs(this.pos.y - r.yStart) < 0.78) {
               this.activeRail = r;
               this.grindBalance = 0;
     this.grindSideHoldTime = 0;
               this.grindElapsed = 0;
               this.activeGrab = null;
-              if (Math.abs(this.vel.x) < 3.4) {
+              if (Math.abs(input.steer) > 0.25) {
+                this.vel.x = Math.sign(input.steer) * Math.max(4.6, Math.abs(this.vel.x));
+              } else if (Math.abs(this.vel.x) < 3.4) {
                 this.vel.x = (this.truckSteer >= 0 ? 1 : -1) * 4.5;
               }
               if (this.pendingTrick) {
