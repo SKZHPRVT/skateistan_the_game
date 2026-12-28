@@ -90,10 +90,7 @@ export class SkaterCharacter {
       this.spine.add(stringMesh);
     });
 
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), hoodieDarkMat);
-    hood.position.set(0, 0.45, 0.095);
-    hood.scale.set(1.08, 0.72, 0.88);
-    this.spine.add(hood);
+    // Чистый воротник свитшота без выступающего капюшона
 
     this.headGroup.position.set(0, 0.51, 0);
     this.spine.add(this.headGroup);

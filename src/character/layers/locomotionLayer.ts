@@ -56,22 +56,35 @@ export function evaluateLocomotionPose(
   let pushLeanFwd = 0;
   if (snap.isPushing) {
     const p = snap.pushPhase; // 0..1
-    const strideZ = Math.cos(p * Math.PI * 2); // +1 спереди -> -1 сзади
-    // Подошва касается асфальта в фазе 0.25..0.72
-    const isFootOnGround = p >= 0.25 && p <= 0.72;
-    const footY = isFootOnGround
-      ? 0.026
-      : 0.026 + Math.sin(((p < 0.25 ? p + 0.28 : p - 0.72) / 0.53) * Math.PI) * 0.115;
+    let footZ = 0.21;
+    let footY = 0.052;
+    const isFootOnGround = p >= 0.26 && p <= 0.74;
 
-    // Сгибание опорного колена в момент отталкивания
-    pushCrouch = isFootOnGround ? Math.sin(((p - 0.25) / 0.47) * Math.PI) * 0.095 : 0.035;
+    if (p < 0.26) {
+      // Фаза 1: вынос ноги с тейла (+0.21) вперед (-0.30) над землей
+      const t = p / 0.26;
+      footZ = THREE.MathUtils.lerp(0.21, -0.30, t);
+      footY = 0.052 + Math.sin(t * Math.PI) * 0.085;
+    } else if (p <= 0.74) {
+      // Фаза 2: подошва на асфальте, толкает от -0.30 (спереди) назад до +0.34 (за тейл)!
+      const t = (p - 0.26) / 0.48;
+      footZ = THREE.MathUtils.lerp(-0.30, 0.34, t);
+      footY = 0.026;
+    } else {
+      // Фаза 3: возврат ноги сзади (+0.34) обратно на тейл (+0.21)
+      const t = (p - 0.74) / 0.26;
+      footZ = THREE.MathUtils.lerp(0.34, 0.21, t);
+      footY = 0.026 + Math.sin(t * Math.PI) * 0.095;
+    }
+
+    pushCrouch = isFootOnGround ? Math.sin(((p - 0.26) / 0.48) * Math.PI) * 0.095 : 0.035;
     pushPelvisTurn = -stanceSign * 0.76;
     pushLeanFwd = 0.26 + pushCrouch * 0.8;
 
     if (isGoofy) {
-      footLWorld.set(-0.235, footY, -0.02 - strideZ * 0.29);
+      footLWorld.set(-0.235, footY, footZ);
     } else {
-      footRWorld.set(0.235, footY, -0.02 - strideZ * 0.29);
+      footRWorld.set(0.235, footY, footZ);
     }
   }
 

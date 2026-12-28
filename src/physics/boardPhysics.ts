@@ -314,7 +314,7 @@ export class BoardPhysicsEngine {
   }
 
   private sampleBoardContact(world: RAPIER.World, x: number, y: number, z: number, yaw: number) {
-    const originY = y + 1.35;
+    const originY = y + 0.48;
     const halfBase = this.WHEELBASE * 0.5;
     const fwdX = -Math.sin(yaw);
     const fwdZ = -Math.cos(yaw);
@@ -361,6 +361,26 @@ export class BoardPhysicsEngine {
       } else {
         this.vel.x = THREE.MathUtils.lerp(this.vel.x, 0, 1 - Math.exp(-16 * dt));
         this.vel.z = THREE.MathUtils.lerp(this.vel.z, 0, 1 - Math.exp(-16 * dt));
+      }
+
+      // Горизонтальная защита от застревания в вертикальных стенках боксов и граней
+      const moveSpeed = Math.hypot(this.vel.x, this.vel.z);
+      if (moveSpeed > 0.05) {
+        const dirX = this.vel.x / moveSpeed;
+        const dirZ = this.vel.z / moveSpeed;
+        const wallRay = new RAPIER.Ray(
+          { x: this.pos.x, y: this.pos.y + 0.28, z: this.pos.z },
+          { x: dirX, y: 0, z: dirZ }
+        );
+        const wallHit = world.castRayAndGetNormal(wallRay, 0.48, true);
+        if (wallHit && Math.abs(wallHit.normal.y) < 0.35) {
+          // Скользим вдоль стенки вместо проваливания внутрь коллайдера
+          const dot = this.vel.x * wallHit.normal.x + this.vel.z * wallHit.normal.z;
+          if (dot < 0) {
+            this.vel.x -= wallHit.normal.x * dot;
+            this.vel.z -= wallHit.normal.z * dot;
+          }
+        }
       }
 
       this.pos.x += this.vel.x * dt;
