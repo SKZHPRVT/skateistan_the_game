@@ -729,8 +729,21 @@ async function bootstrap() {
           );
         }
 
-        boardGroup.position.copy(snap.pos);
-        boardGroup.rotation.y = snap.yaw;
+        if (snap.isOffBoard) {
+          const rightX = Math.cos(snap.yaw);
+          const rightZ = -Math.sin(snap.yaw);
+          boardGroup.position.set(
+            snap.pos.x + rightX * 0.27,
+            snap.pos.y + 0.56 + Math.sin(snap.walkPhase * Math.PI * 2) * 0.02,
+            snap.pos.z + rightZ * 0.27
+          );
+          boardGroup.rotation.set(0, snap.yaw + Math.PI / 2, 0);
+          visualPivot.rotation.set(0.18, 0, Math.PI / 2.2);
+        } else {
+          boardGroup.position.copy(snap.pos);
+          boardGroup.rotation.set(0, snap.yaw, 0);
+          visualPivot.rotation.x += snap.airPitchSpin;
+        }
       }
 
       const curW = window.innerWidth || document.documentElement.clientWidth;

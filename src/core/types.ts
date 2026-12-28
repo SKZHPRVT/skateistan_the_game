@@ -101,4 +101,7 @@ export interface SkaterSnapshot {
   isVertAir: boolean;
   isPowersliding: boolean;
   isWallriding: boolean;
+  isOffBoard: boolean;
+  walkPhase: number;
+  airPitchSpin: number;
 }

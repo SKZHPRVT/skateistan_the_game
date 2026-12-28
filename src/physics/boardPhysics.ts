@@ -24,14 +24,13 @@ export interface PhysicsEvents {
 }
 
 export class BoardPhysicsEngine {
-  private readonly WHEELBASE = 0.45; // Реальная база между передней и задней подвеской (м)
+  private readonly WHEELBASE = 0.45;
 
   public spawnPos = new THREE.Vector3(0, 0.3, 14);
   public pos = new THREE.Vector3(0, 0.3, 14);
   public vel = new THREE.Vector3(0, 0, 0);
   public yaw = 0;
 
-  // Подвески, бушинги и углы деки
   private truckSteer = 0;
   private kickturnPitch = 0;
   private boardYawOffset = 0;
@@ -54,6 +53,10 @@ export class BoardPhysicsEngine {
   private airElapsed = 0;
   private isCaught = false;
 
+  // Режим пешком с доской в руке (Off-Board / Caveman из Skate 3)
+  public isOffBoard = false;
+  private walkPhase = 0;
+
   public isGrounded = true;
   private isVertAir = false;
   private isPowersliding = false;
@@ -74,12 +77,12 @@ export class BoardPhysicsEngine {
   public targetFlipX = 0;
   public targetSpinY = 0;
   private bodyAirSpin = 0;
+  private bodyPitchSpin = 0;
   public isDarkCatch = false;
 
   public activeRail: RailSegment | null = null;
   private activeGrind: GrindPreset = GRIND_CATALOG.GRIND_FS_50_50;
   private grindElapsed = 0;
-  private grindStartZ = 0;
   private railCooldownUntil = 0;
   private grindBalance = 0;
 
@@ -119,9 +122,13 @@ export class BoardPhysicsEngine {
     this.shoulderPreWind = 0;
     this.upperBodyYaw = 0;
     this.manualBalance = 0;
+    this.manualElapsed = 0;
+    this.prevManualType = 'NONE';
     this.airProgress = 0;
     this.airElapsed = 0;
     this.isCaught = false;
+    this.isOffBoard = false;
+    this.walkPhase = 0;
     this.isGrounded = true;
     this.isVertAir = false;
     this.isPowersliding = false;
@@ -137,13 +144,58 @@ export class BoardPhysicsEngine {
     this.targetFlipX = 0;
     this.targetSpinY = 0;
     this.bodyAirSpin = 0;
+        this.bodyPitchSpin = 0;
+    this.bodyPitchSpin = 0;
     this.isDarkCatch = false;
     this.activeRail = null;
     this.grindBalance = 0;
     this.revertAnimTimer = 0;
   }
 
+  /**
+   * Переключение между катанием и бегом пешком с доской в руке (Off-Board / Caveman)
+   */
+  public toggleOffBoard(events: PhysicsEvents): boolean {
+    if (this.activeRail) {
+      this.activeRail = null;
+      this.railCooldownUntil = performance.now() + 350;
+    }
+
+    if (!this.isOffBoard) {
+      // Сход с доски (Get Off Board)
+      this.isOffBoard = true;
+      this.isPushing = false;
+      this.isPowersliding = false;
+      this.isWallriding = false;
+      this.pendingTrick = null;
+      this.activeGrab = null;
+      this.boardRoll = 0;
+      this.boardPitch = 0;
+      this.boardYawOffset = 0;
+      this.vel.multiplyScalar(0.55);
+      return true;
+    } else {
+      // Caveman: запрыгивание на доску на бегу!
+      this.isOffBoard = false;
+      this.isGrounded = false;
+      this.airElapsed = 0;
+      this.airProgress = 0.08;
+      this.isCaught = true;
+      this.catchPulse = 1.0;
+      this.popSnapPitch = 0.25;
+      this.vel.y = Math.max(this.vel.y, 4.4);
+      const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      const runSpeed = Math.max(4.8, this.vel.length() * 1.15);
+      this.vel.x = forward.x * runSpeed;
+      this.vel.z = forward.z * runSpeed;
+      this.pendingTrick = { id: 'CAVEMAN', name: 'Caveman', points: 200, flipX: 0, spinY: 0, popForce: 1.0 };
+      events.onCatch();
+      return false;
+    }
+  }
+
   public triggerOllie(trick: TrickDefinition, popMultiplier: number) {
+    if (this.isOffBoard) return;
     if (this.activeRail) {
       this.railCooldownUntil = performance.now() + 420;
       this.activeRail = null;
@@ -163,6 +215,8 @@ export class BoardPhysicsEngine {
     this.targetFlipX = trick.flipX;
     this.targetSpinY = trick.spinY;
     this.bodyAirSpin = 0;
+        this.bodyPitchSpin = 0;
+    this.bodyPitchSpin = 0;
     this.manualBalance = 0;
     this.airElapsed = 0;
     this.airProgress = 0.04;
@@ -180,7 +234,7 @@ export class BoardPhysicsEngine {
   }
 
   public triggerAirLateFlip(lateTrick: TrickDefinition) {
-    if (this.isGrounded || this.activeRail) return;
+    if (this.isGrounded || this.activeRail || this.isOffBoard) return;
     this.isCaught = false;
     if (!this.pendingTrick) {
       this.pendingTrick = lateTrick;
@@ -201,6 +255,13 @@ export class BoardPhysicsEngine {
     rails: RailSegment[],
     onAction: (trick: TrickDefinition) => void
   ) {
+    if (this.isOffBoard) {
+      if (this.isGrounded) {
+        this.isGrounded = false;
+        this.vel.y = 5.4;
+      }
+      return;
+    }
     if (this.activeRail) return;
 
     if (!this.isGrounded) {
@@ -236,9 +297,6 @@ export class BoardPhysicsEngine {
     };
   }
 
-  /**
-   * Двухосевой контакт передней и задней подвески (4-Wheel Contact Geometry как в Skate 3)
-   */
   private sampleBoardContact(world: RAPIER.World, x: number, y: number, z: number, yaw: number) {
     const originY = y + 1.35;
     const halfBase = this.WHEELBASE * 0.5;
@@ -254,13 +312,8 @@ export class BoardPhysicsEngine {
 
     const fy = frontHit ? frontHit.y : rearHit!.y;
     const ry = rearHit ? rearHit.y : frontHit!.y;
-
-    // Геометрический угол деки из разницы высот передней и задней оси:
-    // отрицательный slopePitch = нос выше хвоста (подъем в радиус/горку)
     const slopePitch = -Math.atan2(fy - ry, this.WHEELBASE);
     const centerSurfaceY = (fy + ry) * 0.5;
-
-    // Проверяем вогнутость радиуса (передняя ось уже на стенке квотера, задняя еще внизу)
     const isConcaveTransition = (fy - ry) > 0.035;
 
     return {
@@ -275,10 +328,63 @@ export class BoardPhysicsEngine {
     this.landingCompress = Math.max(0, this.landingCompress - dt * 4.5);
     this.catchPulse = Math.max(0, this.catchPulse - dt * 6.0);
 
+    // 0. Режим пешком (Off-Board: Walk / RunFast / Jump с доской в руке)
+    if (this.isOffBoard) {
+      const stickMag = Math.min(1, Math.hypot(input.steer, input.throttle));
+      if (stickMag > 0.12) {
+        const moveAngle = Math.atan2(-input.steer, -input.throttle);
+        const targetYaw = this.yaw + moveAngle * 0.085;
+        this.yaw = targetYaw;
+      }
+      const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      const runBoost = input.pushHeld ? 6.2 : 4.2;
+      const targetWalkSpeed = (Math.max(0, input.throttle) > 0.1 ? input.throttle : stickMag * 0.85) * runBoost;
+
+      this.vel.x = THREE.MathUtils.lerp(this.vel.x, fwd.x * targetWalkSpeed, 1 - Math.exp(-12 * dt));
+      this.vel.z = THREE.MathUtils.lerp(this.vel.z, fwd.z * targetWalkSpeed, 1 - Math.exp(-12 * dt));
+
+      if (input.pushHeld && this.isGrounded && targetWalkSpeed > 1.0) {
+        // Прыжок на бегу
+      }
+
+      this.pos.x += this.vel.x * dt;
+      this.pos.z += this.vel.z * dt;
+
+      const ground = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
+      if (!this.isGrounded) {
+        this.vel.y += SK8_CONSTANTS.gravity * dt;
+        this.pos.y += this.vel.y * dt;
+        if (this.pos.y <= ground.y && this.vel.y <= 0) {
+          this.pos.y = ground.y;
+          this.vel.y = 0;
+          this.isGrounded = true;
+          this.landingCompress = 0.25;
+        }
+      } else {
+        this.pos.y = THREE.MathUtils.lerp(this.pos.y, ground.y, Math.min(1, dt * 24));
+      }
+
+      const horizSpeed = Math.hypot(this.vel.x, this.vel.z);
+      if (horizSpeed > 0.3 && this.isGrounded) {
+        this.walkPhase = (this.walkPhase + dt * (1.4 + horizSpeed * 0.35)) % 1.0;
+      } else {
+        this.walkPhase = 0;
+      }
+
+      this.boardRoll = 0;
+      this.boardPitch = 0;
+      this.boardYawOffset = 0;
+      this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, -input.steer * 0.2, dt * 10);
+
+      if (this.pos.x < -21.2) this.pos.x = -21.2;
+      if (this.pos.x > 21.2) this.pos.x = 21.2;
+      return;
+    }
+
     const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
-    // 1. Грайнд / Слайд (GrindAlignForce + GrindBalanceForce + 0.25s стабилизация из skater.vlt @ 0x840)
+    // 1. Грайнд / Слайд
     if (this.activeRail) {
       this.airProgress = 0;
       this.popSnapPitch = 0;
@@ -287,7 +393,6 @@ export class BoardPhysicsEngine {
       const zMin = Math.min(r.zStart, r.zEnd);
       const zMax = Math.max(r.zStart, r.zEnd);
 
-      // Сложность баланса зависит от техничности грайнда (50-50 стабильнее Crooked/Bluntslide)
       const techDifficulty = Math.max(0.85, this.activeGrind.points / 220);
       const graceFactor = this.grindElapsed < 0.25 ? 0.35 : 1.0;
       const wobble = Math.sin(now * 0.0065) * 0.32 * techDifficulty * graceFactor;
@@ -313,13 +418,11 @@ export class BoardPhysicsEngine {
       const dirSign = this.vel.z <= 0 ? -1 : 1;
       const speedAlongRail = Math.max(2.9, Math.abs(this.vel.z) + (slopeAccel * dirSign - SK8_CONSTANTS.slideFrictionForce) * dt);
 
-      // Плавное затягивание на ось рейла без рывка (GrindAlignForce)
       this.pos.x = THREE.MathUtils.lerp(this.pos.x, r.x, Math.min(1, dt * 26));
       this.pos.y = railY + 0.08;
       this.pos.z += dirSign * speedAlongRail * dt;
       this.vel.set(0, 0, dirSign * speedAlongRail);
 
-      // Выравниваем корпус вдоль перилы (ось Z: yaw = 0 при движении в -Z или PI при движении в +Z)
       const targetRailYaw = dirSign < 0 ? 0 : Math.PI;
       this.yaw = THREE.MathUtils.lerp(this.yaw, targetRailYaw, Math.min(1, dt * 16));
 
@@ -329,7 +432,7 @@ export class BoardPhysicsEngine {
       return;
     }
 
-    // 2. Езда по бетону и радиусам квотерпайпов (2-осевая модель подвесок)
+    // 2. Езда по бетону и радиусам квотерпайпов
     const ground = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
     if (this.isGrounded && ground) {
@@ -341,7 +444,6 @@ export class BoardPhysicsEngine {
       let forwardSpeed = this.vel.dot(forward);
       let lateralSpeed = this.vel.dot(right);
 
-      // Revert 180° (двойной резкий тап влево/вправо на ходу)
       const steerDir = Math.abs(input.steer) > 0.82 ? Math.sign(input.steer) : 0;
       if (steerDir !== 0 && this.lastSteerDir === 0) {
         if (now - this.lastSteerTapTime < 260 && Math.abs(forwardSpeed) > 4.5 && this.revertAnimTimer <= 0) {
@@ -360,17 +462,14 @@ export class BoardPhysicsEngine {
         this.boardYawOffset = Math.sin((this.revertAnimTimer / 0.28) * Math.PI) * 0.85;
       }
 
-      // Гравитационное ускорение/замедление по уклону
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
 
-      // Пампинг (Pump) в радиусе квотерпайпа или на скате
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
         const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);
         forwardSpeed += Math.sign(forwardSpeed || 1) * SK8_CONSTANTS.pumpForce * slopeFactor * dt;
         events.onPump();
       }
 
-      // Мертвая зона по вертикали на левом стике
       const stickPush = input.throttle > 0.58 && Math.abs(input.steer) < 0.55;
       const stickBrake = input.throttle < -0.62 && Math.abs(input.steer) < 0.55;
       const pushTrigger = input.pushHeld || stickPush;
@@ -442,19 +541,16 @@ export class BoardPhysicsEngine {
           }
         }
 
-        // Настоящая геометрия кингпина подвесок (Kingpin Carve + Kickturn на малой скорости)
         const targetTruck = Math.abs(input.steer) > 0.04 ? input.steer : 0;
         this.truckSteer = THREE.MathUtils.lerp(this.truckSteer, targetTruck, 1 - Math.exp(-14 * dt));
 
         const absSpeed = Math.abs(forwardSpeed);
         if (absSpeed < 1.35 && Math.abs(this.truckSteer) > 0.12 && input.manual === 'NONE') {
-          // Киктерн (тик-так) на месте / малой скорости: нос чуть приподнимается на задней оси
           this.kickturnPitch = THREE.MathUtils.lerp(this.kickturnPitch, 0.14 * Math.abs(this.truckSteer), dt * 12);
           this.yaw -= this.truckSteer * 2.15 * dt;
           this.boardRoll = THREE.MathUtils.lerp(this.boardRoll, -this.truckSteer * 0.14, dt * 12);
         } else {
           this.kickturnPitch = THREE.MathUtils.lerp(this.kickturnPitch, 0, dt * 14);
-          // Угол поворота колес от наклона бушингов (на высокой скорости бушинги сопротивляются сильнее)
           const highSpeedStiffness = 1 / (1 + absSpeed * 0.085);
           const wheelAngle = this.truckSteer * 0.36 * highSpeedStiffness;
           const kinematicYawRate = (forwardSpeed / this.WHEELBASE) * Math.tan(wheelAngle);
@@ -476,7 +572,6 @@ export class BoardPhysicsEngine {
       }
       this.upperBodyYaw = THREE.MathUtils.lerp(this.upperBodyYaw, this.shoulderPreWind - this.truckSteer * 0.24, dt * 10);
 
-      // Боковое сцепление уретановых колес (Slip Angle Grip)
       const grip = this.isPowersliding ? 4.2 : 11.5;
       lateralSpeed *= Math.max(0, 1 - grip * dt);
 
@@ -492,7 +587,6 @@ export class BoardPhysicsEngine {
 
       const nextGround = this.sampleBoardContact(world, this.pos.x, this.pos.y, this.pos.z, this.yaw);
 
-      // Вылет из радиуса квотерпайпа строго у коупинга (Lip Launch)
       const climbedVert = ground.slopePitch < -0.30 && forwardSpeed > 4.2 && (this.pos.y > 1.85 || nextGround.slopePitch > -0.1);
       if (climbedVert) {
         this.isGrounded = false;
@@ -502,7 +596,6 @@ export class BoardPhysicsEngine {
         this.vel.x *= 0.16;
         this.vel.z *= 0.16;
       } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
-        // Сход с дропа / ступенек / фанбокса (не срабатывает внутри вогнутого радиуса!)
         this.isGrounded = false;
         this.airElapsed = 0;
         this.vel.y = Math.max(0, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 0.85);
@@ -568,6 +661,11 @@ export class BoardPhysicsEngine {
 
       this.pos.addScaledVector(this.vel, dt);
 
+      // Frontflip / Backflip в воздухе при зажатом грэбе + левый стик вверх/вниз (Skate 3)
+      if (this.activeGrab && Math.abs(input.throttle) > 0.38) {
+        this.bodyPitchSpin -= input.throttle * 6.4 * dt;
+      }
+
       if (Math.abs(input.steer) > 0.08) {
         const spinBoost = 1 + Math.abs(this.shoulderPreWind) * 0.35;
         const dSpin = -input.steer * SK8_CONSTANTS.bodySpinRate * spinBoost * dt;
@@ -606,13 +704,12 @@ export class BoardPhysicsEngine {
             if (Math.abs(this.pos.x - r.x) < SK8_CONSTANTS.grindAlignForce && Math.abs(this.pos.y - railY) < SK8_CONSTANTS.boardSlideAlignForce) {
               this.activeRail = r;
               this.grindBalance = 0;
+              this.grindElapsed = 0;
               this.activeGrab = null;
               if (this.pendingTrick) {
                 events.onLandTrick(this.pendingTrick.name, this.pendingTrick.points, true);
                 this.pendingTrick = null;
               }
-              this.grindElapsed = 0;
-              this.grindStartZ = this.pos.z;
               if (this.isDarkCatch) {
                 this.isDarkCatch = false;
                 this.activeGrind = GRIND_CATALOG.GRIND_BS_DARKSLIDE;
@@ -635,8 +732,6 @@ export class BoardPhysicsEngine {
         this.popSnapPitch = 0;
         this.isCaught = false;
         this.landingCompress = Math.min(1, impactSpeed / 12.0);
-
-        // Landed Slope Match: выравниваем угол деки строго по склону приземления
         this.boardPitch = -landGround.slopePitch;
 
         if (this.isVertAir && Math.abs(landGround.slopePitch) > 0.15) {
@@ -657,9 +752,12 @@ export class BoardPhysicsEngine {
         }
         this.isVertAir = false;
 
-        if (this.isDarkCatch || this.activeGrab !== null) {
+        const pitchTurns = Math.round(this.bodyPitchSpin / (Math.PI * 2));
+        const pitchRem = Math.abs(this.bodyPitchSpin - pitchTurns * Math.PI * 2);
+
+        if (this.isDarkCatch || this.activeGrab !== null || pitchRem > 0.85) {
           events.onBail();
-        } else if (this.pendingTrick) {
+        } else if (this.pendingTrick || Math.abs(pitchTurns) >= 1) {
           const flipDiff = Math.abs(this.flipX - this.targetFlipX);
           const spinDiff = Math.abs(this.spinY - this.targetSpinY);
           if (flipDiff < 0.8 && spinDiff < 0.8) {
@@ -674,10 +772,13 @@ export class BoardPhysicsEngine {
             }
             const deg = Math.abs(halfTurns) * 180;
             const prefix = deg >= 180 ? `${deg} ` : '';
-            const stancePrefix = this.switchStance && !this.pendingTrick.isNollie ? 'Switch ' : '';
+            const baseTrick = this.pendingTrick ?? TRICK_CATALOG.OLLIE;
+            const stancePrefix = this.switchStance && !baseTrick.isNollie ? 'Switch ' : '';
+            const flipSuffix = pitchTurns > 0 ? ' + Backflip' : pitchTurns < 0 ? ' + Frontflip' : '';
+            const flipBonus = Math.abs(pitchTurns) * 500;
             events.onLandTrick(
-              `${stancePrefix}${prefix}${this.pendingTrick.name}`,
-              this.pendingTrick.points + deg,
+              `${stancePrefix}${prefix}${baseTrick.name}${flipSuffix}`,
+              baseTrick.points + deg + flipBonus,
               flipDiff < 0.25
             );
           } else {
@@ -693,6 +794,8 @@ export class BoardPhysicsEngine {
         this.flipX = 0;
         this.spinY = 0;
         this.bodyAirSpin = 0;
+        this.bodyPitchSpin = 0;
+    this.bodyPitchSpin = 0;
       } else if (this.pos.y < -15) {
         this.reset();
       }
@@ -702,38 +805,28 @@ export class BoardPhysicsEngine {
     if (this.pos.x > 21.2) { this.pos.x = 21.2; this.vel.x = Math.min(0, this.vel.x); }
   }
 
-  /**
-   * Детерминированный FS / BS выбор из 33 грайндов и слайдов (skater.bin GRIND_CLASS)
-   * по стороне захода, стойке (Regular / Goofy), углу деки и стикам.
-   */
   private selectGrind(r: RailSegment, steer: number, throttle: number, crouchBias: number): GrindPreset {
     const dirSign = this.vel.z <= 0 ? -1 : 1;
     const effectiveGoofy = this.isGoofy !== this.switchStance;
-    // В Regular при движении в -Z грудь смотрит вправо (+X): рейл справа (r.x >= pos.x) = FS
     const chestDirX = (effectiveGoofy ? -1 : 1) * (-dirSign);
     const railSideX = r.x >= this.pos.x ? 1 : -1;
     const isFS = chestDirX === railSideX;
     const prefix = isFS ? 'GRIND_FS_' : 'GRIND_BS_';
 
-    // Угол поворота деки относительно направления движения вдоль рейла
     const railYaw = dirSign < 0 ? 0 : Math.PI;
     const relYaw = Math.atan2(Math.sin(this.yaw - railYaw), Math.cos(this.yaw - railYaw));
     const isCrossBoard = Math.abs(Math.sin(relYaw)) > 0.58;
-
     const pitchInput = Math.abs(crouchBias) > 0.2 ? -crouchBias : throttle;
 
     if (isCrossBoard) {
-      // Слайды доской (Boardslide, Lipslide, Tailslide, Noseslide, Bluntslide, Noseblunt)
       if (pitchInput < -0.45 && Math.abs(steer) > 0.45) return GRIND_CATALOG[prefix + 'BLUNT_SLIDE'];
       if (pitchInput > 0.45 && Math.abs(steer) > 0.45) return GRIND_CATALOG[prefix + 'NOSE_BLUNT'];
       if (pitchInput < -0.35) return GRIND_CATALOG[prefix + 'TAIL_SLIDE'];
       if (pitchInput > 0.35) return GRIND_CATALOG[prefix + 'NOSE_SLIDE'];
-      // Если развернулся лицом/спиной через перилу (Lipslide vs Boardslide)
       const crossedOver = (isFS && relYaw * railSideX > 0) || (!isFS && relYaw * railSideX < 0);
       return GRIND_CATALOG[prefix + (crossedOver ? 'LIP_SLIDE' : 'BOARD_SLIDE')];
     }
 
-    // Грайнд подвесками (50-50, 5-0, Nosegrind, Crooked, Overcrook, Feeble, Smith, Salad, Willy)
     const inwardSteer = steer * railSideX > 0.35;
     const outwardSteer = steer * railSideX < -0.35;
 
@@ -811,7 +904,10 @@ export class BoardPhysicsEngine {
       manualBalance: this.manualBalance,
       isVertAir: this.isVertAir,
       isPowersliding: this.isPowersliding,
-      isWallriding: this.isWallriding
+      isWallriding: this.isWallriding,
+      isOffBoard: this.isOffBoard,
+      walkPhase: this.walkPhase,
+      airPitchSpin: this.bodyPitchSpin
     };
   }
 }

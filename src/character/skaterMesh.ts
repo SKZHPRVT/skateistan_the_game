@@ -239,6 +239,50 @@ export class SkaterCharacter {
     const blend = 1 - Math.exp(-18 * Math.min(dt, 0.05));
     const fastBlend = 1 - Math.exp(-32 * Math.min(dt, 0.05));
 
+    if (snap.isOffBoard) {
+      this.root.position.set(0, 0, 0);
+      this.root.rotation.set(0, 0, 0);
+
+      const walkSwing = Math.sin(snap.walkPhase * Math.PI * 2);
+      const walkLift = Math.abs(Math.cos(snap.walkPhase * Math.PI));
+      const isMoving = snap.speed > 0.3;
+      const bounce = isMoving ? walkLift * 0.035 : Math.sin(elapsedSec * 2.4) * 0.01;
+
+      this.pelvis.position.set(0, 0.81 - bounce, 0);
+      this.pelvis.rotation.set(0.05, 0, isMoving ? walkSwing * 0.05 : 0);
+      this.spine.rotation.set(isMoving ? 0.14 : 0.06, -walkSwing * 0.14, 0);
+      this.headGroup.rotation.set(isMoving ? -0.10 : -0.04, walkSwing * 0.10, 0);
+
+      // Шаг левой и правой ноги в противофазе
+      const stride = isMoving ? 0.28 : 0;
+      const footL = new THREE.Vector3(
+        -0.11,
+        0.05 + (isMoving ? Math.max(0, walkSwing) * 0.11 : 0),
+        -walkSwing * stride
+      );
+      const footR = new THREE.Vector3(
+        0.11,
+        0.05 + (isMoving ? Math.max(0, -walkSwing) * 0.11 : 0),
+        walkSwing * stride
+      );
+
+      const invPelvis = new THREE.Matrix4().compose(
+        this.pelvis.position,
+        new THREE.Quaternion().setFromEuler(this.pelvis.rotation),
+        new THREE.Vector3(1, 1, 1)
+      ).invert();
+
+      solveTwoBoneLegIK(this.legFront, new THREE.Vector3(-0.085, -0.02, 0), footL.applyMatrix4(invPelvis), -1, 0);
+      solveTwoBoneLegIK(this.legBack, new THREE.Vector3(0.085, -0.02, 0), footR.applyMatrix4(invPelvis), 1, 0);
+
+      // Левая рука машет при беге, правая несет деку вдоль бедра
+      this.armL.rotation.set(-walkSwing * 0.45, 0, 0.18);
+      this.elbowL.rotation.set(isMoving ? -0.55 : -0.25, 0, 0);
+      this.armR.rotation.set(0.12 + walkSwing * 0.12, 0, -0.22);
+      this.elbowR.rotation.set(-0.32, 0, 0);
+      return;
+    }
+
     if (snap.state === 'COFFIN') {
       this.root.position.set(0, 0.16, 0.04);
       this.root.rotation.set(-Math.PI / 2.08, sideSign * (Math.PI * 0.45), 0);
@@ -251,7 +295,7 @@ export class SkaterCharacter {
     }
 
     this.root.position.set(0, 0, 0);
-    this.root.rotation.set(0, 0, snap.boardRoll * 0.72);
+    this.root.rotation.set(snap.airPitchSpin, 0, snap.boardRoll * 0.72);
 
     const idleBob = snap.isGrounded && snap.speed < 0.4 ? Math.sin(elapsedSec * 2.4) * 0.015 : 0;
     const roadVib = snap.isGrounded && snap.speed > 1.0 ? Math.sin(elapsedSec * 22.0) * 0.008 * Math.min(1, snap.speed / 12) : 0;
