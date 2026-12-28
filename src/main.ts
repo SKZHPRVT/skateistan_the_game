@@ -403,7 +403,6 @@ async function bootstrap() {
     stateEl.textContent = `READY • ${skate.isGoofy ? 'GOOFY' : 'REGULAR'}`;
   }
 
-  document.getElementById('btn-bail')!.addEventListener('click', triggerBail);
   document.getElementById('btn-reset')!.addEventListener('click', resetSkater);
 
   let stickX = 0;
