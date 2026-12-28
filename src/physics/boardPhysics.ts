@@ -241,9 +241,10 @@ export class BoardPhysicsEngine {
       if (wasXRail) {
         this.vel.z += (this.truckSteer || 1) * 3.8;
       } else {
-        // Боковой перелёт в сторону левого стика (позволяет перепрыгивать с яруса на ярус на трибунах!)
-        const sideHop = Math.abs(this.truckSteer) > 0.12 ? Math.sign(this.truckSteer) * 4.3 : 0;
+        // Мощный подъем вверх + боковой перелёт в сторону левого стика для подъема по ярусам трибун!
+        const sideHop = Math.abs(this.truckSteer) > 0.10 ? Math.sign(this.truckSteer) * 4.8 : 0;
         this.vel.x += sideHop;
+        this.vel.y = Math.max(this.vel.y, 2.2);
       }
     }
     this.isGrounded = false;
@@ -343,12 +344,14 @@ export class BoardPhysicsEngine {
       return;
     }
 
-    let special = TRICK_CATALOG.HIPPIE_JUMP;
-    if (Math.abs(steer) > 0.35) special = TRICK_CATALOG.NO_COMPLY;
-    else if (throttle > 0.35) special = TRICK_CATALOG.BONELESS;
-    else if (throttle < -0.35) special = TRICK_CATALOG.FASTPLANT;
+    const curSpeed = this.vel.length();
+    let special = curSpeed > 1.2 ? TRICK_CATALOG.BONELESS : TRICK_CATALOG.HIPPIE_JUMP;
+    if (Math.abs(steer) > 0.25) special = TRICK_CATALOG.NO_COMPLY;
+    else if (throttle < -0.25) special = TRICK_CATALOG.FASTPLANT;
+    else if (throttle > 0.25) special = TRICK_CATALOG.BONELESS;
 
-    this.triggerOllie(special, 1.0);
+    this.triggerOllie(special, 1.08);
+    this.catchPulse = 1.0;
     onAction(special);
   }
 
@@ -652,7 +655,7 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      if (ground.slopePitch > 0.04) { forwardSpeed += Math.sin(ground.slopePitch) * 14.2 * dt; } else if (!input.pushHeld && input.throttle <= 0.58) { forwardSpeed += Math.sin(ground.slopePitch) * 4.2 * dt; }
+      if (ground.slopePitch > 0.03) { forwardSpeed += Math.sin(ground.slopePitch) * 16.8 * dt; } else if (!input.pushHeld && input.throttle <= 0.58) { forwardSpeed += Math.sin(ground.slopePitch) * 3.8 * dt; }
 
       if (Math.abs(ground.slopePitch) > 0.05 && input.crouch > 0.15 && Math.abs(forwardSpeed) > 1.8) {
         const slopeFactor = Math.min(1.65, 0.75 + Math.abs(ground.slopePitch) * 1.8);
@@ -770,7 +773,7 @@ export class BoardPhysicsEngine {
       const newRight = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
       // Сохраняем полную скорость заезда на радиусы и пандусы (без обрезки cosSlope)
-      const slopeMoveScale = ground.slopePitch < -0.05 ? 1.0 : Math.max(0.75, Math.cos(ground.slopePitch));
+      const slopeMoveScale = (ground.slopePitch < -0.04 || ground.slopePitch > 0.03) ? 1.0 : Math.max(0.85, Math.cos(ground.slopePitch));
       this.vel.x = newForward.x * forwardSpeed * slopeMoveScale + newRight.x * lateralSpeed;
       this.vel.z = newForward.z * forwardSpeed * slopeMoveScale + newRight.z * lateralSpeed;
 
@@ -827,7 +830,7 @@ export class BoardPhysicsEngine {
         this.airElapsed = 0;
         this.vel.y = Math.max(4.6, -Math.sin(ground.slopePitch) * Math.abs(forwardSpeed) * 1.15);
         this.expectedAirDuration = Math.max(0.55, (2 * this.vel.y) / Math.abs(SK8_CONSTANTS.gravity));
-      } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.36) {
+      } else if (!nextGround.isConcaveTransition && this.pos.y - nextGround.y > 0.58) {
         this.isGrounded = false;
         this.airElapsed = 0;
     this.expectedAirDuration = 0.72;
@@ -1135,12 +1138,12 @@ export class BoardPhysicsEngine {
     const inwardSteer = steer * railSideX > 0.35;
     const outwardSteer = steer * railSideX < -0.35;
 
-    if (pitchInput > 0.35) {
+    if (pitchInput > 0.22) {
       if (inwardSteer) return GRIND_CATALOG[prefix + 'CROOKED'];
       if (outwardSteer) return GRIND_CATALOG[prefix + 'OVER_CROOKED'];
       return GRIND_CATALOG[prefix + 'NOSE'];
     }
-    if (pitchInput < -0.35) {
+    if (pitchInput < -0.22) {
       if (inwardSteer) return GRIND_CATALOG[prefix + 'SMITH'];
       if (outwardSteer) return GRIND_CATALOG[prefix + 'FEEBLE'];
       return GRIND_CATALOG[prefix + '5_0'];
