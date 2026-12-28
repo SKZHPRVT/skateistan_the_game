@@ -5,8 +5,8 @@ export const SK8_CONSTANTS = {
   slideFrictionForce: 0.42,     // 1 Slide Friction Force
   brakeForce: 15.0,             // 2 Brake Force
   pushForce: 9.75,              // 3 Push Force
-  frontFootForce: 6.70,          // 4 Front Foot Force (Nollie pop)
-  rearFootForce: 7.22,           // 5 Rear Foot Force (Ollie pop)
+  frontFootForce: 7.85,          // 4 Front Foot Force (Nollie pop)
+  rearFootForce: 8.40,           // 5 Rear Foot Force (Ollie pop)
   speedConservationForce: 0.94, // 6 Speed Conservation Force
   manualCorrectiveForce: 1.55,  // 7 Manul Corrective Force
   pumpForce: 8.6,               // 8 Pump Force
@@ -16,7 +16,7 @@ export const SK8_CONSTANTS = {
   boardSlideAlignForce: 0.65,   // 12/13 BoardSlide Align Force
 
   // Общие константы движения (skater.vlt @ 0x4db48: maxSpeed=17.0, gravity=20.0)
-  gravity: -20.0,
+  gravity: -18.8,
   maxSpeed: 11.5,
   turnRate: 2.35,
   bodySpinRate: 5.8,

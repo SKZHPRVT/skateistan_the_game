@@ -38,10 +38,10 @@ export class SkateCameraRig {
     // Канон Skate 3: в воздухе камера оператора НЕ крутится на 360/540 вместе со скейтером,
     // а летит вдоль вектора скорости (vel) и плавно доворачивает уже после приземления!
     let targetCourseYaw = snap.yaw;
-    if (!snap.isGrounded && !snap.isOffBoard) {
+    if (!snap.isOffBoard) {
       if (horizSpeed > 1.2) {
         targetCourseYaw = Math.atan2(-snap.vel.x, -snap.vel.z);
-      } else {
+      } else if (!snap.isGrounded) {
         targetCourseYaw = this.trackYaw;
       }
     }
