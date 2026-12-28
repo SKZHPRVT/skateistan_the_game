@@ -74,6 +74,7 @@ export class BoardPhysicsEngine {
   private landingPivotRem = 0;
   private switchShuffleDelay = 0;
   private switchShuffleAnim = 0;
+  private shuffleYawRem = 0;
   private lastSpinSign = 1;
 
   public pendingTrick: TrickDefinition | null = null;
@@ -169,6 +170,7 @@ export class BoardPhysicsEngine {
     this.landingPivotRem = 0;
     this.switchShuffleDelay = 0;
     this.switchShuffleAnim = 0;
+    this.shuffleYawRem = 0;
     this.lastSpinSign = 1;
   }
 
@@ -557,21 +559,30 @@ export class BoardPhysicsEngine {
         this.landingPivotRem -= stepYaw;
       }
 
-      // Направленный скейтерский шафл после 180°: в ту же сторону, куда крутился, с легким подскоком и разворотом лицом вперед
+      // Плавный разворот на задней подвеске (Tail Kickturn Pivot) после 180° за 0.42 сек в ту же сторону, куда шло вращение
       if (this.switchShuffleDelay > 0) {
         this.switchShuffleDelay = Math.max(0, this.switchShuffleDelay - dt);
         if (this.switchShuffleDelay === 0 && this.switchStance) {
-          this.switchShuffleAnim = 0.26;
+          this.switchShuffleAnim = 0.42;
           this.switchStance = false;
-          this.landingPivotRem += this.lastSpinSign * Math.PI;
-          forwardSpeed = Math.abs(forwardSpeed);
+          this.shuffleYawRem = this.lastSpinSign * Math.PI;
         }
       }
       if (this.switchShuffleAnim > 0) {
+        const prevT = 1 - this.switchShuffleAnim / 0.42;
         this.switchShuffleAnim = Math.max(0, this.switchShuffleAnim - dt);
-        const hopPhase = Math.sin((this.switchShuffleAnim / 0.26) * Math.PI);
-        this.popSnapPitch = hopPhase * 0.16;
-        this.upperBodyYaw = -this.lastSpinSign * hopPhase * 0.45;
+        const nextT = 1 - this.switchShuffleAnim / 0.42;
+        // Плавная синусоидальная кривая разворота (без рывка в начале и конце!)
+        const prevEase = 0.5 - 0.5 * Math.cos(prevT * Math.PI);
+        const nextEase = 0.5 - 0.5 * Math.cos(nextT * Math.PI);
+        const dYaw = (nextEase - prevEase) * this.shuffleYawRem;
+        this.yaw += dYaw;
+        const pivotArc = Math.sin(nextT * Math.PI);
+        this.popSnapPitch = pivotArc * 0.24; // приподнимаем ноуз на задней подвеске
+        this.upperBodyYaw = this.lastSpinSign * pivotArc * 0.35;
+        if (nextT >= 0.5 && forwardSpeed < 0) {
+          forwardSpeed = Math.abs(forwardSpeed) * 0.96;
+        }
       }
 
       forwardSpeed += Math.sin(ground.slopePitch) * 19.2 * dt;
