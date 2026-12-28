@@ -16,6 +16,19 @@ import { scanSpotFromPhoto } from './world/spotScanner';
 import { buildCityEnvironment } from './world/citySpot';
 import { loadGlbSkatepark } from './world/parkLoader';
 
+window.addEventListener('error', (e) => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;top:60px;left:10px;right:10px;background:#7f1d1d;color:#fff;padding:10px;z-index:99999;font-size:12px;border-radius:8px;word-break:break-all;';
+  box.textContent = 'ERR: ' + e.message;
+  document.body.appendChild(box);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;top:110px;left:10px;right:10px;background:#7f1d1d;color:#fff;padding:10px;z-index:99999;font-size:12px;border-radius:8px;word-break:break-all;';
+  box.textContent = 'PROMISE ERR: ' + String(e.reason);
+  document.body.appendChild(box);
+});
+
 async function bootstrap() {
   initTelegram();
   await RAPIER.init();
@@ -211,9 +224,16 @@ async function bootstrap() {
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
 
-  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const initW = Math.max(window.innerWidth || document.documentElement.clientWidth || 360, 1);
+  const initH = Math.max(window.innerHeight || document.documentElement.clientHeight || 640, 1);
+  const camera = new THREE.PerspectiveCamera(75, initW / initH, 0.1, 200);
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  } catch {
+    renderer = new THREE.WebGLRenderer({ antialias: false });
+  }
+  renderer.setSize(initW, initH);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap;
@@ -708,6 +728,13 @@ async function bootstrap() {
         boardGroup.rotation.y = snap.yaw;
       }
 
+      const curW = window.innerWidth || document.documentElement.clientWidth;
+      const curH = window.innerHeight || document.documentElement.clientHeight;
+      if (curW > 0 && curH > 0 && (renderer.domElement.width !== Math.floor(curW * renderer.getPixelRatio()) || renderer.domElement.height !== Math.floor(curH * renderer.getPixelRatio()))) {
+        camera.aspect = curW / curH;
+        camera.updateProjectionMatrix();
+        renderer.setSize(curW, curH);
+      }
       camRig.update(camera, snap, frameDt);
       renderer.render(scene, camera);
     }
