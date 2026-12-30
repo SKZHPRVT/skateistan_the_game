@@ -15,7 +15,7 @@ export function evaluateLocomotionPose(
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
   const deckYaw = standEuler.y;
-  const sw = snap.isSwitch;
+  const sw = snap.isGoofy === snap.isSwitch;
   const sideSign = sw ? -1 : 1; // +1 = левая сторона толкается / грудь влево; -1 = правая сторона толкается / грудь вправо
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);

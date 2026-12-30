@@ -82,11 +82,11 @@ async function bootstrap() {
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
-      #btn-lt { left: calc(26px + var(--tg-safe-area-inset-left, 0px)); bottom: calc(158px + var(--tg-safe-area-inset-bottom, 0px)); }
-      #btn-rt { right: calc(26px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(158px + var(--tg-safe-area-inset-bottom, 0px)); }
-      #btn-rb { right: calc(26px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(204px + var(--tg-safe-area-inset-bottom, 0px)); border-color: #facc15; color: #fde047; }
+      #btn-lt { left: calc(26px + var(--tg-safe-area-inset-left, 0px)); bottom: calc(154px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rt { right: calc(24px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(154px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rb { right: calc(90px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(148px + var(--tg-safe-area-inset-bottom, 0px)); border-color: #facc15; color: #fde047; }
       #btn-foot {
-        position: fixed; right: 122px; bottom: 132px; z-index: 8;
+        position: fixed; right: calc(150px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(110px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(16, 185, 129, 0.48);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
@@ -94,7 +94,7 @@ async function bootstrap() {
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
       #btn-walk {
-        position: fixed; right: 156px; bottom: 56px; z-index: 8;
+        position: fixed; right: calc(156px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(42px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(245, 158, 11, 0.45);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;

@@ -15,8 +15,8 @@ export function evaluateAirTrickPose(
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
   const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = snap.isSwitch ? frontBolt.clone() : backBolt.clone();
-  const footRWorld = snap.isSwitch ? backBolt.clone() : frontBolt.clone();
+  const footLWorld = (snap.isGoofy === snap.isSwitch) ? frontBolt.clone() : backBolt.clone();
+  const footRWorld = (snap.isGoofy === snap.isSwitch) ? backBolt.clone() : frontBolt.clone();
 
   let airTuck = 0;
   if (snap.airProgress < 0.15) {
@@ -33,7 +33,7 @@ export function evaluateAirTrickPose(
   }
 
   const squat = Math.min(0.38, 0.11 + airTuck);
-  const sideSign = snap.isSwitch ? -1 : 1;
+  const sideSign = (snap.isGoofy === snap.isSwitch) ? -1 : 1;
   const pelvisYaw = 1.22 * sideSign + deckYaw * 0.85 + snap.upperBodyYaw * 0.35;
 
   const pelvisPos = new THREE.Vector3(

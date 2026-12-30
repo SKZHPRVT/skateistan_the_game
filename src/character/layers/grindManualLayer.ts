@@ -16,8 +16,8 @@ export function evaluateGrindManualPose(
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
   const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = snap.isSwitch ? frontBolt.clone() : backBolt.clone();
-  const footRWorld = snap.isSwitch ? backBolt.clone() : frontBolt.clone();
+  const footLWorld = (snap.isGoofy === snap.isSwitch) ? frontBolt.clone() : backBolt.clone();
+  const footRWorld = (snap.isGoofy === snap.isSwitch) ? backBolt.clone() : frontBolt.clone();
 
   let weightBiasZ = 0;
   let extraSquat = 0.04;
@@ -34,7 +34,7 @@ export function evaluateGrindManualPose(
   const balance = isGrind ? snap.grindBalance : snap.manualBalance;
   const squat = 0.115 + extraSquat + Math.abs(balance) * 0.04;
 
-  const sideSign = snap.isSwitch ? -1 : 1;
+  const sideSign = (snap.isGoofy === snap.isSwitch) ? -1 : 1;
   const pelvisYaw = 1.22 * sideSign + deckYaw * 0.92 + snap.upperBodyYaw * 0.35;
   const pelvisPos = new THREE.Vector3(
     balance * 0.08,

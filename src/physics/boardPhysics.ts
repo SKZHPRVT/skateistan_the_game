@@ -993,7 +993,7 @@ export class BoardPhysicsEngine {
       this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, this.isVertAir ? (this.vel.y > 0 ? 0.55 : -0.55) : 0, dt * 6);
 
       // Проверка захвата коупинга квотерпайпа (RB -> Handplant / Invert / Miller Flip)
-      if (input.rbPressed && now > this.handplantCooldownUntil && Math.abs(this.vel.y) < 5.5) {
+      if (input.rbPressed && now > this.handplantCooldownUntil && Math.abs(this.vel.y) < 8.5) {
         for (const r of rails) {
           const isXRail = r.xStart !== undefined && r.xEnd !== undefined && Math.abs(r.xEnd - r.xStart) > Math.abs(r.zEnd - r.zStart);
           if (!isXRail) continue;
@@ -1002,8 +1002,8 @@ export class BoardPhysicsEngine {
           if (
             this.pos.x >= xMin &&
             this.pos.x <= xMax &&
-            Math.abs(this.pos.z - r.zStart) < 1.15 &&
-            Math.abs(this.pos.y - r.yStart) < 1.25
+            Math.abs(this.pos.z - r.zStart) < 1.65 &&
+            Math.abs(this.pos.y - r.yStart) < 1.65
           ) {
             const plant = this.resolveHandplant(input);
             this.activeHandplant = plant;
