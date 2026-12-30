@@ -10,10 +10,11 @@ interface StickSample {
 
 export interface FlickCallbacks {
   isAirborne: () => boolean;
+  isFlippingInAir: () => boolean;
   onTrick: (trick: TrickDefinition, popMultiplier: number) => void;
   onManualChange: (manual: ManualType) => void;
   onCrouchChange: (crouch: number, bias: number) => void;
-  onAirFlip: (lateTrick: TrickDefinition) => void;
+  onAirFlip: (lateTrick: TrickDefinition, isUnderflip: boolean) => void;
   onDarkcatch: () => void;
   onGrab: (grab: TrickDefinition | null, tweaked: boolean) => void;
 }
@@ -29,6 +30,7 @@ export class SetTrickAnalyzer {
   private trailFadeTimer: number | undefined;
   public ltPressed = false;
   public rtPressed = false;
+  public rbPressed = false;
 
   constructor(
     private zoneEl: HTMLElement,
@@ -72,7 +74,7 @@ export class SetTrickAnalyzer {
       .join(' ');
     this.trailPathEl.setAttribute('d', d);
     this.trailPathEl.setAttribute('stroke', color);
-    this.trailPathEl.setAttribute('opacity', '0.9');
+    this.trailPathEl.setAttribute('opacity', '0.92');
     if (keepMs > 0) {
       this.trailFadeTimer = window.setTimeout(() => {
         if (this.trailPathEl) this.trailPathEl.setAttribute('opacity', '0');
@@ -159,7 +161,7 @@ export class SetTrickAnalyzer {
         const tweaked = Math.hypot(nx, ny) > 0.72;
         const grab = this.resolveGrab(nx, ny, this.ltPressed, this.rtPressed);
         this.cb.onGrab(grab, tweaked);
-      } else if (holdMs > 110 && Math.hypot(nx, ny) < 0.25) {
+      } else if (holdMs > 120 && Math.hypot(nx, ny) < 0.25) {
         this.cb.onDarkcatch();
       }
       return;
@@ -184,16 +186,19 @@ export class SetTrickAnalyzer {
     }
   }
 
-  private resolveGrab(nx: number, ny: number, lt: boolean, rt: boolean): TrickDefinition {
-    // LT + RT (Double Grabs из skater.bin: ROCKET_AIR, CHRIST_AIR, STIFFY)
+  public resolveGrab(nx: number, ny: number, lt: boolean, rt: boolean): TrickDefinition {
+    // LT + RT (Double Grabs: ROCKET_AIR, CHRIST_AIR, STIFFY, AIRWALK, NO_FOOT_AIR)
     if (lt && rt) {
       if (ny > 0.42) return TRICK_CATALOG.GRAB_ROCKET;
       if (ny < -0.42) return TRICK_CATALOG.GRAB_STIFFY;
+      if (nx < -0.35) return TRICK_CATALOG.GRAB_AIRWALK;
+      if (nx > 0.35) return TRICK_CATALOG.GRAB_NO_FOOT_AIR;
       return TRICK_CATALOG.GRAB_CHRIST_AIR;
     }
-    // RT (Back-hand grabs: INDY, MUTE, STALEFISH, BENIHANA, NOSEGRAB, TAILGRAB, TUCK_KNEE)
+    // RT (Back-hand grabs: INDY, MUTE, STALEFISH, BENIHANA, NOSEGRAB, TAILGRAB, TUCK_KNEE, SEATBELT)
     if (rt) {
       if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_MUTE;
+      if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_SEATBELT;
       if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEGRAB;
       if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILGRAB;
       if (nx < -0.38) return TRICK_CATALOG.GRAB_BENIHANA;
@@ -201,11 +206,13 @@ export class SetTrickAnalyzer {
       if (Math.abs(nx) > 0.18 && ny < -0.18) return TRICK_CATALOG.GRAB_TUCK_KNEE;
       return TRICK_CATALOG.GRAB_INDY;
     }
-    // LT (Front-hand grabs: MELON, METHOD, JAPAN, NOSEBONE, TAILBONE)
+    // LT (Front-hand grabs: MELON, METHOD, JAPAN, NOSEBONE, TAILBONE, CRAIL, CROSS_BONE)
     if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_JAPAN;
+    if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_CRAIL;
     if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEBONE;
     if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILBONE;
     if (nx > 0.35) return TRICK_CATALOG.GRAB_METHOD;
+    if (nx < -0.35) return TRICK_CATALOG.GRAB_CROSS_BONE;
     return TRICK_CATALOG.GRAB_MELON;
   }
 
@@ -224,16 +231,22 @@ export class SetTrickAnalyzer {
     const dy = last.y - first.y;
     if (Math.hypot(dx, dy) < 0.32) return false;
 
-    // Late Backfoot Flips (skater.bin: LATEBACKFOOTKICKFLIP / LATEBACKFOOTHEELFLIP) при свайпе вниз-вбок в воздухе
+    // Underflip: если доска уже крутит флип, а игрок резко бьёт стиком в горизонталь
+    if (this.cb.isFlippingInAir() && Math.abs(dx) > 0.42 && Math.abs(dy) < 0.35) {
+      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.UNDERFLIP_KICK : TRICK_CATALOG.UNDERFLIP_HEEL, true);
+      return true;
+    }
+
+    // Late Backfoot Flips при свайпе вниз-вбок в воздухе
     if (dy < -0.32 && Math.abs(dx) > 0.26) {
-      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_BACKFOOT_KICKFLIP : TRICK_CATALOG.LATE_BACKFOOT_HEELFLIP);
+      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_BACKFOOT_KICKFLIP : TRICK_CATALOG.LATE_BACKFOOT_HEELFLIP, false);
       return true;
     }
 
     if (Math.abs(dx) > Math.abs(dy)) {
-      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_KICKFLIP : TRICK_CATALOG.LATE_HEELFLIP);
+      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_KICKFLIP : TRICK_CATALOG.LATE_HEELFLIP, false);
     } else {
-      this.cb.onAirFlip(dx <= 0 ? TRICK_CATALOG.LATE_SHUVIT : TRICK_CATALOG.LATE_FS_SHUVIT);
+      this.cb.onAirFlip(dx <= 0 ? TRICK_CATALOG.LATE_SHUVIT : TRICK_CATALOG.LATE_FS_SHUVIT, false);
     }
     return true;
   }
@@ -280,9 +293,11 @@ export class SetTrickAnalyzer {
 
       let trick = TRICK_CATALOG.OLLIE;
 
-      if (leftScoopDepth > 0.74 && endX > 0.22) {
+      if (leftScoopDepth > 0.88 && endX > 0.35) {
+        trick = TRICK_CATALOG.FLIP_540;
+      } else if (leftScoopDepth > 0.72 && endX > 0.22) {
         trick = TRICK_CATALOG.TRE_FLIP;
-      } else if (rightScoopDepth > 0.74 && endX < -0.22) {
+      } else if (rightScoopDepth > 0.72 && endX < -0.22) {
         trick = TRICK_CATALOG.LASER_FLIP;
       } else if (leftScoopDepth > 0.36 && endX > 0.22) {
         trick = TRICK_CATALOG.VARIAL_KICKFLIP;
@@ -322,9 +337,9 @@ export class SetTrickAnalyzer {
 
       let trick = TRICK_CATALOG.NOLLIE;
 
-      if (rightTopDepth > 0.74 && endX < -0.22) {
+      if (rightTopDepth > 0.72 && endX < -0.22) {
         trick = TRICK_CATALOG.NOLLIE_360_FLIP;
-      } else if (leftTopDepth > 0.74 && endX > 0.22) {
+      } else if (leftTopDepth > 0.72 && endX > 0.22) {
         trick = TRICK_CATALOG.NOLLIE_LASER_FLIP;
       } else if (rightTopDepth > 0.36 && endX < -0.22) {
         trick = TRICK_CATALOG.NOLLIE_VARIAL_KICKFLIP;

@@ -34,6 +34,8 @@ function applySafeArea(t: any) {
 }
 
 export function initTelegram() {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
   const setup = () => {
     const t = tg();
     if (!t || twaInited) return;
@@ -56,7 +58,6 @@ export function initTelegram() {
   window.__onTgReady = setup;
   setup();
 
-  // Повторный запрос фуллскрина при первом тапе (требование некоторых WebView)
   window.addEventListener('pointerdown', () => {
     const t = tg();
     if (t && !t.isFullscreen && t.requestFullscreen) {
@@ -67,6 +68,35 @@ export function initTelegram() {
       if (orient && orient.lock) orient.lock('landscape').catch(() => {});
     } catch {}
   }, { once: true });
+}
+
+export function loadBestScore(onLoaded: (best: number) => void) {
+  const localBest = Number(localStorage.getItem('skateistan_best') || '0');
+  onLoaded(localBest);
+  try {
+    const cs = tg()?.CloudStorage;
+    if (cs && cs.getItem) {
+      cs.getItem('skateistan_best', (_err: any, val: string) => {
+        const cloudVal = Number(val || '0');
+        if (cloudVal > localBest) {
+          localStorage.setItem('skateistan_best', String(cloudVal));
+          onLoaded(cloudVal);
+        }
+      });
+    }
+  } catch {}
+}
+
+export function saveBestScore(score: number) {
+  const prev = Number(localStorage.getItem('skateistan_best') || '0');
+  if (score <= prev) return;
+  localStorage.setItem('skateistan_best', String(score));
+  try {
+    const cs = tg()?.CloudStorage;
+    if (cs && cs.setItem) {
+      cs.setItem('skateistan_best', String(score));
+    }
+  } catch {}
 }
 
 export function hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'medium') {

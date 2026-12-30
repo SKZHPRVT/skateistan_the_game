@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { initTelegram, hapticImpact, hapticNotify } from './telegram';
+import { initTelegram, hapticImpact, hapticNotify, loadBestScore, saveBestScore } from './telegram';
 import { FrameInput, ManualType, RailSegment } from './core/types';
 import { FixedStepLoop } from './core/gameLoop';
 import { SK8_CONSTANTS } from './physics/constants';
@@ -38,7 +38,7 @@ async function bootstrap() {
   app.innerHTML = `
     <style>
       * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-      body, html { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+      body, html { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
       #canvas-wrap, #canvas-wrap canvas { position: fixed; inset: 0; width: 100vw !important; height: 100vh !important; display: block; }
       #hud {
         position: fixed;
@@ -76,14 +76,15 @@ async function bootstrap() {
       }
 
       .trig-btn {
-        position: fixed; z-index: 8; width: 48px; height: 34px; border-radius: 12px;
+        position: fixed; z-index: 8; width: 56px; height: 38px; border-radius: 12px;
         border: 1.5px solid rgba(255,255,255,0.38); background: rgba(15, 23, 42, 0.52);
         color: rgba(255,255,255,0.85); font-weight: 900; font-size: 11px;
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
-      #btn-lt { left: 26px; bottom: 154px; }
-      #btn-rt { right: 26px; bottom: 154px; }
+      #btn-lt { left: calc(26px + var(--tg-safe-area-inset-left, 0px)); bottom: calc(158px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rt { right: calc(26px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(158px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rb { right: calc(26px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(204px + var(--tg-safe-area-inset-bottom, 0px)); border-color: #facc15; color: #fde047; }
       #btn-foot {
         position: fixed; right: 122px; bottom: 132px; z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
@@ -100,8 +101,8 @@ async function bootstrap() {
         display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none;
       }
       #btn-walk.active, #btn-walk:active { background: rgba(245, 158, 11, 0.95); color: #0f172a; transform: scale(0.94); }
-      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
-      #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
+      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 calc(22px + var(--tg-safe-area-inset-bottom, 0px)) calc(26px + var(--tg-safe-area-inset-left, 0px)); }
+      #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 calc(26px + var(--tg-safe-area-inset-right, 0px)) calc(22px + var(--tg-safe-area-inset-bottom, 0px)) 0; }
 
       .xbox-pad {
         position: relative; width: 116px; height: 116px; border-radius: 50%;
@@ -137,11 +138,12 @@ async function bootstrap() {
     <div id="canvas-wrap"></div>
     <div id="hud">
       <div class="pill">
-        <div>SCORE: <span id="score-val">0</span></div>
+        <div>SCORE: <span id="score-val">0</span> <span style="color:#94a3b8;font-size:11px;margin-left:6px;">BEST: <span id="best-val">0</span></span></div>
         <div id="combo-line"></div>
         <div id="state-val">READY</div>
       </div>
       <div class="actions">
+        <button class="btn" id="btn-stance" style="background:#ec4899;">GOOFY</button>
         <button class="btn" id="btn-cam">LOW CAM</button>
                 <button class="btn" id="btn-parks-menu">ПАРКИ ▾</button>
         <button class="btn" id="btn-spot">СПОТ</button>
@@ -152,6 +154,7 @@ async function bootstrap() {
     <div id="trick-banner">KICKFLIP</div>
     <div id="balance-meter"><div id="balance-needle"></div></div>
     <div class="trig-btn" id="btn-lt">LT</div>
+    <div class="trig-btn" id="btn-rb">RB</div>
     <div class="trig-btn" id="btn-rt">RT</div>
         <div id="btn-walk">WALK</div>
     <div id="btn-foot">FOOT</div>
@@ -172,6 +175,10 @@ async function bootstrap() {
   });
 
   const scoreEl = document.getElementById('score-val')!;
+  const bestEl = document.getElementById('best-val')!;
+  let bestScore = 0;
+  loadBestScore((b) => { bestScore = b; bestEl.textContent = String(b); });
+
   const comboEl = document.getElementById('combo-line')!;
   const stateEl = document.getElementById('state-val')!;
   const bannerEl = document.getElementById('trick-banner')!;
@@ -206,6 +213,7 @@ async function bootstrap() {
       const gained = linePoints * lineMultiplier;
       totalScore += gained;
       scoreEl.textContent = String(totalScore);
+      if (totalScore > bestScore) { bestScore = totalScore; bestEl.textContent = String(bestScore); saveBestScore(bestScore); }
       showBanner(`+${gained} PTS!`, '#4ade80');
       hapticNotify('success');
     }
@@ -281,6 +289,13 @@ async function bootstrap() {
   character.root.position.copy(skate.pos);
   boardGroup.position.copy(skate.pos);
   scene.add(character.root);
+
+  const btnStance = document.getElementById('btn-stance')!;
+  btnStance.addEventListener('click', () => {
+    skate.isGoofy = !skate.isGoofy;
+    btnStance.textContent = skate.isGoofy ? 'GOOFY' : 'REGULAR';
+    hapticImpact('light');
+  });
 
   const btnCam = document.getElementById('btn-cam')!;
   btnCam.addEventListener('click', () => {
@@ -532,6 +547,7 @@ async function bootstrap() {
     document.getElementById('stick-dot')!,
     {
       isAirborne: () => !skate.isGrounded && !skate.activeRail,
+      isFlippingInAir: () => skate.isActivelyFlipping(),
       onManualChange: (m) => {
         if (skate.isGrounded && !skate.activeRail && !crashSystem.active) {
           manualState = m;
@@ -551,11 +567,11 @@ async function bootstrap() {
           showBanner(`DARKCATCH ${skate.pendingTrick.name.toUpperCase()}!`, '#c084fc');
         }
       },
-      onAirFlip: (lateTrick) => {
+      onAirFlip: (lateTrick, isUnderflip) => {
         if (crashSystem.active || skate.isGrounded || skate.activeRail) return;
-        skate.triggerAirLateFlip(lateTrick);
+        skate.triggerAirLateFlip(lateTrick, isUnderflip);
         hapticImpact('light');
-        showBanner(`LATE ${lateTrick.name.toUpperCase()}!`, '#38bdf8');
+        showBanner(`${isUnderflip ? '' : 'LATE '}${lateTrick.name.toUpperCase()}!`, '#38bdf8');
       },
       onGrab: (grab, tweaked) => {
         if (crashSystem.active || skate.isGrounded || skate.activeRail) return;
@@ -582,6 +598,16 @@ async function bootstrap() {
       }
     }
   );
+
+  const btnRb = document.getElementById('btn-rb')!;
+  const setRbPressed = (pressed: boolean) => {
+    analyzer.rbPressed = pressed;
+    btnRb.classList.toggle('active', pressed);
+  };
+  btnRb.addEventListener('touchstart', (e) => { e.preventDefault(); setRbPressed(true); }, { passive: false });
+  btnRb.addEventListener('touchend', (e) => { e.preventDefault(); setRbPressed(false); }, { passive: false });
+  btnRb.addEventListener('mousedown', () => setRbPressed(true));
+  btnRb.addEventListener('mouseup', () => setRbPressed(false));
 
   const btnLt = document.getElementById('btn-lt')!;
   const btnRt = document.getElementById('btn-rt')!;
@@ -668,7 +694,8 @@ async function bootstrap() {
       onWallride: () => {},
       onPushStep: () => {},
       onRevert: () => {},
-      onCatch: () => { audio.playCatch(); hapticImpact('heavy'); }
+      onCatch: () => { audio.playCatch(); hapticImpact('heavy'); },
+      onHandplantStart: () => {}
     });
     btnWalk.textContent = nowWalking ? 'CAVE\nMAN' : 'WALK';
     btnWalk.classList.toggle('active', nowWalking);
@@ -684,6 +711,7 @@ async function bootstrap() {
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyQ') updateTriggerState('LT', true);
+    if (e.code === 'KeyF' || e.code === 'ShiftRight') setRbPressed(true);
     if (e.code === 'KeyE') updateTriggerState('RT', true);
     if (e.code === 'Space') triggerFoot();
     if (e.code === 'KeyY') toggleWalkMode();
@@ -693,6 +721,7 @@ async function bootstrap() {
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
     if (e.code === 'KeyQ') updateTriggerState('LT', false);
+    if (e.code === 'KeyF' || e.code === 'ShiftRight') setRbPressed(false);
     if (e.code === 'KeyE') updateTriggerState('RT', false);
   });
 
@@ -713,7 +742,8 @@ async function bootstrap() {
       manual: manualState,
       coffin: analyzer.ltPressed && analyzer.rtPressed && !skate.activeGrab,
       ltPressed: analyzer.ltPressed,
-      rtPressed: analyzer.rtPressed
+      rtPressed: analyzer.rtPressed,
+      rbPressed: analyzer.rbPressed
     };
   }
 
@@ -784,6 +814,11 @@ async function bootstrap() {
         },
         onCatch: () => {
           hapticImpact('light');
+        },
+        onHandplantStart: (name, pts) => {
+          addLineTrick(name, pts);
+          hapticImpact('heavy');
+          showBanner(`${name.toUpperCase()}!`, '#facc15');
         }
       });
     },
@@ -806,7 +841,7 @@ async function bootstrap() {
         }
 
         const hSpd = Math.hypot(snap.vel.x, snap.vel.z);
-        const forwardCourseYaw = snap.isSwitch ? snap.yaw + Math.PI : snap.yaw;
+        const forwardCourseYaw = snap.yaw;
         if (!snap.isGrounded && !snap.isOffBoard) {
           visualTravelYaw = snap.yaw;
         } else if (hSpd > 0.85 && input.throttle >= -0.3) {
@@ -816,7 +851,7 @@ async function bootstrap() {
         }
         character.root.position.copy(snap.pos);
         character.update(snap, elapsedSec, frameDt);
-        if (!snap.isOffBoard && snap.state !== 'COFFIN') {
+        if (!snap.isOffBoard && snap.state !== 'COFFIN' && snap.state !== 'HANDPLANT') {
           character.root.rotation.set(snap.airPitchSpin, visualTravelYaw, snap.boardRoll * 0.65);
         }
 
@@ -834,7 +869,8 @@ async function bootstrap() {
           if (boardGroup.parent !== scene) {
             scene.add(boardGroup);
           }
-          if (snap.state === 'GRINDING') stateEl.textContent = `${snap.activeGrind.name.toUpperCase()}`;
+          if (snap.state === 'HANDPLANT') stateEl.textContent = `${snap.handplantName.toUpperCase()}`;
+          else if (snap.state === 'GRINDING') stateEl.textContent = `${snap.activeGrind.name.toUpperCase()}`;
           else if (snap.state === 'COFFIN') stateEl.textContent = `COFFIN`;
           else if (snap.state === 'WALLRIDE') stateEl.textContent = `WALLRIDE!`;
           else if (snap.activeGrab) stateEl.textContent = `${snap.isGrabTweaked ? 'TWEAKED ' : ''}${snap.activeGrab.name.toUpperCase()}`;

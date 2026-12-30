@@ -24,6 +24,13 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
   const grabPose = snap.activeGrab?.grabPose;
   const tweakMult = snap.isGrabTweaked ? 1.25 : 1.0;
 
+  if (snap.state === 'HANDPLANT') {
+    return {
+      pos: new THREE.Vector3(0, 0.32, 0),
+      euler: new THREE.Euler(0.18, 0.25, 0.12, 'YXZ')
+    };
+  }
+
   if (snap.state === 'GRINDING') {
     return {
       pos: new THREE.Vector3(0, 0, 0),
@@ -41,8 +48,6 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
   const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
   const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
 
-  // В Three.js дека вытянута вдоль оси Z, поэтому Kickflip / Heelflip — это бочка по оси Z (snap.flipX -> rollZ),
-  // с легким скейтерским наклоном ноуза во время крутки!
   const isFlipping = Math.abs(snap.flipX) > 0.05;
   const flipRocketPitch = isFlipping && !snap.isCaught ? Math.sin(snap.airProgress * Math.PI) * 0.22 : 0;
 
@@ -57,10 +62,6 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
   };
 }
 
-/**
- * Центральный маршрутизатор MotionGraph (SkaterPresentationDB в Skate 3).
- * Делегирует расчет биомеханики в 4 специализированных слоя по состоянию персонажа.
- */
 export function evaluateSkaterMotionGraph(snap: SkaterSnapshot, elapsedSec: number): SkaterPoseTargets {
   const deckTf = computeDeckTransform(snap);
   const standEuler = new THREE.Euler(
@@ -70,12 +71,12 @@ export function evaluateSkaterMotionGraph(snap: SkaterSnapshot, elapsedSec: numb
     'YXZ'
   );
 
-  // 1. Off-Board (Walk / Run), Coffin или Air Grab + Tweak
-  if (snap.isOffBoard || snap.state === 'COFFIN' || snap.activeGrab !== null) {
+  // 1. Handplant / Invert на квотере, Off-Board (Walk / Run), Coffin или Air Grab + Tweak
+  if (snap.state === 'HANDPLANT' || snap.isOffBoard || snap.state === 'COFFIN' || snap.activeGrab !== null) {
     return evaluateGrabOrOffboardPose(snap, elapsedSec, standEuler, deckTf.pos);
   }
 
-  // 2. Grinds (33 FS/BS вариации) & Manuals
+  // 2. Grinds & Manuals
   if (snap.state === 'GRINDING' || snap.state === 'MANUALING') {
     return evaluateGrindManualPose(snap, standEuler, deckTf.pos);
   }
@@ -85,6 +86,6 @@ export function evaluateSkaterMotionGraph(snap: SkaterSnapshot, elapsedSec: numb
     return evaluateAirTrickPose(snap, standEuler, deckTf.pos);
   }
 
-  // 4. Передвижение по земле (Idle, Cruise, LeftPush, RightPush, HardTurn, KickTurn, Powerslide, Landing)
+  // 4. Передвижение по земле
   return evaluateLocomotionPose(snap, elapsedSec, standEuler, deckTf.pos);
 }

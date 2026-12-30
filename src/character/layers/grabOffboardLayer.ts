@@ -2,15 +2,40 @@ import * as THREE from 'three';
 import { SkaterSnapshot } from '../../core/types';
 import { SkaterPoseTargets } from '../skaterMotionGraph';
 
-/**
- * Слой №4 MotionGraph: Grabs, Tweaks & Off-Board (единая левосторонняя стойка +1.22).
- */
 export function evaluateGrabOrOffboardPose(
   snap: SkaterSnapshot,
   elapsedSec: number,
   standEuler: THREE.Euler,
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
+  // Стойка на одной руке на коупинге квотерпайпа (Handplant / Invert / Sad Plant / Miller Flip)
+  if (snap.state === 'HANDPLANT') {
+    const isSadPlant = snap.handplantName === 'Sad Plant';
+    const isInvert = snap.handplantName === 'Invert';
+    const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
+    const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
+
+    const footLWorld = isSadPlant ? new THREE.Vector3(-0.34, 0.56, 0.12) : backBolt;
+    const footRWorld = frontBolt;
+
+    return {
+      pelvisPos: new THREE.Vector3(0.06, 0.92, 0.04),
+      pelvisRot: new THREE.Vector3(isInvert ? 0.24 : 0.12, 0.85, -0.18),
+      spineRot: new THREE.Vector3(-0.22, -0.18, 0.14),
+      headRot: new THREE.Vector3(-0.38, -0.45, 0),
+      footLWorld,
+      footRWorld,
+      footLYaw: -0.35,
+      footRYaw: 0.15,
+      // Левая рука держит деку над головой
+      armLRot: new THREE.Vector3(-1.05, 0, -0.25),
+      elbowLX: -0.68,
+      // Правая рука вытянута к коупингу квотерпайпа для упора
+      armRRot: new THREE.Vector3(-2.65, 0, 0.12),
+      elbowRX: -0.12
+    };
+  }
+
   if (snap.isOffBoard) {
     if (!snap.isGrounded) {
       return {
@@ -83,6 +108,9 @@ export function evaluateGrabOrOffboardPose(
     footRWorld.set(0.28, backBolt.y - 0.14, 0.12);
   } else if (grabId === 'GRAB_BENIHANA' || grabId === 'GRAB_CHRIST_AIR') {
     footLWorld.set(-0.26, footRWorld.y - 0.16, 0.36);
+  } else if (grabId === 'GRAB_AIRWALK') {
+    footLWorld.set(-0.18, frontBolt.y + 0.08, -0.34);
+    footRWorld.set(0.18, backBolt.y - 0.12, 0.34);
   }
 
   const legTuck = (grabPose ? grabPose.legTuck : 0.25) * tweakMult;

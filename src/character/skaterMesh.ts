@@ -236,18 +236,19 @@ export class SkaterCharacter {
 
   public update(snap: SkaterSnapshot, elapsedSec: number, dt = 0.016) {
     const safeDt = Math.min(dt, 0.05);
-    const blend = 1 - Math.exp(-20 * safeDt);
-    const fastBlend = 1 - Math.exp(-36 * safeDt);
+    const blend = 1 - Math.exp(-22 * safeDt);
+    const fastBlend = 1 - Math.exp(-44 * safeDt);
 
     this.root.rotation.order = 'YXZ';
     if (snap.isOffBoard) {
       this.root.rotation.set(0, snap.yaw, 0);
+    } else if (snap.state === 'HANDPLANT') {
+      this.root.rotation.set(Math.PI - 0.16, snap.yaw, 0);
     } else if (snap.state === 'COFFIN') {
       const sideSign = snap.isGoofy ? -1 : 1;
       this.root.rotation.set(-Math.PI / 2.08, snap.yaw + sideSign * (Math.PI * 0.45), 0);
     } else {
-      const visualYaw = snap.isSwitch ? snap.yaw + Math.PI : snap.yaw;
-      this.root.rotation.set(snap.airPitchSpin, visualYaw, snap.boardRoll * 0.65);
+      this.root.rotation.set(snap.airPitchSpin, snap.yaw, snap.boardRoll * 0.65);
     }
 
     const pose = evaluateSkaterMotionGraph(snap, elapsedSec);
@@ -262,14 +263,8 @@ export class SkaterCharacter {
     this.spine.rotation.set(this.curSpineRot.x, this.curSpineRot.y, this.curSpineRot.z);
     this.headGroup.rotation.set(this.curHeadRot.x, this.curHeadRot.y, this.curHeadRot.z);
 
-    if (snap.isPushing || snap.isOffBoard) {
-      this.curFootL.lerp(pose.footLWorld, fastBlend);
-      this.curFootR.lerp(pose.footRWorld, fastBlend);
-    } else {
-      // На доске (Riding / Air / Grind / Manual) — мгновенный контакт стоп с болтами деки без отставания!
-      this.curFootL.copy(pose.footLWorld);
-      this.curFootR.copy(pose.footRWorld);
-    }
+    this.curFootL.lerp(pose.footLWorld, fastBlend);
+    this.curFootR.lerp(pose.footRWorld, fastBlend);
 
     this.curFootLYaw = THREE.MathUtils.lerp(this.curFootLYaw, pose.footLYaw, blend);
     this.curFootRYaw = THREE.MathUtils.lerp(this.curFootRYaw, pose.footRYaw, blend);
