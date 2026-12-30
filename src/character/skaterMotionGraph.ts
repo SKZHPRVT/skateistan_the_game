@@ -65,9 +65,9 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
 export function evaluateSkaterMotionGraph(snap: SkaterSnapshot, elapsedSec: number): SkaterPoseTargets {
   const deckTf = computeDeckTransform(snap);
   const standEuler = new THREE.Euler(
-    deckTf.euler.x - snap.flipX,
+    deckTf.euler.x,
     deckTf.euler.y - snap.spinY,
-    deckTf.euler.z,
+    deckTf.euler.z - snap.flipX,
     'YXZ'
   );
 

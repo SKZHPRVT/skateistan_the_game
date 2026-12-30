@@ -8,34 +8,44 @@ export function evaluateGrabOrOffboardPose(
   standEuler: THREE.Euler,
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
-  // Стойка на одной руке на коупинге квотерпайпа (Handplant / Invert / Sad Plant / Miller Flip)
+  const sw = snap.isGoofy === snap.isSwitch;
+  const sideSign = sw ? -1 : 1;
+
+  // 1. Стойка на одной руке на коупинге квотерпайпа (RB: Handplant / Invert / Sad Plant / Eggplant / Miller Flip)
   if (snap.state === 'HANDPLANT') {
     const isSadPlant = snap.handplantName === 'Sad Plant';
     const isInvert = snap.handplantName === 'Invert';
+    const isEggplant = snap.handplantName === 'Eggplant';
     const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
     const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-    const footLWorld = isSadPlant ? new THREE.Vector3(-0.34, 0.56, 0.12) : backBolt;
-    const footRWorld = frontBolt;
+    let footLWorld = sw ? frontBolt.clone() : backBolt.clone();
+    let footRWorld = sw ? backBolt.clone() : frontBolt.clone();
+
+    if (isSadPlant) {
+      // Фирменная вытянутая в сторону передняя нога на Sad Plant
+      if (sw) footLWorld.set(-0.36, 0.58, -0.14);
+      else footRWorld.set(0.36, 0.58, -0.14);
+    }
 
     return {
-      pelvisPos: new THREE.Vector3(0.06, 0.92, 0.04),
-      pelvisRot: new THREE.Vector3(isInvert ? 0.24 : 0.12, 0.85, -0.18),
-      spineRot: new THREE.Vector3(-0.22, -0.18, 0.14),
-      headRot: new THREE.Vector3(-0.38, -0.45, 0),
+      pelvisPos: new THREE.Vector3(0.06 * sideSign, 0.92, 0.04),
+      pelvisRot: new THREE.Vector3(isInvert ? 0.26 : 0.14, 0.85 * sideSign, -0.18 * sideSign),
+      spineRot: new THREE.Vector3(-0.22, -0.18 * sideSign, 0.14 * sideSign),
+      headRot: new THREE.Vector3(-0.38, -0.45 * sideSign, 0),
       footLWorld,
       footRWorld,
-      footLYaw: -0.35,
-      footRYaw: 0.15,
-      // Левая рука держит деку над головой
-      armLRot: new THREE.Vector3(-1.05, 0, -0.25),
-      elbowLX: -0.68,
-      // Правая рука вытянута к коупингу квотерпайпа для упора
-      armRRot: new THREE.Vector3(-2.65, 0, 0.12),
-      elbowRX: -0.12
+      footLYaw: -0.35 * sideSign,
+      footRYaw: 0.15 * sideSign,
+      // Одна рука держит край деки, вторая вытянута в упор на коупинг квотера
+      armLRot: isEggplant ? new THREE.Vector3(-2.65, 0, -0.12) : new THREE.Vector3(-1.05, 0, -0.25),
+      elbowLX: isEggplant ? -0.12 : -0.68,
+      armRRot: isEggplant ? new THREE.Vector3(-1.05, 0, 0.25) : new THREE.Vector3(-2.65, 0, 0.12),
+      elbowRX: isEggplant ? -0.68 : -0.12
     };
   }
 
+  // 2. Режим пешком (Off-Board)
   if (snap.isOffBoard) {
     if (!snap.isGrounded) {
       return {
@@ -75,6 +85,7 @@ export function evaluateGrabOrOffboardPose(
     };
   }
 
+  // 3. Coffin (езда лёжа на деке)
   if (snap.state === 'COFFIN') {
     return {
       pelvisPos: new THREE.Vector3(0, 0.24, 0.04),
@@ -92,6 +103,7 @@ export function evaluateGrabOrOffboardPose(
     };
   }
 
+  // 4. Все воздушные и наземные грэбы (Indy, Melon, Method, Benihana, Airwalk, Rocket, Christ Air, Nosebone, Tailbone, Stiffy, Seatbelt, Crail)
   const deckYaw = standEuler.y;
   const grabId = snap.activeGrab?.id ?? '';
   const grabPose = snap.activeGrab?.grabPose;
@@ -100,22 +112,43 @@ export function evaluateGrabOrOffboardPose(
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
   const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-  const footLWorld = (snap.isGoofy === snap.isSwitch) ? frontBolt.clone() : backBolt.clone();
-  const footRWorld = (snap.isGoofy === snap.isSwitch) ? backBolt.clone() : frontBolt.clone();
+  const footLWorld = sw ? frontBolt.clone() : backBolt.clone();
+  const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
 
   if (grabId === 'GRAB_NO_FOOT_AIR') {
-    footLWorld.set(-0.28, frontBolt.y - 0.14, -0.10);
-    footRWorld.set(0.28, backBolt.y - 0.14, 0.12);
-  } else if (grabId === 'GRAB_BENIHANA' || grabId === 'GRAB_CHRIST_AIR') {
-    footLWorld.set(-0.26, footRWorld.y - 0.16, 0.36);
+    footLWorld.set(-0.32, frontBolt.y - 0.12, -0.10);
+    footRWorld.set(0.32, backBolt.y - 0.12, 0.12);
+  } else if (grabId === 'GRAB_BENIHANA') {
+    // Задняя нога снимается с доски и уходит назад-вниз
+    if (sw) footRWorld.set(0.28, frontBolt.y - 0.18, 0.38);
+    else footLWorld.set(-0.28, frontBolt.y - 0.18, 0.38);
+  } else if (grabId === 'GRAB_CHRIST_AIR') {
+    footLWorld.set(-0.24, footRWorld.y - 0.14, 0.32);
   } else if (grabId === 'GRAB_AIRWALK') {
-    footLWorld.set(-0.18, frontBolt.y + 0.08, -0.34);
-    footRWorld.set(0.18, backBolt.y - 0.12, 0.34);
+    // Ножницы ногами в воздухе
+    if (sw) {
+      footLWorld.set(-0.14, frontBolt.y + 0.10, -0.38);
+      footRWorld.set(0.14, backBolt.y - 0.14, 0.38);
+    } else {
+      footRWorld.set(0.14, frontBolt.y + 0.10, -0.38);
+      footLWorld.set(-0.14, backBolt.y - 0.14, 0.38);
+    }
+  } else if (grabId === 'ID_TRICK_GRAB_STIFFY') {
+    // Обе ноги вытянуты в сторону от доски
+    footLWorld.x -= 0.22 * sideSign;
+    footRWorld.x -= 0.22 * sideSign;
+  } else if (grabId === 'ID_TRICK_GRAB_NOSEBONE') {
+    // Передняя нога выпрямлена вперед, задняя сильно согнута
+    if (sw) footLWorld.z -= 0.09;
+    else footRWorld.z -= 0.09;
+  } else if (grabId === 'ID_TRICK_GRAB_TAILBONE') {
+    // Задняя нога выпрямлена назад
+    if (sw) footRWorld.z += 0.09;
+    else footLWorld.z += 0.09;
   }
 
   const legTuck = (grabPose ? grabPose.legTuck : 0.25) * tweakMult;
   const squat = Math.min(0.38, 0.11 + legTuck);
-  const sideSign = (snap.isGoofy === snap.isSwitch) ? -1 : 1;
   const pelvisYaw = 1.22 * sideSign + deckYaw * 0.85;
 
   const gPitch = grabPose ? grabPose.pitch * tweakMult : 0;
@@ -125,28 +158,34 @@ export function evaluateGrabOrOffboardPose(
   const groundGrabDrop = snap.isGrounded ? 0.18 : 0;
   const pelvisPos = new THREE.Vector3(0, 0.82 + deckPos.y - squat + (snap.isGrounded ? 0 : legTuck * 0.58) - groundGrabDrop, 0);
   const pelvisRot = new THREE.Vector3(
-    snap.boardPitch * 0.32 + (grabId === 'GRAB_METHOD' ? -0.26 : 0),
+    snap.boardPitch * 0.32 + (grabId === 'ID_TRICK_GRAB_METHOD' ? -0.26 : 0),
     pelvisYaw,
     gRoll * 0.35
   );
 
   const forwardLean = 0.24 + squat * 0.82 + gPitch * 0.34;
-  const spineRot = new THREE.Vector3(-forwardLean, -0.24, gRoll * 0.38);
+  const spineRot = new THREE.Vector3(-forwardLean, -0.24 * sideSign, gRoll * 0.38);
   const headRot = new THREE.Vector3(forwardLean * 0.78 - 0.05, -(pelvisYaw - 0.24 * sideSign), 0);
 
-  const footLYaw = -0.52 + deckYaw * 0.25;
-  const footRYaw = 0.12 + deckYaw * 0.25;
+  const footLYaw = -0.52 * sideSign + deckYaw * 0.25;
+  const footRYaw = 0.12 * sideSign + deckYaw * 0.25;
 
   const armLRot = new THREE.Vector3(0.15, 0, -0.35);
   const armRRot = new THREE.Vector3(-0.15, 0, 0.35);
   let elbowLX = -0.45;
   let elbowRX = -0.45;
 
-  if (grabId === 'GRAB_CHRIST_AIR') {
+  if (grabId === 'ID_TRICK_GRAB_CHRIST_AIR') {
     armLRot.set(0, 0, -1.48);
     armRRot.set(0, 0, 1.48);
     elbowLX = 0;
     elbowRX = 0;
+  } else if (grabId === 'ID_TRICK_GRAB_ROCKET_AIR' || grabId === 'GROUND_DOUBLE_GRAB') {
+    // Обе руки тянутся к ноузу / краям деки
+    armLRot.set(-0.92, 0, -0.18);
+    armRRot.set(-0.92, 0, 0.18);
+    elbowLX = -0.68;
+    elbowRX = -0.68;
   } else if (snap.grabSide === 'RT' || snap.grabSide === 'BOTH') {
     armRRot.set(-0.98, 0, 0.20);
     elbowRX = -0.74;

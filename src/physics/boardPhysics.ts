@@ -428,7 +428,8 @@ export class BoardPhysicsEngine {
       this.boardPitch = 0;
       this.boardRoll = 0;
 
-      const releasedEarly = !input.rbPressed && this.handplantTimer > 0.28;
+      events.onGrindTick(4);
+      const releasedEarly = !input.rbPressed && this.handplantTimer > 0.22;
       if (prog >= 1.0 || releasedEarly) {
         const plantTrick = this.activeHandplant;
         this.activeHandplant = null;
@@ -870,13 +871,7 @@ export class BoardPhysicsEngine {
           this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * SK8_CONSTANTS.manualCorrectiveForce) * dt;
           this.manualBalance = THREE.MathUtils.clamp(this.manualBalance, -0.95, 0.95);
           const sign = input.manual === 'MANUAL' ? 1 : -1;
-          const isManualBraking = input.manual === 'MANUAL' && input.crouch > 0.72;
-          if (isManualBraking) {
-            this.vel.multiplyScalar(Math.max(0, 1 - 2.6 * dt));
-            targetPitch += 0.34;
-          } else {
-            targetPitch += sign * (0.24 + this.manualBalance * 0.08);
-          }
+          targetPitch += sign * (0.24 + this.manualBalance * 0.08);
         } else {
           if (this.prevManualType !== 'NONE' && this.manualElapsed > 0.35) {
             const mName = this.prevManualType === 'MANUAL' ? 'Manual' : 'Nose Manual';
@@ -993,7 +988,7 @@ export class BoardPhysicsEngine {
       this.boardPitch = THREE.MathUtils.lerp(this.boardPitch, this.isVertAir ? (this.vel.y > 0 ? 0.55 : -0.55) : 0, dt * 6);
 
       // Проверка захвата коупинга квотерпайпа (RB -> Handplant / Invert / Miller Flip)
-      if (input.rbPressed && now > this.handplantCooldownUntil && Math.abs(this.vel.y) < 8.5) {
+      if (input.rbPressed && now > this.handplantCooldownUntil && Math.abs(this.vel.y) < 16.0) {
         for (const r of rails) {
           const isXRail = r.xStart !== undefined && r.xEnd !== undefined && Math.abs(r.xEnd - r.xStart) > Math.abs(r.zEnd - r.zStart);
           if (!isXRail) continue;
@@ -1002,14 +997,14 @@ export class BoardPhysicsEngine {
           if (
             this.pos.x >= xMin &&
             this.pos.x <= xMax &&
-            Math.abs(this.pos.z - r.zStart) < 1.65 &&
-            Math.abs(this.pos.y - r.yStart) < 1.65
+            Math.abs(this.pos.z - r.zStart) < 2.25 &&
+            Math.abs(this.pos.y - r.yStart) < 2.35
           ) {
             const plant = this.resolveHandplant(input);
             this.activeHandplant = plant;
             this.handplantRail = r;
             this.handplantTimer = 0;
-            this.handplantDuration = plant.id === 'ID_TRICK_LIP_MILLER_FLIP' ? 0.78 : 0.62;
+            this.handplantDuration = plant.id === 'ID_TRICK_LIP_MILLER_FLIP' ? 0.85 : 1.35;
             this.handplantEntryYaw = this.yaw;
             this.activeGrab = null;
             this.isDarkCatch = false;

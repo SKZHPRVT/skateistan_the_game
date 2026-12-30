@@ -82,11 +82,11 @@ async function bootstrap() {
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
-      #btn-lt { left: calc(26px + var(--tg-safe-area-inset-left, 0px)); bottom: calc(154px + var(--tg-safe-area-inset-bottom, 0px)); }
-      #btn-rt { right: calc(24px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(154px + var(--tg-safe-area-inset-bottom, 0px)); }
-      #btn-rb { right: calc(90px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(148px + var(--tg-safe-area-inset-bottom, 0px)); border-color: #facc15; color: #fde047; }
+      #btn-lt { left: calc(24px + var(--tg-safe-area-inset-left, 0px)); bottom: calc(172px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rt { right: calc(22px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(172px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rb { right: calc(96px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(166px + var(--tg-safe-area-inset-bottom, 0px)); border-color: #facc15; color: #fde047; }
       #btn-foot {
-        position: fixed; right: calc(150px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(110px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
+        position: fixed; right: calc(170px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(34px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(16, 185, 129, 0.48);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
@@ -94,7 +94,7 @@ async function bootstrap() {
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
       #btn-walk {
-        position: fixed; right: calc(156px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(42px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
+        position: fixed; right: calc(166px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(112px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(245, 158, 11, 0.45);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
@@ -603,6 +603,7 @@ async function bootstrap() {
   const setRbPressed = (pressed: boolean) => {
     analyzer.rbPressed = pressed;
     btnRb.classList.toggle('active', pressed);
+    if (pressed && !skate.isGrounded && !skate.activeHandplant) stateEl.textContent = 'RB: READY FOR COPING!';
   };
   btnRb.addEventListener('touchstart', (e) => { e.preventDefault(); setRbPressed(true); }, { passive: false });
   btnRb.addEventListener('touchend', (e) => { e.preventDefault(); setRbPressed(false); }, { passive: false });
