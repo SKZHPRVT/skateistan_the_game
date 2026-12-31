@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SkaterSnapshot } from '../core/types';
-import { solveTwoBoneLegIK, TwoBoneLimb } from './ikSolver';
+import { solveTwoBoneLegIK, solveTwoBoneArmIK, TwoBoneLimb } from './ikSolver';
 import { computeDeckTransform, evaluateSkaterMotionGraph } from './skaterMotionGraph';
 
 export { computeDeckTransform };
@@ -281,14 +281,29 @@ export class SkaterCharacter {
     solveTwoBoneLegIK(this.legL, new THREE.Vector3(-0.088, -0.02, 0), leftLocal, -kneeSpread, this.curFootLYaw);
     solveTwoBoneLegIK(this.legR, new THREE.Vector3(0.088, -0.02, 0), rightLocal, kneeSpread, this.curFootRYaw);
 
-    this.curArmLRot.lerp(pose.armLRot, blend);
-    this.curArmRRot.lerp(pose.armRRot, blend);
-    this.curElbowLRotX = THREE.MathUtils.lerp(this.curElbowLRotX, pose.elbowLX, blend);
-    this.curElbowRRotX = THREE.MathUtils.lerp(this.curElbowRRotX, pose.elbowRX, blend);
+    this.pelvis.updateMatrix();
+    this.spine.updateMatrix();
+    const spineToRoot = new THREE.Matrix4().multiplyMatrices(this.pelvis.matrix, this.spine.matrix);
+    const rootToSpine = spineToRoot.clone().invert();
 
-    this.armL.rotation.set(this.curArmLRot.x, this.curArmLRot.y, this.curArmLRot.z);
-    this.elbowL.rotation.set(this.curElbowLRotX, 0, 0);
-    this.armR.rotation.set(this.curArmRRot.x, this.curArmRRot.y, this.curArmRRot.z);
-    this.elbowR.rotation.set(this.curElbowRRotX, 0, 0);
+    if (pose.handLTarget) {
+      const handLLocal = pose.handLTarget.clone().applyMatrix4(rootToSpine);
+      solveTwoBoneArmIK(this.armL, this.elbowL, new THREE.Vector3(-0.182, 0.435, 0), handLLocal, pose.elbowLPoleYaw ?? -0.5, 0.25, 0.24);
+    } else {
+      this.curArmLRot.lerp(pose.armLRot, blend);
+      this.curElbowLRotX = THREE.MathUtils.lerp(this.curElbowLRotX, pose.elbowLX, blend);
+      this.armL.rotation.set(this.curArmLRot.x, this.curArmLRot.y, this.curArmLRot.z);
+      this.elbowL.rotation.set(this.curElbowLRotX, 0, 0);
+    }
+
+    if (pose.handRTarget) {
+      const handRLocal = pose.handRTarget.clone().applyMatrix4(rootToSpine);
+      solveTwoBoneArmIK(this.armR, this.elbowR, new THREE.Vector3(0.182, 0.435, 0), handRLocal, pose.elbowRPoleYaw ?? 0.5, 0.25, 0.24);
+    } else {
+      this.curArmRRot.lerp(pose.armRRot, blend);
+      this.curElbowRRotX = THREE.MathUtils.lerp(this.curElbowRRotX, pose.elbowRX, blend);
+      this.armR.rotation.set(this.curArmRRot.x, this.curArmRRot.y, this.curArmRRot.z);
+      this.elbowR.rotation.set(this.curElbowRRotX, 0, 0);
+    }
   }
 }

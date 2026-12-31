@@ -9,12 +9,9 @@ export function evaluateGrabOrOffboardPose(
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
   const sw = snap.isGoofy === snap.isSwitch;
-  const sideSign = sw ? -1 : 1; // +1 Regular (левая нога спереди), -1 Goofy (правая нога спереди)
+  const sideSign = sw ? -1 : 1; // +1 Regular, -1 Goofy
 
-  // 1. HANDPLANT / INVERT / SAD PLANT / EGGPLANT / MILLER FLIP (RB на коупинге)
-  // Персонаж стоит вверх ногами НАД коупингом:
-  // - опорная рука вытянута строго вниз (arm.x = 0, elbow.x = 0 -> ладонь касается трубы на y = 0)
-  // - таз на y = 0.78, доска наверху на y = 1.44, вторая рука поднята через грудь (+2.75) к краю деки!
+  // 1. HANDPLANT / INVERT / SAD PLANT / EGGPLANT / MILLER FLIP (RB на коупинге квотера)
   if (snap.state === 'HANDPLANT') {
     const isSadPlant = snap.handplantName === 'Sad Plant';
     const isInvert = snap.handplantName === 'Invert';
@@ -22,6 +19,7 @@ export function evaluateGrabOrOffboardPose(
 
     const frontBolt = new THREE.Vector3(0, -0.04, -0.215).applyEuler(standEuler).add(deckPos);
     const backBolt = new THREE.Vector3(0, -0.04, 0.215).applyEuler(standEuler).add(deckPos);
+    const deckRailGrab = new THREE.Vector3(0.11 * sideSign, -0.02, -0.04).applyEuler(standEuler).add(deckPos);
 
     const footLWorld = sw ? frontBolt.clone() : backBolt.clone();
     const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
@@ -31,21 +29,27 @@ export function evaluateGrabOrOffboardPose(
       else footRWorld.set(0.34, deckPos.y - 0.16, -0.08);
     }
 
+    // Опорная ладонь стоит РОВНО на трубе коупинга (y = 0.02), вторая кисть держит край деки наверху!
+    const copingHand = new THREE.Vector3(0, 0.02, 0);
     const supportLeft = isEggplant;
+
     return {
-      pelvisPos: new THREE.Vector3(0.04 * sideSign, 0.78, 0.02),
-      pelvisRot: new THREE.Vector3(Math.PI + (isInvert ? 0.22 : 0.10), 0.75 * sideSign, 0.12 * sideSign),
+      pelvisPos: new THREE.Vector3(0.04 * sideSign, 0.80, 0.02),
+      pelvisRot: new THREE.Vector3(Math.PI + (isInvert ? 0.22 : 0.10), 0.78 * sideSign, 0.12 * sideSign),
       spineRot: new THREE.Vector3(-0.16, -0.15 * sideSign, 0.08 * sideSign),
       headRot: new THREE.Vector3(-0.45, -0.35 * sideSign, 0),
       footLWorld,
       footRWorld,
       footLYaw: -0.35 * sideSign,
       footRYaw: 0.15 * sideSign,
-      // +2.75 поднимает руку вперёд через грудь к деке наверху, 0.04 опускает строго вниз на коупинг!
-      armLRot: supportLeft ? new THREE.Vector3(0.04, 0, -0.12) : new THREE.Vector3(2.75, 0, -0.22),
-      elbowLX: supportLeft ? -0.06 : -0.45,
-      armRRot: supportLeft ? new THREE.Vector3(2.75, 0, 0.22) : new THREE.Vector3(0.04, 0, 0.12),
-      elbowRX: supportLeft ? -0.45 : -0.06
+      armLRot: new THREE.Vector3(0, 0, 0),
+      elbowLX: 0,
+      armRRot: new THREE.Vector3(0, 0, 0),
+      elbowRX: 0,
+      handLTarget: supportLeft ? copingHand : deckRailGrab,
+      handRTarget: supportLeft ? deckRailGrab : copingHand,
+      elbowLPoleYaw: -0.4,
+      elbowRPoleYaw: 0.4
     };
   }
 
@@ -90,25 +94,29 @@ export function evaluateGrabOrOffboardPose(
   }
 
   // 3. COFFIN (EA ActionGraph_OnBoard -> Coffin):
-  // Скейтер лежит спиной на деке, ноги вытянуты над ноузом, руки скрещены на груди (+0.95 вперёд)
+  // Скейтер лежит спиной на деке, ноги вытянуты над ноузом, кисти скрещены на груди!
   if (snap.state === 'COFFIN') {
     return {
-      pelvisPos: new THREE.Vector3(0, 0.15, 0.06),
-      pelvisRot: new THREE.Vector3(-Math.PI / 2 + 0.10, 0, 0),
-      spineRot: new THREE.Vector3(0.16, 0, 0),
-      headRot: new THREE.Vector3(0.58, 0, 0),
+      pelvisPos: new THREE.Vector3(0, 0.15, 0.08),
+      pelvisRot: new THREE.Vector3(-Math.PI / 2 + 0.08, 0, 0),
+      spineRot: new THREE.Vector3(0.14, 0, 0),
+      headRot: new THREE.Vector3(0.55, 0, 0),
       footLWorld: new THREE.Vector3(-0.085, 0.16, -0.44),
       footRWorld: new THREE.Vector3(0.085, 0.16, -0.44),
       footLYaw: 0,
       footRYaw: 0,
-      armLRot: new THREE.Vector3(0.95, 0.35, 0.45),
-      elbowLX: -1.35,
-      armRRot: new THREE.Vector3(0.95, -0.35, -0.45),
-      elbowRX: -1.35
+      armLRot: new THREE.Vector3(0, 0, 0),
+      elbowLX: 0,
+      armRRot: new THREE.Vector3(0, 0, 0),
+      elbowRX: 0,
+      handLTarget: new THREE.Vector3(0.07, 0.30, -0.18),
+      handRTarget: new THREE.Vector3(-0.07, 0.30, -0.18),
+      elbowLPoleYaw: -0.9,
+      elbowRPoleYaw: 0.9
     };
   }
 
-  // 4. ВСЕ ГРЭБЫ (EA ActionGraph_OnBoard -> Grabbing: LeftAirGrab, RightAirGrab, DBLGrab)
+  // 4. ВСЕ ГРЭБЫ (LT, RT, DBLGrab, Christ Air, Rocket Air, Method, Benihana, Airwalk, Stiffy, Nosebone, Tailbone)
   const deckYaw = standEuler.y;
   const grabId = snap.activeGrab?.id ?? '';
   const grabPose = snap.activeGrab?.grabPose;
@@ -173,35 +181,46 @@ export function evaluateGrabOrOffboardPose(
   const footLYaw = -0.52 * sideSign + deckYaw * 0.25;
   const footRYaw = 0.12 * sideSign + deckYaw * 0.25;
 
-  // Положительный armRot.x (+1.10) тянет руку ВПЕРЁД к скейту, отрицательный (-0.45) отводит НАЗАД для баланса!
+  // Точные точки хвата на 3D-деке (в мировых координатах относительно root)
+  const leftEdgeGrab = new THREE.Vector3(-0.115, 0.01, 0.0).applyEuler(standEuler).add(deckPos);
+  const rightEdgeGrab = new THREE.Vector3(0.115, 0.01, 0.0).applyEuler(standEuler).add(deckPos);
+  const noseTipGrab = new THREE.Vector3(0, 0.04, -0.38).applyEuler(standEuler).add(deckPos);
+  const tailTipGrab = new THREE.Vector3(0, 0.04, 0.38).applyEuler(standEuler).add(deckPos);
+
+  let targetDeckPoint = snap.grabSide === 'RT' ? rightEdgeGrab : leftEdgeGrab;
+  if (grabId.includes('NOSE') || grabId.includes('CRAIL') || grabId.includes('SEATBELT')) {
+    targetDeckPoint = noseTipGrab;
+  } else if (grabId.includes('TAIL') || grabId.includes('BENIHANA')) {
+    targetDeckPoint = tailTipGrab;
+  }
+
   const armLRot = new THREE.Vector3(0, 0, 0);
   const armRRot = new THREE.Vector3(0, 0, 0);
-  let elbowLX = -0.45;
-  let elbowRX = -0.45;
+  const elbowLX = -0.45;
+  const elbowRX = -0.45;
+  let handLTarget: THREE.Vector3 | undefined;
+  let handRTarget: THREE.Vector3 | undefined;
 
   if (grabId === 'ID_TRICK_GRAB_CHRIST_AIR') {
+    // Christ Air: обе руки широко распахнуты в стороны
     armLRot.set(0, 0, -1.52);
     armRRot.set(0, 0, 1.52);
-    elbowLX = 0;
-    elbowRX = 0;
-  } else if (snap.grabSide === 'BOTH' || grabId === 'GROUND_DOUBLE_GRAB' || grabId === 'ID_TRICK_GRAB_ROCKET_AIR' || grabId === 'T_BoardDoubleGrabs') {
-    // DBLGrab (LT + RT): ОБЕ руки тянутся вперёд (+1.10) и берут оба края деки!
-    armLRot.set(1.10, 0, -0.18);
-    armRRot.set(1.10, 0, 0.18);
-    elbowLX = -0.78;
-    elbowRX = -0.78;
+  } else if (grabId === 'ID_TRICK_GRAB_ROCKET_AIR') {
+    // Rocket Air: обе руки держат ноуз деки!
+    handLTarget = noseTipGrab.clone().add(new THREE.Vector3(-0.07, 0, 0));
+    handRTarget = noseTipGrab.clone().add(new THREE.Vector3(0.07, 0, 0));
+  } else if (snap.grabSide === 'BOTH' || grabId === 'GROUND_DOUBLE_GRAB' || grabId === 'T_BoardDoubleGrabs') {
+    // DBLGrab (LT + RT): левая рука держит левый край доски, правая — правый край доски!
+    handLTarget = leftEdgeGrab;
+    handRTarget = rightEdgeGrab;
   } else if (snap.grabSide === 'RT') {
-    // RT (Правая рука берёт деку вперёд +1.15, левая рука отведена назад-вверх -0.45)
-    armRRot.set(1.15, 0, 0.16);
-    elbowRX = -0.82;
+    // RT: правая кисть точно на деке, левая рука отведена назад-вверх для баланса!
+    handRTarget = targetDeckPoint;
     armLRot.set(-0.45, 0, -(0.95 + armLift * 0.45));
-    elbowLX = -0.35;
   } else {
-    // LT (Левая рука берёт деку вперёд +1.15, правая рука отведена назад-вверх -0.45)
-    armLRot.set(1.15, 0, -0.16);
-    elbowLX = -0.82;
+    // LT: левая кисть точно на деке, правая рука отведена назад-вверх для баланса!
+    handLTarget = targetDeckPoint;
     armRRot.set(-0.45, 0, 0.95 + armLift * 0.45);
-    elbowRX = -0.35;
   }
 
   return {
@@ -216,6 +235,10 @@ export function evaluateGrabOrOffboardPose(
     armLRot,
     elbowLX,
     armRRot,
-    elbowRX
+    elbowRX,
+    handLTarget,
+    handRTarget,
+    elbowLPoleYaw: -0.55,
+    elbowRPoleYaw: 0.55
   };
 }

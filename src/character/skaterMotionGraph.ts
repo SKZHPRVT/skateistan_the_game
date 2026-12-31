@@ -18,6 +18,11 @@ export interface SkaterPoseTargets {
   elbowLX: number;
   armRRot: THREE.Vector3;
   elbowRX: number;
+  // Опциональные 3D IK-цели кистей (в пространстве root) для точного хвата за деку/коупинг!
+  handLTarget?: THREE.Vector3;
+  handRTarget?: THREE.Vector3;
+  elbowLPoleYaw?: number;
+  elbowRPoleYaw?: number;
 }
 
 export function computeDeckTransform(snap: SkaterSnapshot) {
@@ -26,8 +31,8 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
 
   if (snap.state === 'HANDPLANT') {
     return {
-      pos: new THREE.Vector3(0, 1.42, 0),
-      euler: new THREE.Euler(Math.PI + 0.16, 0.28, 0.14, 'YXZ')
+      pos: new THREE.Vector3(0, 1.46, 0),
+      euler: new THREE.Euler(Math.PI + 0.14, 0.25, 0.12, 'YXZ')
     };
   }
 
@@ -43,7 +48,7 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
     };
   }
 
-  const airLiftDeck = !snap.isGrounded ? Math.sin(snap.airProgress * Math.PI) * 0.19 : 0;
+  const airLiftDeck = !snap.isGrounded ? Math.sin(snap.airProgress * Math.PI) * 0.21 : 0;
   const gPitch = grabPose ? grabPose.pitch * 0.55 * tweakMult : 0;
   const gRoll = grabPose ? grabPose.roll * 0.55 * tweakMult : 0;
   const gYaw = grabPose ? grabPose.yaw * 0.55 * tweakMult : 0;
@@ -52,7 +57,7 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
   const flipRocketPitch = isFlipping && !snap.isCaught ? Math.sin(snap.airProgress * Math.PI) * 0.22 : 0;
 
   return {
-    pos: new THREE.Vector3(0, airLiftDeck + (grabPose ? 0.12 * tweakMult : 0), 0),
+    pos: new THREE.Vector3(0, airLiftDeck + (grabPose ? 0.14 * tweakMult : 0), 0),
     euler: new THREE.Euler(
       snap.boardPitch + snap.popSnapPitch + flipRocketPitch + snap.airPitchSpin + gPitch,
       snap.spinY + snap.boardYawOffset + gYaw,
@@ -71,21 +76,17 @@ export function evaluateSkaterMotionGraph(snap: SkaterSnapshot, elapsedSec: numb
     'YXZ'
   );
 
-  // 1. Handplant / Invert на квотере, Off-Board (Walk / Run), Coffin или Air Grab + Tweak
   if (snap.state === 'HANDPLANT' || snap.isOffBoard || snap.state === 'COFFIN' || snap.activeGrab !== null) {
     return evaluateGrabOrOffboardPose(snap, elapsedSec, standEuler, deckTf.pos);
   }
 
-  // 2. Grinds & Manuals
   if (snap.state === 'GRINDING' || snap.state === 'MANUALING') {
     return evaluateGrindManualPose(snap, standEuler, deckTf.pos);
   }
 
-  // 3. Полет и флипы (Pop Snap -> InAir -> Catch)
   if (!snap.isGrounded) {
     return evaluateAirTrickPose(snap, standEuler, deckTf.pos);
   }
 
-  // 4. Передвижение по земле
   return evaluateLocomotionPose(snap, elapsedSec, standEuler, deckTf.pos);
 }
