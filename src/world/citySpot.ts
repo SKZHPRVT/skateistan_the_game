@@ -517,8 +517,6 @@ export function buildCityEnvironment(world: RAPIER.World, scene: THREE.Scene): R
   const poolRimCurve = new THREE.CatmullRomCurve3(poolRimPts, true);
   const poolRimMesh = new THREE.Mesh(new THREE.TubeGeometry(poolRimCurve, 64, 0.055, 8, true), yellowSteelMat);
   scene.add(poolRimMesh);
-  rails.push({ x: 16.5, xStart: 9.0, xEnd: 24.0, yStart: 2.62, yEnd: 2.62, zStart: -22.5, zEnd: -22.5 });
-  rails.push({ x: 16.5, xStart: 9.0, xEnd: 24.0, yStart: 2.62, yEnd: 2.62, zStart: -39.5, zEnd: -39.5 });
 
   // Внешние стены подиума с граффити
   addBox(0.3, 2.6, 32, 30.05, 1.3, -30, graffitiMat);

@@ -15,7 +15,7 @@ export function evaluateLocomotionPose(
   deckPos: THREE.Vector3
 ): SkaterPoseTargets {
   const deckYaw = standEuler.y;
-  const sw = snap.isGoofy === snap.isSwitch;
+  const sw = snap.isSwitch;
   const sideSign = sw ? -1 : 1; // +1 = левая сторона толкается / грудь влево; -1 = правая сторона толкается / грудь вправо
 
   const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
@@ -144,35 +144,35 @@ export function evaluateLocomotionPose(
   const footRYaw = (snap.isPushing || isIdleOnGround) ? 0.0 : (sw ? backFootYaw : frontFootYaw);
 
   const cruiseWave = snap.speed > 0.5 ? Math.sin(elapsedSec * 5.2) * 0.07 : Math.sin(elapsedSec * 2.1) * 0.03;
-  const armLRot = new THREE.Vector3(0.24 * sideSign + cruiseWave, 0, -0.28);
+  const armLRot = new THREE.Vector3(0.24 * sideSign + cruiseWave, Math.PI, 0.28);
   let elbowLX = -0.36;
-  const armRRot = new THREE.Vector3(-0.28 * sideSign - cruiseWave, 0, 0.28);
+  const armRRot = new THREE.Vector3(-0.28 * sideSign - cruiseWave, Math.PI, -0.28);
   let elbowRX = -0.46;
 
   if (snap.isPushing) {
     const swing = Math.cos(snap.pushPhase * Math.PI * 2) * sideSign;
     const leftPitch = -swing * 0.44;
     const rightPitch = swing * 0.44;
-    armLRot.set(leftPitch, 0, -0.28);
+    armLRot.set(leftPitch, Math.PI, 0.28);
     elbowLX = leftPitch < 0 ? -0.45 + leftPitch * 0.35 : -0.16;
-    armRRot.set(rightPitch, 0, 0.28);
+    armRRot.set(rightPitch, Math.PI, -0.28);
     elbowRX = rightPitch < 0 ? -0.45 + rightPitch * 0.35 : -0.16;
   } else if (snap.isPowersliding) {
-    armLRot.set(0.22, 0, -(0.88 + snap.steer * 0.22));
+    armLRot.set(0.22, Math.PI, 0.88 - snap.steer * 0.22);
     elbowLX = -0.35;
-    armRRot.set(-0.22, 0, 0.88 - snap.steer * 0.22);
+    armRRot.set(-0.22, Math.PI, -0.88 - snap.steer * 0.22);
     elbowRX = -0.35;
   } else if (snap.crouch > 0.15) {
     const charge = Math.min(1, snap.crouch);
-    armLRot.set(0.48 * charge, 0, -0.24);
+    armLRot.set(-0.48 * charge, Math.PI, 0.22);
     elbowLX = -0.42;
-    armRRot.set(0.48 * charge, 0, 0.24);
+    armRRot.set(-0.48 * charge, Math.PI, -0.22);
     elbowRX = -0.42;
   } else {
     const carveArm = snap.steer * (0.28 + speedNorm * 0.20);
     const landFlare = snap.landingCompress * 0.75;
-    armLRot.z -= carveArm + landFlare;
-    armRRot.z -= carveArm - landFlare;
+    armLRot.z += carveArm + landFlare;
+    armRRot.z += carveArm - landFlare;
   }
 
   return {

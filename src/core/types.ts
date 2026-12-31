@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export type ManualType = 'NONE' | 'MANUAL' | 'NOSE_MANUAL';
-export type GrabSide = 'NONE' | 'LT' | 'RT' | 'BOTH' | 'RB';
+export type GrabSide = 'NONE' | 'LT' | 'RT' | 'BOTH';
 
 export type SkaterActionState =
   | 'IDLE'
@@ -12,7 +12,6 @@ export type SkaterActionState =
   | 'AIR_APEX'
   | 'AIR_CAUGHT'
   | 'GRINDING'
-  | 'HANDPLANT'
   | 'MANUALING'
   | 'POWERSLIDE'
   | 'WALLRIDE'
@@ -46,7 +45,6 @@ export interface TrickDefinition {
   popForce: number;
   isNollie?: boolean;
   isGrab?: boolean;
-  isHandplant?: boolean;
   grabPose?: GrabPoseSpec;
 }
 
@@ -63,12 +61,11 @@ export interface FrameInput {
   steer: number;
   crouch: number;
   crouchBias: number;
-  pushHeld: boolean;
+  pushHeld: boolean; // +1 = вес на тейле (Ollie), -1 = вес на ноузе (Nollie)
   manual: ManualType;
   coffin: boolean;
   ltPressed: boolean;
   rtPressed: boolean;
-  rbPressed: boolean;
 }
 
 export interface SkaterSnapshot {
@@ -109,6 +106,4 @@ export interface SkaterSnapshot {
   isOffBoard: boolean;
   walkPhase: number;
   airPitchSpin: number;
-  handplantProgress: number;
-  handplantName: string;
 }
