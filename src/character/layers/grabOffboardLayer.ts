@@ -20,21 +20,21 @@ export function evaluateGrabOrOffboardPose(
     const isEggplant = snap.handplantName === 'Eggplant';
 
     // Доска находится вверху над скейтером (deckPos.y = -1.45 в локальных координатах перевернутого root)
-    const frontBolt = new THREE.Vector3(0, -0.05, -0.215).applyEuler(standEuler).add(deckPos);
-    const backBolt = new THREE.Vector3(0, -0.05, 0.215).applyEuler(standEuler).add(deckPos);
+    const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
+    const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
     const footLWorld = sw ? frontBolt.clone() : backBolt.clone();
     const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
 
     if (isSadPlant) {
       // Одна нога вытянута вбок от доски
-      if (sw) footLWorld.set(-0.38, deckPos.y + 0.18, -0.10);
-      else footRWorld.set(0.38, deckPos.y + 0.18, -0.10);
+      if (sw) footLWorld.set(-0.32, deckPos.y - 0.14, -0.08);
+      else footRWorld.set(0.32, deckPos.y - 0.14, -0.08);
     }
 
     return {
       // Таз на высоте ~0.82м над коупингом (в перевернутом root это y = -0.82)
-      pelvisPos: new THREE.Vector3(0.05 * sideSign, -0.82, 0.04),
+      pelvisPos: new THREE.Vector3(0.05 * sideSign, 0.82, 0.04),
       pelvisRot: new THREE.Vector3(isInvert ? -0.28 : -0.14, 0.85 * sideSign, 0.16 * sideSign),
       spineRot: new THREE.Vector3(0.18, -0.18 * sideSign, -0.12 * sideSign),
       headRot: new THREE.Vector3(0.42, -0.35 * sideSign, 0),
@@ -127,8 +127,8 @@ export function evaluateGrabOrOffboardPose(
     footLWorld.set(-0.34, frontBolt.y - 0.10, -0.10);
     footRWorld.set(0.34, backBolt.y - 0.10, 0.12);
   } else if (grabId === 'GRAB_BENIHANA') {
-    if (sw) footRWorld.set(0.28, frontBolt.y - 0.18, 0.38);
-    else footLWorld.set(-0.28, frontBolt.y - 0.18, 0.38);
+    if (sw) footRWorld.set(0.21, frontBolt.y - 0.10, 0.27);
+    else footLWorld.set(-0.21, frontBolt.y - 0.10, 0.27);
   } else if (grabId === 'GRAB_CHRIST_AIR') {
     footLWorld.set(-0.24, footRWorld.y - 0.14, 0.32);
   } else if (grabId === 'GRAB_AIRWALK') {
