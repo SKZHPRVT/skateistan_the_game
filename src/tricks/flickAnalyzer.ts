@@ -29,6 +29,9 @@ export class SetTrickAnalyzer {
   private crouchStart = 0;
   private crouchDirection: 'NONE' | 'TAIL' | 'NOSE' = 'NONE';
   private isCrouching = false;
+  private peakY = 0;
+  private peakTime = 0;
+  private flickPoints: { x: number; y: number; t: number }[] = [];
 
   public ltPressed = false;
   public rtPressed = false;
@@ -197,42 +200,56 @@ export class SetTrickAnalyzer {
 
     if (airborne) return;
 
-    if (!this.isCrouching && Math.abs(ny) > 0.42) {
+    if (!this.isCrouching && Math.abs(ny) > 0.28) {
       this.isCrouching = true;
       this.crouchStart = now;
       this.crouchDirection = ny > 0 ? 'TAIL' : 'NOSE';
+      this.peakY = ny;
+      this.peakTime = now;
+      this.flickPoints = [{ x: nx, y: ny, t: now }];
     }
 
     if (this.isCrouching) {
+      if (this.crouchDirection === 'TAIL' && ny >= this.peakY) {
+        this.peakY = ny;
+        this.peakTime = now;
+        this.flickPoints = [{ x: nx, y: ny, t: now }];
+      } else if (this.crouchDirection === 'NOSE' && ny <= this.peakY) {
+        this.peakY = ny;
+        this.peakTime = now;
+        this.flickPoints = [{ x: nx, y: ny, t: now }];
+      } else {
+        this.flickPoints.push({ x: nx, y: ny, t: now });
+      }
+
       const holdMs = now - this.crouchStart;
       const charge = Math.min(1, holdMs / 470);
       this.cb.onCrouchChange(charge, this.crouchDirection === 'NOSE' ? -1 : 1);
 
       if (holdMs > 340 && Math.abs(nx) < 0.35) {
-        if (this.crouchDirection === 'TAIL' && ny > 0.38 && ny < 0.76) {
+        if (this.crouchDirection === 'TAIL' && ny > 0.36 && ny < 0.78) {
           this.cb.onManualChange('MANUAL');
-        } else if (this.crouchDirection === 'NOSE' && ny < -0.38 && ny > -0.76) {
+        } else if (this.crouchDirection === 'NOSE' && ny < -0.36 && ny > -0.78) {
           this.cb.onManualChange('NOSE_MANUAL');
         } else {
           this.cb.onManualChange('NONE');
         }
       }
-    }
 
-    if (this.isCrouching && this.points.length >= 3) {
-      const first = this.points[0];
-      const elapsed = now - first.t;
-      const totalDy = ny - first.y;
+      const flickElapsed = now - this.peakTime;
+      const flickDy = ny - this.peakY;
 
-      if (this.crouchDirection === 'TAIL' && first.y > 0.30 && totalDy < -0.58 && elapsed < 450) {
-        const popMult = 0.78 + Math.min(1, (now - this.crouchStart) / 470) * 0.46;
-        const trick = this.classifySwipe(this.points, false);
+      if (this.crouchDirection === 'TAIL' && flickDy < -0.50 && flickElapsed < 480) {
+        const popMult = 0.78 + Math.min(1, holdMs / 470) * 0.46;
+        const pts = this.flickPoints.length >= 2 ? this.flickPoints : this.points;
+        const trick = this.classifySwipe(pts, false);
         this.cb.onOllie?.(trick, popMult);
         this.cb.onTrick?.(trick, popMult);
         this.resetStick();
-      } else if (this.crouchDirection === 'NOSE' && first.y < -0.30 && totalDy > 0.58 && elapsed < 450) {
-        const popMult = 0.76 + Math.min(1, (now - this.crouchStart) / 470) * 0.44;
-        const trick = this.classifySwipe(this.points, true);
+      } else if (this.crouchDirection === 'NOSE' && flickDy > 0.50 && flickElapsed < 480) {
+        const popMult = 0.76 + Math.min(1, holdMs / 470) * 0.44;
+        const pts = this.flickPoints.length >= 2 ? this.flickPoints : this.points;
+        const trick = this.classifySwipe(pts, true);
         this.cb.onOllie?.(trick, popMult);
         this.cb.onTrick?.(trick, popMult);
         this.resetStick();
