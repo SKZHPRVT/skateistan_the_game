@@ -50,7 +50,6 @@ export class SetTrickAnalyzer {
     this.cb = cb;
     if (cb.isAirborne) this.isAirborne = cb.isAirborne;
     if (cb.isFlippingInAir) this.isFlippingInAir = cb.isFlippingInAir;
-    this.initTrailSvg();
     this.bindEvents();
   }
 
@@ -285,7 +284,6 @@ export class SetTrickAnalyzer {
   }
 
   private resetStick() {
-    this.renderTrail(true);
     this.knobEl.style.transform = 'translate(0px, 0px)';
     this.points = [];
     this.isCrouching = false;

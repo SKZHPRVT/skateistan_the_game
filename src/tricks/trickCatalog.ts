@@ -359,6 +359,16 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
     isGrab: true,
     grabPose: { armLift: 0.85, legTuck: 0.36, pitch: 0.58, roll: 0, yaw: 0 }
   },
+  GRAB_ROCKET_AIR: {
+    id: 'ID_TRICK_GRAB_ROCKET_AIR',
+    name: 'Rocket Air',
+    points: 420,
+    flipX: 0,
+    spinY: 0,
+    popForce: 1.0,
+    isGrab: true,
+    grabPose: { pitch: -0.62, roll: 0, yaw: 0, armLift: 0.95, legTuck: 0.36 }
+  },
   SPECIAL_SUPERMAN: {
     id: 'ID_TRICK_GRAB_SUPERMAN',
     name: 'Superman',
