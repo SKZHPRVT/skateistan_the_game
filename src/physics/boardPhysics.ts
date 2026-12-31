@@ -853,7 +853,7 @@ export class BoardPhysicsEngine {
           this.manualBalance += (this.manualBalance * 1.2 + Math.sin(now * 0.005) * 0.25 + input.throttle * SK8_CONSTANTS.manualCorrectiveForce) * dt;
           this.manualBalance = THREE.MathUtils.clamp(this.manualBalance, -0.95, 0.95);
           const sign = input.manual === 'MANUAL' ? 1 : -1;
-          const isManualBraking = input.manual === 'MANUAL' && input.crouch > 0.72;
+          const isManualBraking = false;
           if (isManualBraking) {
             this.vel.multiplyScalar(Math.max(0, 1 - 2.6 * dt));
             targetPitch += 0.34; // Тейл касается бетона (ManualBrake)
