@@ -224,13 +224,13 @@ export class SetTrickAnalyzer {
       const elapsed = now - first.t;
       const totalDy = ny - first.y;
 
-      if (this.crouchDirection === 'TAIL' && first.y > 0.42 && totalDy < -0.82 && elapsed < 360) {
+      if (this.crouchDirection === 'TAIL' && first.y > 0.30 && totalDy < -0.58 && elapsed < 450) {
         const popMult = 0.78 + Math.min(1, (now - this.crouchStart) / 470) * 0.46;
         const trick = this.classifySwipe(this.points, false);
         this.cb.onOllie?.(trick, popMult);
         this.cb.onTrick?.(trick, popMult);
         this.resetStick();
-      } else if (this.crouchDirection === 'NOSE' && first.y < -0.42 && totalDy > 0.82 && elapsed < 360) {
+      } else if (this.crouchDirection === 'NOSE' && first.y < -0.30 && totalDy > 0.58 && elapsed < 450) {
         const popMult = 0.76 + Math.min(1, (now - this.crouchStart) / 470) * 0.44;
         const trick = this.classifySwipe(this.points, true);
         this.cb.onOllie?.(trick, popMult);
