@@ -345,7 +345,16 @@ export class BoardPhysicsEngine {
           return;
         }
       }
-      if (!this.activeGrab) {
+      if (this.activeGrab) {
+        const dismountTrick = this.activeGrab.id === 'GRAB_MELON' || this.activeGrab.id === 'ID_TRICK_GRAB_METHOD'
+          ? TRICK_CATALOG.GRAB_NO_FOOT_AIR
+          : this.activeGrab.id === 'GRAB_INDY'
+            ? TRICK_CATALOG.GRAB_CHRIST_AIR
+            : TRICK_CATALOG.GRAB_AIRWALK;
+        this.activeGrab = dismountTrick;
+        this.registerAirGrab(dismountTrick);
+        onAction(dismountTrick);
+      } else {
         this.activeGrab = TRICK_CATALOG.GRAB_ONE_FOOT_AIR;
         this.registerAirGrab(TRICK_CATALOG.GRAB_ONE_FOOT_AIR);
         onAction(TRICK_CATALOG.GRAB_ONE_FOOT_AIR);

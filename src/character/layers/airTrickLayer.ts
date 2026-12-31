@@ -23,6 +23,7 @@ export function evaluateAirTrickPose(
   const footLWorld = sw ? frontBolt.clone() : backBolt.clone();
   const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
 
+  const isSomersault = Math.abs(snap.airPitchSpin) > 0.12;
   const isFlipping = Math.abs(snap.flipX) > 0.1 || Math.abs(snap.spinY) > 0.1;
   const flipDir = Math.sign(snap.flipX); // +1 Kickflip, -1 Heelflip
 
@@ -62,7 +63,7 @@ export function evaluateAirTrickPose(
     airTuck = Math.max(0.05, 0.13 - snap.catchPulse * 0.07);
   }
 
-  const squat = Math.min(0.40, 0.11 + airTuck);
+  const squat = isSomersault ? 0.42 : Math.min(0.40, 0.11 + airTuck);
   const pelvisYaw = 1.22 * sideSign + deckYaw * 0.78 + snap.upperBodyYaw * 0.38;
 
   const pelvisPos = new THREE.Vector3(
@@ -77,7 +78,7 @@ export function evaluateAirTrickPose(
     -snap.steer * 0.18
   );
 
-  const forwardLean = 0.18 + squat * 0.76;
+  const forwardLean = isSomersault ? 0.68 : (0.18 + squat * 0.76);
   const spineRot = new THREE.Vector3(
     -forwardLean,
     -0.24 * sideSign + snap.upperBodyYaw * 0.70,
@@ -98,8 +99,8 @@ export function evaluateAirTrickPose(
   const catchDrop = snap.isCaught ? 0.18 : 0;
   const armSpread = 0.58 + popArc * 0.46 - catchDrop;
   const armFwd = 0.24 - popArc * 0.40;
-  const armLRot = new THREE.Vector3(armFwd, 0, -armSpread);
-  const armRRot = new THREE.Vector3(armFwd * 0.65, 0, armSpread);
+  const armLRot = isSomersault ? new THREE.Vector3(1.18, 0, -0.22) : new THREE.Vector3(armFwd, 0, -armSpread);
+  const armRRot = isSomersault ? new THREE.Vector3(1.18, 0, 0.22) : new THREE.Vector3(armFwd * 0.65, 0, armSpread);
   const elbowBend = -0.58 + popArc * 0.24;
 
   return {

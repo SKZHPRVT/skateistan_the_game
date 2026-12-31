@@ -1,375 +1,365 @@
-import { ManualType, TrickDefinition } from '../core/types';
-import { SK8_CONSTANTS } from '../physics/constants';
+import { TrickDefinition } from '../core/types';
 import { TRICK_CATALOG } from './trickCatalog';
 
-interface StickSample {
-  x: number;
-  y: number;
-  t: number;
-}
-
 export interface FlickCallbacks {
-  isAirborne: () => boolean;
-  isFlippingInAir: () => boolean;
-  onTrick: (trick: TrickDefinition, popMultiplier: number) => void;
-  onManualChange: (manual: ManualType) => void;
+  isAirborne?: () => boolean;
+  isFlippingInAir?: () => boolean;
+  onOllie?: (trick: TrickDefinition, popMultiplier: number) => void;
+  onTrick?: (trick: TrickDefinition, popMultiplier: number) => void;
+  onAirGrab?: (grab: TrickDefinition | null) => void;
+  onGrab?: (grab: TrickDefinition | null, tweaked: boolean) => void;
+  onDarkcatch?: () => void;
+  onAirFlip: (lateTrick: TrickDefinition, isUnderflip?: boolean) => void;
+  onManualChange: (manual: 'NONE' | 'MANUAL' | 'NOSE_MANUAL') => void;
   onCrouchChange: (crouch: number, bias: number) => void;
-  onAirFlip: (lateTrick: TrickDefinition, isUnderflip: boolean) => void;
-  onDarkcatch: () => void;
-  onGrab: (grab: TrickDefinition | null, tweaked: boolean) => void;
 }
 
 export class SetTrickAnalyzer {
-  private samples: StickSample[] = [];
+  private zoneEl: HTMLElement;
+  private knobEl: HTMLElement;
+  private cb: FlickCallbacks;
+
   private activeTouchId: number | null = null;
+  private isMouseDown = false;
   private centerX = 0;
   private centerY = 0;
-  private downTime = 0;
-  private activeManual: ManualType = 'NONE';
-  private trailPathEl: SVGPathElement | null = null;
-  private trailFadeTimer: number | undefined;
+  private radius = 52;
+
+  private points: { x: number; y: number; t: number }[] = [];
+  private crouchStart = 0;
+  private crouchDirection: 'NONE' | 'TAIL' | 'NOSE' = 'NONE';
+  private isCrouching = false;
+
   public ltPressed = false;
   public rtPressed = false;
   public rbPressed = false;
   public isGoofyStance = () => true;
+  public isAirborne: () => boolean = () => false;
+  public isFlippingInAir: () => boolean = () => false;
 
-  constructor(
-    private zoneEl: HTMLElement,
-    private knobEl: HTMLElement,
-    private cb: FlickCallbacks
-  ) {
-    this.mountTrailSvg();
-    this.bindTouchEvents();
+  private trailSvg: SVGSVGElement | null = null;
+  private trailPath: SVGPathElement | null = null;
+  private trailFadeTimer: number | null = null;
+
+  constructor(zoneEl: HTMLElement, knobEl: HTMLElement, cb: FlickCallbacks) {
+    this.zoneEl = zoneEl;
+    this.knobEl = knobEl;
+    this.cb = cb;
+    if (cb.isAirborne) this.isAirborne = cb.isAirborne;
+    if (cb.isFlippingInAir) this.isFlippingInAir = cb.isFlippingInAir;
+    this.initTrailSvg();
+    this.bindEvents();
   }
 
-  private mountTrailSvg() {
-    const pad = this.knobEl.parentElement;
-    if (!pad) return;
+  private initTrailSvg() {
     const ns = 'http://w3.org';
-    const svg = document.createElementNS(ns, 'svg') as SVGSVGElement;
-    if (!svg) return;
-    svg.setAttribute('viewBox', '-58 -58 116 116');
-    svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;');
-    const path = document.createElementNS(ns, 'path') as SVGPathElement;
-    if (!path) return;
+    const svg = document.createElementNS('http://' + 'www.w3.org/2000/svg', 'svg') as SVGSVGElement;
+    svg.setAttribute('viewBox', '0 0 120 120');
+    Object.assign(svg.style, {
+      position: 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      pointerEvents: 'none',
+      overflow: 'visible'
+    });
+    const path = document.createElementNS('http://' + 'www.w3.org/2000/svg', 'path') as SVGPathElement;
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', '#fde047');
-    path.setAttribute('stroke-width', '4');
+    path.setAttribute('stroke', '#a3e635');
+    path.setAttribute('stroke-width', '4.5');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
-    path.setAttribute('opacity', '0');
+    path.style.filter = 'drop-shadow(0 0 6px rgba(163, 230, 53, 0.85))';
     svg.appendChild(path);
-    pad.insertBefore(svg, this.knobEl);
-    this.trailPathEl = path;
+    this.zoneEl.appendChild(svg);
+    this.trailSvg = svg;
+    this.trailPath = path;
   }
 
-  private renderTrail(color = '#fde047', keepMs = 0) {
-    if (!this.trailPathEl) return;
-    clearTimeout(this.trailFadeTimer);
-    if (this.samples.length < 2) {
-      this.trailPathEl.setAttribute('opacity', '0');
+  private renderTrail(fadeOut = false) {
+    if (!this.trailPath) return;
+    if (this.trailFadeTimer) {
+      window.clearTimeout(this.trailFadeTimer);
+      this.trailFadeTimer = null;
+    }
+    if (this.points.length < 2) {
+      this.trailPath.setAttribute('d', '');
       return;
     }
-    const d = this.samples
-      .map((s, idx) => `${idx === 0 ? 'M' : 'L'} ${(s.x * 42).toFixed(1)} ${(-s.y * 42).toFixed(1)}`)
+    const recent = this.points.slice(-16);
+    const d = recent
+      .map((p, idx) => {
+        const px = 60 + p.x * 46;
+        const py = 60 + p.y * 46;
+        return `${idx === 0 ? 'M' : 'L'} ${px.toFixed(1)} ${py.toFixed(1)}`;
+      })
       .join(' ');
-    this.trailPathEl.setAttribute('d', d);
-    this.trailPathEl.setAttribute('stroke', color);
-    this.trailPathEl.setAttribute('opacity', '0.92');
-    if (keepMs > 0) {
+    this.trailPath.style.transition = 'none';
+    this.trailPath.style.opacity = '1';
+    this.trailPath.setAttribute('d', d);
+
+    if (fadeOut) {
       this.trailFadeTimer = window.setTimeout(() => {
-        if (this.trailPathEl) this.trailPathEl.setAttribute('opacity', '0');
-      }, keepMs);
+        if (!this.trailPath) return;
+        this.trailPath.style.transition = 'opacity 0.28s ease-out';
+        this.trailPath.style.opacity = '0';
+      }, 60);
     }
   }
 
-  private bindTouchEvents() {
+  private bindEvents() {
     this.zoneEl.addEventListener('touchstart', (e) => {
       e.preventDefault();
       if (this.activeTouchId !== null) return;
       const t = e.changedTouches[0];
       this.activeTouchId = t.identifier;
-      this.centerX = t.clientX;
-      this.centerY = t.clientY;
-      this.downTime = performance.now();
-      this.samples = [{ x: 0, y: 0, t: this.downTime }];
-      this.knobEl.style.opacity = '1';
-      this.knobEl.style.transform = 'translate(0px, 0px)';
-      this.renderTrail();
+      this.beginGesture(t.clientX, t.clientY);
     }, { passive: false });
 
-    this.zoneEl.addEventListener('touchmove', (e) => {
-      e.preventDefault();
+    window.addEventListener('touchmove', (e) => {
       if (this.activeTouchId === null) return;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier === this.activeTouchId) {
-          const dx = t.clientX - this.centerX;
-          const dy = t.clientY - this.centerY;
-          const maxR = 44;
-          const nx = Math.max(-1, Math.min(1, dx / maxR));
-          const ny = Math.max(-1, Math.min(1, -dy / maxR));
-          this.samples.push({ x: nx, y: ny, t: performance.now() });
-          this.renderTrail('#fde047', 0);
-
-          const dist = Math.hypot(dx * 0.62, dy * 0.62);
-          const scale = dist > 40 ? 40 / dist : 1;
-          this.knobEl.style.transform = `translate(${dx * 0.62 * scale}px, ${dy * 0.62 * scale}px)`;
-          this.evaluateLiveHold(nx, ny);
+          this.moveGesture(t.clientX, t.clientY);
           break;
         }
       }
     }, { passive: false });
 
-    const onEnd = (e: TouchEvent) => {
+    const endTouch = (e: TouchEvent) => {
       if (this.activeTouchId === null) return;
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === this.activeTouchId) {
           this.activeTouchId = null;
-          this.knobEl.style.transform = 'translate(0px, 0px)';
-          this.knobEl.style.opacity = '0.7';
-          this.cb.onCrouchChange(0, 0);
-          let matched = false;
-          if (this.cb.isAirborne()) {
-            matched = this.analyzeAirFlick();
-            if (!this.ltPressed && !this.rtPressed) {
-              this.cb.onGrab(null, false);
-            }
-          } else {
-            matched = this.analyzeGroundFlick();
-          }
-          this.renderTrail(matched ? '#4ade80' : '#94a3b8', 320);
-          this.samples = [];
-          if (this.activeManual !== 'NONE') {
-            this.activeManual = 'NONE';
-            this.cb.onManualChange('NONE');
-          }
+          this.endGesture();
           break;
         }
       }
     };
+    window.addEventListener('touchend', endTouch);
+    window.addEventListener('touchcancel', endTouch);
 
-    this.zoneEl.addEventListener('touchend', onEnd);
-    this.zoneEl.addEventListener('touchcancel', onEnd);
+    this.zoneEl.addEventListener('mousedown', (e) => {
+      this.isMouseDown = true;
+      this.beginGesture(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!this.isMouseDown) return;
+      this.moveGesture(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (!this.isMouseDown) return;
+      this.isMouseDown = false;
+      this.endGesture();
+    });
   }
 
-  private evaluateLiveHold(nx: number, ny: number) {
-    const holdMs = performance.now() - this.downTime;
+  private beginGesture(clientX: number, clientY: number) {
+    const rect = this.zoneEl.getBoundingClientRect();
+    this.centerX = rect.left + rect.width / 2;
+    this.centerY = rect.top + rect.height / 2;
+    this.radius = rect.width * 0.42;
+    this.points = [];
+    this.crouchDirection = 'NONE';
+    this.isCrouching = false;
+    this.moveGesture(clientX, clientY);
+  }
 
-    if (this.cb.isAirborne()) {
-      this.cb.onCrouchChange(0, 0);
-      if (this.ltPressed || this.rtPressed) {
-        const tweaked = Math.hypot(nx, ny) > 0.72;
-        const grab = this.resolveGrab(nx, ny, this.ltPressed, this.rtPressed);
-        this.cb.onGrab(grab, tweaked);
-      } else if (holdMs > 120 && Math.hypot(nx, ny) < 0.25) {
-        this.cb.onDarkcatch();
-      }
+  private moveGesture(clientX: number, clientY: number) {
+    const rawDx = clientX - this.centerX;
+    const rawDy = clientY - this.centerY;
+    const dist = Math.hypot(rawDx, rawDy);
+    const clampedDist = Math.min(dist, this.radius);
+    const angle = Math.atan2(rawDy, rawDx);
+
+    const knobX = Math.cos(angle) * clampedDist;
+    const knobY = Math.sin(angle) * clampedDist;
+    this.knobEl.style.transform = `translate(${knobX}px, ${knobY}px)`;
+
+    const nx = knobX / this.radius;
+    const ny = knobY / this.radius;
+    const now = performance.now();
+    this.points.push({ x: nx, y: ny, t: now });
+    if (this.points.length > 28) this.points.shift();
+    this.renderTrail(false);
+
+    const airborne = this.isAirborne();
+
+    // В воздухе при зажатом LT или RT декодируем точные 45°-сектора EA (graph_084..087)
+    if (airborne && (this.ltPressed || this.rtPressed)) {
+      const grab = this.resolveAirGrab(nx, ny);
+      this.cb.onAirGrab?.(grab);
+      this.cb.onGrab?.(grab, Math.hypot(nx, ny) > 0.72);
+      if (this.ltPressed && this.rtPressed && Math.abs(ny) < 0.25 && Math.abs(nx) < 0.25) this.cb.onDarkcatch?.();
       return;
     }
 
-    if (Math.abs(ny) > 0.18) {
-      const crouchCharge = Math.min(1, Math.max(0.28, holdMs / SK8_CONSTANTS.anticipationMaxMs));
-      const bias = ny < 0 ? 1 : -1;
-      this.cb.onCrouchChange(crouchCharge, bias);
-    } else {
-      this.cb.onCrouchChange(0, 0);
+    if (airborne) return;
+
+    if (!this.isCrouching && Math.abs(ny) > 0.42) {
+      this.isCrouching = true;
+      this.crouchStart = now;
+      this.crouchDirection = ny > 0 ? 'TAIL' : 'NOSE';
     }
 
-    if (holdMs > 260) {
-      if (ny < -0.24 && Math.abs(nx) < 0.38) {
-        this.setManual('MANUAL');
-      } else if (ny > 0.24 && Math.abs(nx) < 0.38) {
-        this.setManual('NOSE_MANUAL');
-      } else {
-        this.setManual('NONE');
+    if (this.isCrouching) {
+      const holdMs = now - this.crouchStart;
+      const charge = Math.min(1, holdMs / 470);
+      this.cb.onCrouchChange(charge, this.crouchDirection === 'NOSE' ? -1 : 1);
+
+      if (holdMs > 340 && Math.abs(nx) < 0.35) {
+        if (this.crouchDirection === 'TAIL' && ny > 0.38 && ny < 0.76) {
+          this.cb.onManualChange('MANUAL');
+        } else if (this.crouchDirection === 'NOSE' && ny < -0.38 && ny > -0.76) {
+          this.cb.onManualChange('NOSE_MANUAL');
+        } else {
+          this.cb.onManualChange('NONE');
+        }
+      }
+    }
+
+    if (this.isCrouching && this.points.length >= 3) {
+      const first = this.points[0];
+      const elapsed = now - first.t;
+      const totalDy = ny - first.y;
+
+      if (this.crouchDirection === 'TAIL' && first.y > 0.42 && totalDy < -0.82 && elapsed < 360) {
+        const popMult = 0.78 + Math.min(1, (now - this.crouchStart) / 470) * 0.46;
+        const trick = this.classifySwipe(this.points, false);
+        this.cb.onOllie?.(trick, popMult);
+        this.cb.onTrick?.(trick, popMult);
+        this.resetStick();
+      } else if (this.crouchDirection === 'NOSE' && first.y < -0.42 && totalDy > 0.82 && elapsed < 360) {
+        const popMult = 0.76 + Math.min(1, (now - this.crouchStart) / 470) * 0.44;
+        const trick = this.classifySwipe(this.points, true);
+        this.cb.onOllie?.(trick, popMult);
+        this.cb.onTrick?.(trick, popMult);
+        this.resetStick();
       }
     }
   }
 
-  public resolveGrab(nx: number, ny: number, lt: boolean, rt: boolean): TrickDefinition {
-    // LT + RT (Double Grabs: ROCKET_AIR, CHRIST_AIR, STIFFY, AIRWALK, NO_FOOT_AIR)
+  private endGesture() {
+    if (this.isAirborne() && this.points.length >= 3 && !this.ltPressed && !this.rtPressed) {
+      const first = this.points[0];
+      const last = this.points[this.points.length - 1];
+      const d = Math.hypot(last.x - first.x, last.y - first.y);
+      const dt = last.t - first.t;
+      if (d > 0.65 && dt < 280) {
+        const isUp = last.y < first.y;
+        const late = this.classifySwipe(this.points, !isUp);
+        const isUnderflip = this.isFlippingInAir();
+        if (isUnderflip) {
+          const underName = late.flipX < 0 ? 'Kickflip Underflip' : 'Heelflip Underflip';
+          this.cb.onAirFlip({
+            ...late,
+            id: 'ID_TRICK_FLIP_UNDERFLIP',
+            name: underName,
+            points: 320,
+            flipX: -late.flipX
+          }, true);
+        } else {
+          this.cb.onAirFlip(late, false);
+        }
+      }
+    }
+    this.resetStick();
+  }
+
+  private resetStick() {
+    this.renderTrail(true);
+    this.knobEl.style.transform = 'translate(0px, 0px)';
+    this.points = [];
+    this.isCrouching = false;
+    this.crouchDirection = 'NONE';
+    this.cb.onCrouchChange(0, 0);
+    this.cb.onManualChange('NONE');
+  }
+
+  /**
+   * Точные сектора правого стика из EA ActionGraphIncludes (BoardAdjustDown/Up/Left/Right.xml):
+   * - Down (|angle| <= 45° от низа): NoseGrab / CrailGrab / RocketAir
+   * - Up (|angle| >= 135°): TailGrab / SeatbeltGrab / Superman
+   * - Left / Right: Method, Melon, Stalefish, Mute, Indy, DBLGrab
+   */
+  public resolveAirGrab(nx: number, ny: number): TrickDefinition {
+    const lt = this.ltPressed;
+    const rt = this.rtPressed;
+    const mag = Math.hypot(nx, ny);
+    // Угол относительно строго вниз (ny = +1 -> 0 rad, ny = -1 -> PI rad)
+    const angleFromDown = Math.abs(Math.atan2(nx, ny));
+
     if (lt && rt) {
-      if (ny > 0.42) return TRICK_CATALOG.GRAB_ROCKET;
-      if (ny < -0.42) return TRICK_CATALOG.GRAB_STIFFY;
+      if (mag > 0.35 && angleFromDown >= 2.355) return TRICK_CATALOG.SPECIAL_SUPERMAN;
+      if (mag > 0.35 && angleFromDown <= 0.785) return TRICK_CATALOG.GRAB_ROCKET_AIR;
       if (nx < -0.35) return TRICK_CATALOG.GRAB_AIRWALK;
-      if (nx > 0.55) return TRICK_CATALOG.GRAB_NO_FOOT_AIR;
-      if (nx > 0.25) return TRICK_CATALOG.GRAB_ONE_FOOT_AIR;
+      if (nx > 0.35) return TRICK_CATALOG.GRAB_ONE_FOOT_AIR;
       return TRICK_CATALOG.GROUND_DOUBLE_GRAB;
     }
+
     const isBsHand = this.isGoofyStance() ? lt : rt;
-    // Backside-hand grabs (Indy, Mute, Stalefish, Benihana, Nosegrab, Tailgrab, Tuck Knee, Seatbelt)
+
     if (isBsHand) {
-      if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_MUTE;
-      if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_SEATBELT;
-      if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEGRAB;
-      if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILGRAB;
-      if (nx < -0.38) return TRICK_CATALOG.GRAB_BENIHANA;
-      if (nx > 0.38) return TRICK_CATALOG.GRAB_STALEFISH;
-      if (Math.abs(nx) > 0.18 && ny < -0.18) return TRICK_CATALOG.GRAB_TUCK_KNEE;
+      if (mag > 0.35 && angleFromDown <= 0.785) return TRICK_CATALOG.GRAB_NOSEGRAB;
+      if (mag > 0.35 && angleFromDown >= 2.355) return TRICK_CATALOG.GRAB_SEATBELT;
+      if (nx < -0.35 && ny > 0.15) return TRICK_CATALOG.GRAB_MUTE;
+      if (nx > 0.35 && ny > 0.15) return TRICK_CATALOG.GRAB_STALEFISH;
+      if (nx > 0.35 && ny < -0.15) return TRICK_CATALOG.GRAB_BENIHANA;
       return TRICK_CATALOG.GRAB_INDY;
     }
-    // Frontside-hand grabs (Melon, Method, Japan, Nosebone, Tailbone, Crail, Cross Bone)
-    if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_JAPAN;
-    if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_CRAIL;
-    if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEBONE;
-    if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILBONE;
-    if (nx > 0.35) return TRICK_CATALOG.GRAB_METHOD;
-    if (nx < -0.35) return TRICK_CATALOG.GRAB_CROSS_BONE;
+
+    if (mag > 0.35 && angleFromDown <= 0.785) return TRICK_CATALOG.GRAB_CRAIL;
+    if (mag > 0.35 && angleFromDown >= 2.355) return TRICK_CATALOG.GRAB_TAILGRAB;
+    if (nx < -0.35 && ny < -0.15) return TRICK_CATALOG.GRAB_METHOD;
+    if (nx > 0.35 && ny < -0.15) return TRICK_CATALOG.GRAB_NOSEBONE;
+    if (nx > 0.35 && ny > 0.15) return TRICK_CATALOG.GRAB_TAILBONE;
     return TRICK_CATALOG.GRAB_MELON;
   }
 
-  private setManual(next: ManualType) {
-    if (this.activeManual !== next) {
-      this.activeManual = next;
-      this.cb.onManualChange(next);
-    }
-  }
+  private classifySwipe(pts: { x: number; y: number; t: number }[], isNollie: boolean): TrickDefinition {
+    const start = pts[0];
+    const end = pts[pts.length - 1];
+    const mid = pts[Math.floor(pts.length * 0.45)];
 
-  private analyzeAirFlick(): boolean {
-    if (this.samples.length < 2) return false;
-    const first = this.samples[0];
-    const last = this.samples[this.samples.length - 1];
-    const dx = last.x - first.x;
-    const dy = last.y - first.y;
-    if (Math.hypot(dx, dy) < 0.32) return false;
-
-    // Underflip: если доска уже крутит флип, а игрок резко бьёт стиком в горизонталь
-    if (this.cb.isFlippingInAir() && Math.abs(dx) > 0.42 && Math.abs(dy) < 0.35) {
-      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.UNDERFLIP_KICK : TRICK_CATALOG.UNDERFLIP_HEEL, true);
-      return true;
+    let minX = start.x;
+    let maxX = start.x;
+    for (const p of pts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
     }
 
-    // Late Backfoot Flips при свайпе вниз-вбок в воздухе
-    if (dy < -0.32 && Math.abs(dx) > 0.26) {
-      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_BACKFOOT_KICKFLIP : TRICK_CATALOG.LATE_BACKFOOT_HEELFLIP, false);
-      return true;
-    }
+    const dx = end.x - start.x;
+    const midDx = mid.x - start.x;
+    const endSign = Math.abs(dx) > 0.24 ? Math.sign(dx) : 0;
 
-    if (Math.abs(dx) > Math.abs(dy)) {
-      this.cb.onAirFlip(dx < 0 ? TRICK_CATALOG.LATE_KICKFLIP : TRICK_CATALOG.LATE_HEELFLIP, false);
+    if (!isNollie) {
+      if (minX < -0.32 && endSign > 0) return TRICK_CATALOG.LASER_FLIP;
+      if (maxX > 0.32 && endSign < 0) return TRICK_CATALOG.TRE_FLIP;
+      if (Math.abs(midDx) > 0.34 && endSign === 0) {
+        return midDx < 0 ? TRICK_CATALOG.SHUVIT_360 : TRICK_CATALOG.FS_SHUVIT_360;
+      }
+      if (Math.abs(midDx) > 0.24 && endSign === 0) {
+        return midDx < 0 ? TRICK_CATALOG.POP_SHUVIT : TRICK_CATALOG.FS_POP_SHUVIT;
+      }
+      if (endSign < 0 && midDx < -0.18 && start.y > 0.55) return TRICK_CATALOG.HARDFLIP;
+      if (endSign > 0 && midDx > 0.18 && start.y > 0.55) return TRICK_CATALOG.INWARD_HEEL;
+      if (endSign < 0 && midDx < -0.10) return TRICK_CATALOG.VARIAL_KICKFLIP;
+      if (endSign > 0 && midDx > 0.10) return TRICK_CATALOG.VARIAL_HEELFLIP;
+      if (endSign < 0) return TRICK_CATALOG.KICKFLIP;
+      if (endSign > 0) return TRICK_CATALOG.HEELFLIP;
+      return TRICK_CATALOG.OLLIE;
     } else {
-      this.cb.onAirFlip(dx <= 0 ? TRICK_CATALOG.LATE_SHUVIT : TRICK_CATALOG.LATE_FS_SHUVIT, false);
+      if (minX < -0.32 && endSign > 0) return TRICK_CATALOG.NOLLIE_LASER;
+      if (maxX > 0.32 && endSign < 0) return TRICK_CATALOG.NOLLIE_TRE;
+      if (Math.abs(midDx) > 0.24 && endSign === 0) {
+        return midDx < 0 ? TRICK_CATALOG.NOLLIE_SHUV : TRICK_CATALOG.NOLLIE_FS_SHUV;
+      }
+      if (endSign < 0 && midDx < -0.18) return TRICK_CATALOG.NOLLIE_HARDFLIP;
+      if (endSign > 0 && midDx > 0.18) return TRICK_CATALOG.NOLLIE_INWARD_HEEL;
+      if (endSign < 0) return TRICK_CATALOG.NOLLIE_KICKFLIP;
+      if (endSign > 0) return TRICK_CATALOG.NOLLIE_HEELFLIP;
+      return TRICK_CATALOG.NOLLIE;
     }
-    return true;
-  }
-
-  private analyzeGroundFlick(): boolean {
-    if (this.samples.length < 2) return false;
-
-    let minY = 0;
-    let maxY = 0;
-    let minYIdx = 0;
-    let maxYIdx = 0;
-    let bottomScoopMinX = 0;
-    let bottomScoopMaxX = 0;
-    let topScoopMinX = 0;
-    let topScoopMaxX = 0;
-
-    this.samples.forEach((s, idx) => {
-      if (s.y < minY) { minY = s.y; minYIdx = idx; }
-      if (s.y > maxY) { maxY = s.y; maxYIdx = idx; }
-      if (s.y < -0.15) {
-        if (s.x < bottomScoopMinX) bottomScoopMinX = s.x;
-        if (s.x > bottomScoopMaxX) bottomScoopMaxX = s.x;
-      }
-      if (s.y > 0.15) {
-        if (s.x < topScoopMinX) topScoopMinX = s.x;
-        if (s.x > topScoopMaxX) topScoopMaxX = s.x;
-      }
-    });
-
-    const last = this.samples[this.samples.length - 1];
-    const prev = this.samples[Math.max(0, this.samples.length - 2)];
-    const endHoldMs = last.t - prev.t;
-    const isDoubleFlipHold = endHoldMs > 125;
-
-    const holdMs = Math.max(SK8_CONSTANTS.anticipationMinMs, last.t - this.downTime);
-    const chargeT = Math.min(1, (holdMs - SK8_CONSTANTS.anticipationMinMs) / (SK8_CONSTANTS.anticipationMaxMs - SK8_CONSTANTS.anticipationMinMs));
-    const popMultiplier = 0.86 + chargeT * 0.42;
-
-    // 1. Классический щелчок (вниз -> вверх)
-    if (minY < -0.26 && last.y - minY > 0.44 && minYIdx < this.samples.length - 1) {
-      const endX = last.x;
-      const leftScoopDepth = -bottomScoopMinX;
-      const rightScoopDepth = bottomScoopMaxX;
-
-      let trick = TRICK_CATALOG.OLLIE;
-
-      if (leftScoopDepth > 0.88 && endX > 0.35) {
-        trick = TRICK_CATALOG.FLIP_540;
-      } else if (leftScoopDepth > 0.72 && endX > 0.22) {
-        trick = TRICK_CATALOG.TRE_FLIP;
-      } else if (rightScoopDepth > 0.72 && endX < -0.22) {
-        trick = TRICK_CATALOG.LASER_FLIP;
-      } else if (leftScoopDepth > 0.36 && endX > 0.22) {
-        trick = TRICK_CATALOG.VARIAL_KICKFLIP;
-      } else if (rightScoopDepth > 0.36 && endX < -0.22) {
-        trick = TRICK_CATALOG.VARIAL_HEELFLIP;
-      } else if (rightScoopDepth > 0.68 && endX > 0.24) {
-        trick = TRICK_CATALOG.HARDFLIP_360;
-      } else if (leftScoopDepth > 0.68 && endX < -0.24) {
-        trick = TRICK_CATALOG.INWARD_HEEL_360;
-      } else if (rightScoopDepth > 0.35 && endX > 0.24) {
-        trick = TRICK_CATALOG.HARDFLIP;
-      } else if (leftScoopDepth > 0.35 && endX < -0.24) {
-        trick = TRICK_CATALOG.INWARD_HEEL;
-      } else if (leftScoopDepth > 0.74 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.SHUVIT_360;
-      } else if (rightScoopDepth > 0.74 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.FS_SHUVIT_360;
-      } else if (leftScoopDepth > 0.36 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.POP_SHUVIT;
-      } else if (rightScoopDepth > 0.36 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.FS_POP_SHUVIT;
-      } else if (endX < -0.26) {
-        trick = isDoubleFlipHold ? TRICK_CATALOG.DOUBLE_KICKFLIP : TRICK_CATALOG.KICKFLIP;
-      } else if (endX > 0.26) {
-        trick = isDoubleFlipHold ? TRICK_CATALOG.DOUBLE_HEELFLIP : TRICK_CATALOG.HEELFLIP;
-      }
-
-      this.cb.onTrick(trick, popMultiplier);
-      return true;
-    }
-
-    // 2. Нолли-щелчок (вверх -> вниз)
-    if (maxY > 0.26 && maxY - last.y > 0.44 && maxYIdx < this.samples.length - 1) {
-      const endX = last.x;
-      const rightTopDepth = topScoopMaxX;
-      const leftTopDepth = -topScoopMinX;
-
-      let trick = TRICK_CATALOG.NOLLIE;
-
-      if (rightTopDepth > 0.72 && endX < -0.22) {
-        trick = TRICK_CATALOG.NOLLIE_360_FLIP;
-      } else if (leftTopDepth > 0.72 && endX > 0.22) {
-        trick = TRICK_CATALOG.NOLLIE_LASER_FLIP;
-      } else if (rightTopDepth > 0.36 && endX < -0.22) {
-        trick = TRICK_CATALOG.NOLLIE_VARIAL_KICKFLIP;
-      } else if (leftTopDepth > 0.36 && endX > 0.22) {
-        trick = TRICK_CATALOG.NOLLIE_VARIAL_HEELFLIP;
-      } else if (leftTopDepth > 0.35 && endX < -0.24) {
-        trick = TRICK_CATALOG.NOLLIE_HARDFLIP;
-      } else if (rightTopDepth > 0.35 && endX > 0.24) {
-        trick = TRICK_CATALOG.NOLLIE_INWARD_HEEL;
-      } else if (rightTopDepth > 0.74 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.NOLLIE_360_SHUVIT;
-      } else if (leftTopDepth > 0.74 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.NOLLIE_FS_360_SHUVIT;
-      } else if (rightTopDepth > 0.36 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.NOLLIE_POP_SHUVIT;
-      } else if (leftTopDepth > 0.36 && Math.abs(endX) <= 0.24) {
-        trick = TRICK_CATALOG.NOLLIE_FS_POP_SHUVIT;
-      } else if (endX < -0.26) {
-        trick = isDoubleFlipHold ? TRICK_CATALOG.NOLLIE_DOUBLE_KICKFLIP : TRICK_CATALOG.NOLLIE_KICKFLIP;
-      } else if (endX > 0.26) {
-        trick = isDoubleFlipHold ? TRICK_CATALOG.NOLLIE_DOUBLE_HEELFLIP : TRICK_CATALOG.NOLLIE_HEELFLIP;
-      }
-
-      this.cb.onTrick(trick, popMultiplier);
-      return true;
-    }
-
-    return false;
   }
 }

@@ -181,6 +181,23 @@ export function evaluateGrabOrOffboardPose(
   let elbowLX = -0.45;
   let elbowRX = -0.45;
 
+  if (grabId === 'ID_TRICK_GRAB_SUPERMAN') {
+    return {
+      pelvisPos: new THREE.Vector3(0, 0.72 + deckPos.y, 0.18),
+      pelvisRot: new THREE.Vector3(1.38, 0, 0),
+      spineRot: new THREE.Vector3(0.18, 0, 0),
+      headRot: new THREE.Vector3(-0.95, 0, 0),
+      footLWorld: new THREE.Vector3(-0.10, 0.76 + deckPos.y, 0.88),
+      footRWorld: new THREE.Vector3(0.10, 0.76 + deckPos.y, 0.88),
+      footLYaw: 0,
+      footRYaw: 0,
+      armLRot: new THREE.Vector3(2.85, 0, -0.14),
+      elbowLX: -0.12,
+      armRRot: new THREE.Vector3(2.85, 0, 0.14),
+      elbowRX: -0.12
+    };
+  }
+
   if (grabId === 'ID_TRICK_GRAB_CHRIST_AIR') {
     armLRot.set(0, 0, -1.52);
     armRRot.set(0, 0, 1.52);
