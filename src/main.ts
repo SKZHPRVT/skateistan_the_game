@@ -642,7 +642,7 @@ async function bootstrap() {
 
     if (!skate.isGrounded) {
       const grab = analyzer.ltPressed && analyzer.rtPressed
-        ? TRICK_CATALOG.GRAB_CHRIST_AIR
+        ? TRICK_CATALOG.GROUND_DOUBLE_GRAB
         : analyzer.rtPressed
           ? TRICK_CATALOG.GRAB_INDY
           : TRICK_CATALOG.GRAB_MELON;
@@ -652,9 +652,8 @@ async function bootstrap() {
       hapticImpact('light');
     } else {
       if (analyzer.ltPressed && analyzer.rtPressed) {
-        skate.activeGrab = null;
-        addLineTrick('Coffin', 250);
-        showBanner('COFFIN!', '#fb923c');
+        skate.activeGrab = TRICK_CATALOG.GROUND_DOUBLE_GRAB;
+        showBanner('DOUBLE GRAB (STICK DOWN = COFFIN)', '#fb923c');
         hapticImpact('medium');
       } else {
         const gGrab = analyzer.rtPressed ? TRICK_CATALOG.GROUND_FS_GRAB : TRICK_CATALOG.GROUND_BS_GRAB;
@@ -742,7 +741,7 @@ async function bootstrap() {
       crouchBias: crouchBiasInput,
       pushHeld: pushBtnHeld || !!keys['KeyX'] || !!keys['ShiftLeft'],
       manual: manualState,
-      coffin: analyzer.ltPressed && analyzer.rtPressed && (skate.isGrounded || crouchInput > 0.2 || stickY < -0.25),
+      coffin: analyzer.ltPressed && analyzer.rtPressed && (crouchInput > 0.2 || stickY < -0.25),
       ltPressed: analyzer.ltPressed,
       rtPressed: analyzer.rtPressed,
       rbPressed: analyzer.rbPressed

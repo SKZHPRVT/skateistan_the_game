@@ -164,9 +164,9 @@ export function evaluateLocomotionPose(
     elbowRX = -0.35;
   } else if (snap.crouch > 0.15) {
     const charge = Math.min(1, snap.crouch);
-    armLRot.set(-0.48 * charge, 0, -0.24);
+    armLRot.set(0.48 * charge, 0, -0.24);
     elbowLX = -0.42;
-    armRRot.set(-0.48 * charge, 0, 0.24);
+    armRRot.set(0.48 * charge, 0, 0.24);
     elbowRX = -0.42;
   } else {
     const carveArm = snap.steer * (0.28 + speedNorm * 0.20);

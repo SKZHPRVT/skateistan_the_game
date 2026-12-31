@@ -194,7 +194,7 @@ export class SetTrickAnalyzer {
       if (nx < -0.35) return TRICK_CATALOG.GRAB_AIRWALK;
       if (nx > 0.55) return TRICK_CATALOG.GRAB_NO_FOOT_AIR;
       if (nx > 0.25) return TRICK_CATALOG.GRAB_ONE_FOOT_AIR;
-      return TRICK_CATALOG.GRAB_CHRIST_AIR;
+      return TRICK_CATALOG.GROUND_DOUBLE_GRAB;
     }
     // RT (Back-hand grabs: INDY, MUTE, STALEFISH, BENIHANA, NOSEGRAB, TAILGRAB, TUCK_KNEE, SEATBELT)
     if (rt) {

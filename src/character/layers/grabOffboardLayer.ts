@@ -11,8 +11,10 @@ export function evaluateGrabOrOffboardPose(
   const sw = snap.isGoofy === snap.isSwitch;
   const sideSign = sw ? -1 : 1; // +1 Regular (левая нога спереди), -1 Goofy (правая нога спереди)
 
-  // 1. HANDPLANT / INVERT / SAD PLANT / EGGPLANT / MILLER FLIP (RB)
-  // Весь скейтер строго НАД коупингом (root.rotation.x = 0, опорная рука на y = 0, таз на y = 0.78, доска на y = 1.44!)
+  // 1. HANDPLANT / INVERT / SAD PLANT / EGGPLANT / MILLER FLIP (RB на коупинге)
+  // Персонаж стоит вверх ногами НАД коупингом:
+  // - опорная рука вытянута строго вниз (arm.x = 0, elbow.x = 0 -> ладонь касается трубы на y = 0)
+  // - таз на y = 0.78, доска наверху на y = 1.44, вторая рука поднята через грудь (+2.75) к краю деки!
   if (snap.state === 'HANDPLANT') {
     const isSadPlant = snap.handplantName === 'Sad Plant';
     const isInvert = snap.handplantName === 'Invert';
@@ -29,8 +31,6 @@ export function evaluateGrabOrOffboardPose(
       else footRWorld.set(0.34, deckPos.y - 0.16, -0.08);
     }
 
-    // Опорная рука вытянута строго вниз на коупинг (armRot.x = 0, elbowX = 0 -> ладонь касается y = 0!),
-    // вторая рука поднята вверх к доске (armRot.x = -2.85 -> кисть над головой у деки!)
     const supportLeft = isEggplant;
     return {
       pelvisPos: new THREE.Vector3(0.04 * sideSign, 0.78, 0.02),
@@ -41,10 +41,11 @@ export function evaluateGrabOrOffboardPose(
       footRWorld,
       footLYaw: -0.35 * sideSign,
       footRYaw: 0.15 * sideSign,
-      armLRot: supportLeft ? new THREE.Vector3(0.06, 0, -0.14) : new THREE.Vector3(-2.75, 0, -0.24),
-      elbowLX: supportLeft ? -0.08 : -0.45,
-      armRRot: supportLeft ? new THREE.Vector3(-2.75, 0, 0.24) : new THREE.Vector3(0.06, 0, 0.14),
-      elbowRX: supportLeft ? -0.45 : -0.08
+      // +2.75 поднимает руку вперёд через грудь к деке наверху, 0.04 опускает строго вниз на коупинг!
+      armLRot: supportLeft ? new THREE.Vector3(0.04, 0, -0.12) : new THREE.Vector3(2.75, 0, -0.22),
+      elbowLX: supportLeft ? -0.06 : -0.45,
+      armRRot: supportLeft ? new THREE.Vector3(2.75, 0, 0.22) : new THREE.Vector3(0.04, 0, 0.12),
+      elbowRX: supportLeft ? -0.45 : -0.06
     };
   }
 
@@ -60,9 +61,9 @@ export function evaluateGrabOrOffboardPose(
         footRWorld: new THREE.Vector3(0.11, 0.18, 0.12),
         footLYaw: 0,
         footRYaw: 0,
-        armLRot: new THREE.Vector3(-0.65, 0, -0.35),
+        armLRot: new THREE.Vector3(0.65, 0, -0.35),
         elbowLX: -0.75,
-        armRRot: new THREE.Vector3(0.22, 0, 0.24),
+        armRRot: new THREE.Vector3(-0.22, 0, 0.24),
         elbowRX: -0.35
       };
     }
@@ -81,14 +82,15 @@ export function evaluateGrabOrOffboardPose(
       footRWorld: new THREE.Vector3(0.105, 0.05 + (moving ? Math.max(0, -swing) * 0.12 : 0), swing * stride),
       footLYaw: 0,
       footRYaw: 0,
-      armLRot: new THREE.Vector3(-swing * 0.55, 0, -0.22),
+      armLRot: new THREE.Vector3(swing * 0.55, 0, -0.22),
       elbowLX: moving ? -0.65 : -0.25,
-      armRRot: new THREE.Vector3(0.10 + swing * 0.12, 0, 0.22),
+      armRRot: new THREE.Vector3(-0.10 - swing * 0.12, 0, 0.22),
       elbowRX: -0.22
     };
   }
 
-  // 3. COFFIN (LT + RT): скейтер лежит спиной на деке, ноги вытянуты над ноузом, руки скрещены на груди
+  // 3. COFFIN (EA ActionGraph_OnBoard -> Coffin):
+  // Скейтер лежит спиной на деке, ноги вытянуты над ноузом, руки скрещены на груди (+0.95 вперёд)
   if (snap.state === 'COFFIN') {
     return {
       pelvisPos: new THREE.Vector3(0, 0.15, 0.06),
@@ -99,14 +101,14 @@ export function evaluateGrabOrOffboardPose(
       footRWorld: new THREE.Vector3(0.085, 0.16, -0.44),
       footLYaw: 0,
       footRYaw: 0,
-      armLRot: new THREE.Vector3(-0.85, 0.35, 0.45),
+      armLRot: new THREE.Vector3(0.95, 0.35, 0.45),
       elbowLX: -1.35,
-      armRRot: new THREE.Vector3(-0.85, -0.35, -0.45),
+      armRRot: new THREE.Vector3(0.95, -0.35, -0.45),
       elbowRX: -1.35
     };
   }
 
-  // 4. ВСЕ ГРЭБЫ (чёткое визуальное отличие между LT, RT и LT+RT!)
+  // 4. ВСЕ ГРЭБЫ (EA ActionGraph_OnBoard -> Grabbing: LeftAirGrab, RightAirGrab, DBLGrab)
   const deckYaw = standEuler.y;
   const grabId = snap.activeGrab?.id ?? '';
   const grabPose = snap.activeGrab?.grabPose;
@@ -171,37 +173,34 @@ export function evaluateGrabOrOffboardPose(
   const footLYaw = -0.52 * sideSign + deckYaw * 0.25;
   const footRYaw = 0.12 * sideSign + deckYaw * 0.25;
 
-  // Естественные руки (без выворота локтей на Math.PI!)
+  // Положительный armRot.x (+1.10) тянет руку ВПЕРЁД к скейту, отрицательный (-0.45) отводит НАЗАД для баланса!
   const armLRot = new THREE.Vector3(0, 0, 0);
   const armRRot = new THREE.Vector3(0, 0, 0);
   let elbowLX = -0.45;
   let elbowRX = -0.45;
 
   if (grabId === 'ID_TRICK_GRAB_CHRIST_AIR') {
-    // Christ Air: обе руки широко распахнуты в стороны (T-pose в небе)
     armLRot.set(0, 0, -1.52);
     armRRot.set(0, 0, 1.52);
     elbowLX = 0;
     elbowRX = 0;
-  } else if (grabId === 'ID_TRICK_GRAB_ROCKET_AIR' || grabId === 'T_BoardDoubleGrabs') {
-    // Rocket Air / Cannonball: обе руки тянутся вперёд к ноузу/коленям
-    armLRot.set(-1.12, 0, -0.14);
-    armRRot.set(-1.12, 0, 0.14);
+  } else if (snap.grabSide === 'BOTH' || grabId === 'GROUND_DOUBLE_GRAB' || grabId === 'ID_TRICK_GRAB_ROCKET_AIR' || grabId === 'T_BoardDoubleGrabs') {
+    // DBLGrab (LT + RT): ОБЕ руки тянутся вперёд (+1.10) и берут оба края деки!
+    armLRot.set(1.10, 0, -0.18);
+    armRRot.set(1.10, 0, 0.18);
     elbowLX = -0.78;
     elbowRX = -0.78;
   } else if (snap.grabSide === 'RT') {
-    // RT (Indy / Mute / Stalefish / Benihana / Nosegrab):
-    // Правая рука тянется вниз-вперёд к деке, левая эффектно отведена высоко назад-вбок!
-    armRRot.set(-1.15, 0, 0.16);
+    // RT (Правая рука берёт деку вперёд +1.15, левая рука отведена назад-вверх -0.45)
+    armRRot.set(1.15, 0, 0.16);
     elbowRX = -0.82;
-    armLRot.set(0.45, 0, -(0.95 + armLift * 0.45));
+    armLRot.set(-0.45, 0, -(0.95 + armLift * 0.45));
     elbowLX = -0.35;
   } else {
-    // LT (Melon / Method / Japan / Nosebone / Tailbone / Crail):
-    // Левая рука тянется вниз-вперёд к краю деки, правая взлетает высоко вверх в стиле Method/Melon!
-    armLRot.set(-1.15, 0, -0.16);
+    // LT (Левая рука берёт деку вперёд +1.15, правая рука отведена назад-вверх -0.45)
+    armLRot.set(1.15, 0, -0.16);
     elbowLX = -0.82;
-    armRRot.set(0.45, 0, 0.95 + armLift * 0.45);
+    armRRot.set(-0.45, 0, 0.95 + armLift * 0.45);
     elbowRX = -0.35;
   }
 
