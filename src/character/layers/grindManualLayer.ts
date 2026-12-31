@@ -93,8 +93,8 @@ export function evaluateGrindManualPose(
 
   const armSpread = isGrind ? 0.82 : 0.64;
   const armTilt = balance * 0.45;
-  const armLRot = new THREE.Vector3(0.18, Math.PI, armSpread + armTilt);
-  const armRRot = new THREE.Vector3(-0.18, Math.PI, -(armSpread + armTilt));
+  const armLRot = new THREE.Vector3(0.18, 0, -(armSpread + armTilt));
+  const armRRot = new THREE.Vector3(-0.18, 0, armSpread + armTilt);
   let elbowLX = -0.36;
   let elbowRX = -0.36;
 
