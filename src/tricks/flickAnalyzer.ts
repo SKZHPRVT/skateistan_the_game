@@ -242,14 +242,14 @@ export class SetTrickAnalyzer {
       if (this.crouchDirection === 'TAIL' && flickDy < -0.50 && flickElapsed < 480) {
         const popMult = 0.78 + Math.min(1, holdMs / 470) * 0.46;
         const pts = this.flickPoints.length >= 2 ? this.flickPoints : this.points;
-        const trick = this.classifySwipe(pts, false);
+        const trick = this.classifySwipe(pts, false) ?? TRICK_CATALOG.OLLIE;
         this.cb.onOllie?.(trick, popMult);
         this.cb.onTrick?.(trick, popMult);
         this.resetStick();
       } else if (this.crouchDirection === 'NOSE' && flickDy > 0.50 && flickElapsed < 480) {
         const popMult = 0.76 + Math.min(1, holdMs / 470) * 0.44;
         const pts = this.flickPoints.length >= 2 ? this.flickPoints : this.points;
-        const trick = this.classifySwipe(pts, true);
+        const trick = this.classifySwipe(pts, true) ?? TRICK_CATALOG.OLLIE;
         this.cb.onOllie?.(trick, popMult);
         this.cb.onTrick?.(trick, popMult);
         this.resetStick();
@@ -367,10 +367,10 @@ export class SetTrickAnalyzer {
       if (endSign > 0) return TRICK_CATALOG.HEELFLIP;
       return TRICK_CATALOG.OLLIE;
     } else {
-      if (minX < -0.32 && endSign > 0) return TRICK_CATALOG.NOLLIE_LASER;
-      if (maxX > 0.32 && endSign < 0) return TRICK_CATALOG.NOLLIE_TRE;
+      if (minX < -0.32 && endSign > 0) return TRICK_CATALOG.NOLLIE_LASER_FLIP;
+      if (maxX > 0.32 && endSign < 0) return TRICK_CATALOG.NOLLIE_360_FLIP;
       if (Math.abs(midDx) > 0.24 && endSign === 0) {
-        return midDx < 0 ? TRICK_CATALOG.NOLLIE_SHUV : TRICK_CATALOG.NOLLIE_FS_SHUV;
+        return midDx < 0 ? TRICK_CATALOG.NOLLIE_POP_SHUVIT : TRICK_CATALOG.NOLLIE_FS_POP_SHUVIT;
       }
       if (endSign < 0 && midDx < -0.18) return TRICK_CATALOG.NOLLIE_HARDFLIP;
       if (endSign > 0 && midDx > 0.18) return TRICK_CATALOG.NOLLIE_INWARD_HEEL;
