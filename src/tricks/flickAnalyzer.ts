@@ -31,6 +31,7 @@ export class SetTrickAnalyzer {
   public ltPressed = false;
   public rtPressed = false;
   public rbPressed = false;
+  public isGoofyStance = () => true;
 
   constructor(
     private zoneEl: HTMLElement,
@@ -196,8 +197,9 @@ export class SetTrickAnalyzer {
       if (nx > 0.25) return TRICK_CATALOG.GRAB_ONE_FOOT_AIR;
       return TRICK_CATALOG.GROUND_DOUBLE_GRAB;
     }
-    // RT (Back-hand grabs: INDY, MUTE, STALEFISH, BENIHANA, NOSEGRAB, TAILGRAB, TUCK_KNEE, SEATBELT)
-    if (rt) {
+    const isBsHand = this.isGoofyStance() ? lt : rt;
+    // Backside-hand grabs (Indy, Mute, Stalefish, Benihana, Nosegrab, Tailgrab, Tuck Knee, Seatbelt)
+    if (isBsHand) {
       if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_MUTE;
       if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_SEATBELT;
       if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEGRAB;
@@ -207,7 +209,7 @@ export class SetTrickAnalyzer {
       if (Math.abs(nx) > 0.18 && ny < -0.18) return TRICK_CATALOG.GRAB_TUCK_KNEE;
       return TRICK_CATALOG.GRAB_INDY;
     }
-    // LT (Front-hand grabs: MELON, METHOD, JAPAN, NOSEBONE, TAILBONE, CRAIL, CROSS_BONE)
+    // Frontside-hand grabs (Melon, Method, Japan, Nosebone, Tailbone, Crail, Cross Bone)
     if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_JAPAN;
     if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_CRAIL;
     if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEBONE;

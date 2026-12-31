@@ -610,6 +610,7 @@ async function bootstrap() {
   btnRb.addEventListener('mousedown', () => setRbPressed(true));
   btnRb.addEventListener('mouseup', () => setRbPressed(false));
 
+  analyzer.isGoofyStance = () => skate.isGoofy;
   const btnLt = document.getElementById('btn-lt')!;
   const btnRt = document.getElementById('btn-rt')!;
   const updateTriggerState = (side: 'LT' | 'RT', pressed: boolean) => {
