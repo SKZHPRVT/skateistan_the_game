@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { initTelegram, hapticImpact, hapticNotify } from './telegram';
+import { initTelegram, hapticImpact, hapticNotify, loadBestScore, saveBestScore } from './telegram';
 import { FrameInput, ManualType, RailSegment } from './core/types';
 import { FixedStepLoop } from './core/gameLoop';
 import { SK8_CONSTANTS } from './physics/constants';
@@ -38,7 +38,7 @@ async function bootstrap() {
   app.innerHTML = `
     <style>
       * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-      body, html { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+      body, html { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
       #canvas-wrap, #canvas-wrap canvas { position: fixed; inset: 0; width: 100vw !important; height: 100vh !important; display: block; }
       #hud {
         position: fixed;
@@ -76,16 +76,16 @@ async function bootstrap() {
       }
 
       .trig-btn {
-        position: fixed; z-index: 8; width: 48px; height: 34px; border-radius: 12px;
+        position: fixed; z-index: 8; width: 54px; height: 38px; border-radius: 12px;
         border: 1.5px solid rgba(255,255,255,0.38); background: rgba(15, 23, 42, 0.52);
         color: rgba(255,255,255,0.85); font-weight: 900; font-size: 11px;
         display: flex; align-items: center; justify-content: center; touch-action: none;
       }
       .trig-btn.active { background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff; }
-      #btn-lt { left: 26px; bottom: 154px; }
-      #btn-rt { right: 26px; bottom: 154px; }
+      #btn-lt { left: calc(26px + var(--tg-safe-area-inset-left, 0px)); bottom: calc(168px + var(--tg-safe-area-inset-bottom, 0px)); }
+      #btn-rt { right: calc(24px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(168px + var(--tg-safe-area-inset-bottom, 0px)); }
       #btn-foot {
-        position: fixed; right: 122px; bottom: 132px; z-index: 8;
+        position: fixed; right: calc(168px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(34px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(16, 185, 129, 0.48);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
@@ -93,15 +93,15 @@ async function bootstrap() {
       }
       #btn-foot:active { background: rgba(16, 185, 129, 0.95); transform: scale(0.94); }
       #btn-walk {
-        position: fixed; right: 156px; bottom: 56px; z-index: 8;
+        position: fixed; right: calc(164px + var(--tg-safe-area-inset-right, 0px)); bottom: calc(112px + var(--tg-safe-area-inset-bottom, 0px)); z-index: 8;
         width: 50px; height: 50px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.65); background: rgba(245, 158, 11, 0.45);
         color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
         display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none;
       }
       #btn-walk.active, #btn-walk:active { background: rgba(245, 158, 11, 0.95); color: #0f172a; transform: scale(0.94); }
-      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 22px 26px; }
-      #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 22px 0; }
+      #steer-zone { position: fixed; left: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 calc(22px + var(--tg-safe-area-inset-bottom, 0px)) calc(26px + var(--tg-safe-area-inset-left, 0px)); }
+      #flick-zone { position: fixed; right: 0; bottom: 0; width: 42%; height: 68%; z-index: 5; touch-action: none; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 calc(26px + var(--tg-safe-area-inset-right, 0px)) calc(22px + var(--tg-safe-area-inset-bottom, 0px)) 0; }
 
       .xbox-pad {
         position: relative; width: 116px; height: 116px; border-radius: 50%;
@@ -137,7 +137,7 @@ async function bootstrap() {
     <div id="canvas-wrap"></div>
     <div id="hud">
       <div class="pill">
-        <div>SCORE: <span id="score-val">0</span></div>
+        <div>SCORE: <span id="score-val">0</span> <span style="color:#94a3b8;font-size:11px;margin-left:6px;">BEST: <span id="best-val">0</span></span></div>
         <div id="combo-line"></div>
         <div id="state-val">READY</div>
       </div>
@@ -172,6 +172,9 @@ async function bootstrap() {
   });
 
   const scoreEl = document.getElementById('score-val')!;
+  const bestEl = document.getElementById('best-val')!;
+  let bestScore = 0;
+  loadBestScore((b) => { bestScore = b; bestEl.textContent = String(b); });
   const comboEl = document.getElementById('combo-line')!;
   const stateEl = document.getElementById('state-val')!;
   const bannerEl = document.getElementById('trick-banner')!;
@@ -206,6 +209,7 @@ async function bootstrap() {
       const gained = linePoints * lineMultiplier;
       totalScore += gained;
       scoreEl.textContent = String(totalScore);
+      if (totalScore > bestScore) { bestScore = totalScore; bestEl.textContent = String(bestScore); saveBestScore(bestScore); }
       showBanner(`+${gained} PTS!`, '#4ade80');
       hapticNotify('success');
     }

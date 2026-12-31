@@ -80,3 +80,32 @@ export function hapticNotify(type: 'success' | 'warning' | 'error') {
     tg()?.HapticFeedback?.notificationOccurred(type);
   } catch {}
 }
+
+export function loadBestScore(onLoaded: (best: number) => void) {
+  const localBest = Number(localStorage.getItem('skateistan_best') || '0');
+  onLoaded(localBest);
+  try {
+    const cs = tg()?.CloudStorage;
+    if (cs && cs.getItem) {
+      cs.getItem('skateistan_best', (_err: any, val: string) => {
+        const cloudVal = Number(val || '0');
+        if (cloudVal > localBest) {
+          localStorage.setItem('skateistan_best', String(cloudVal));
+          onLoaded(cloudVal);
+        }
+      });
+    }
+  } catch {}
+}
+
+export function saveBestScore(score: number) {
+  const prev = Number(localStorage.getItem('skateistan_best') || '0');
+  if (score <= prev) return;
+  localStorage.setItem('skateistan_best', String(score));
+  try {
+    const cs = tg()?.CloudStorage;
+    if (cs && cs.setItem) {
+      cs.setItem('skateistan_best', String(score));
+    }
+  } catch {}
+}
