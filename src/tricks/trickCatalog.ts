@@ -85,6 +85,7 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
   HARDFLIP: { id: 'ID_TRICK_FLIP_HARDFLIP', name: 'Hardflip', points: 300, flipX: Math.PI * 2, spinY: Math.PI, popForce: 1.06 },
   INWARD_HEEL: { id: 'ID_TRICK_FLIP_INWARD_HEELFLIP', name: 'Inward Heelflip', points: 300, flipX: -Math.PI * 2, spinY: -Math.PI, popForce: 1.06 },
   TRE_FLIP: { id: 'ID_TRICK_FLIP_360_FLIP', name: '360 Flip', points: 400, flipX: Math.PI * 2, spinY: -Math.PI * 2, popForce: 1.08 },
+  FLIP_540: { id: 'ID_TRICK_FLIP_540_FLIP', name: '540 Flip', points: 550, flipX: Math.PI * 2, spinY: -Math.PI * 3, popForce: 1.12 },
   LASER_FLIP: { id: 'ID_TRICK_FLIP_LASER_FLIP', name: 'Laser Flip', points: 400, flipX: -Math.PI * 2, spinY: Math.PI * 2, popForce: 1.08 },
   HARDFLIP_360: { id: 'ID_TRICK_FLIP_360_HARDFLIP', name: '360 Hardflip', points: 450, flipX: Math.PI * 2, spinY: Math.PI * 2, popForce: 1.1 },
   INWARD_HEEL_360: { id: 'ID_TRICK_FLIP_360_INWARD_HEELFLIP', name: '360 Inward Heelflip', points: 450, flipX: -Math.PI * 2, spinY: -Math.PI * 2, popForce: 1.1 },
@@ -113,6 +114,8 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
   LATE_HEELFLIP: { id: 'ID_TRICK_FLIP_LATE_HEELFLIP', name: 'Late Heelflip', points: 250, flipX: -Math.PI * 2, spinY: 0, popForce: 1.0 },
   LATE_SHUVIT: { id: 'ID_TRICK_FLIP_LATE_SHUVIT', name: 'Late Shuvit', points: 200, flipX: 0, spinY: -Math.PI, popForce: 1.0 },
   LATE_FS_SHUVIT: { id: 'ID_TRICK_FLIP_LATE_FS_SHUVIT', name: 'Late FS Shuvit', points: 200, flipX: 0, spinY: Math.PI, popForce: 1.0 },
+  UNDERFLIP_KICK: { id: 'ID_TRICK_UNDERFLIP_KICK', name: 'Kickflip Underflip', points: 420, flipX: -Math.PI * 2, spinY: 0, popForce: 1.0 },
+  UNDERFLIP_HEEL: { id: 'ID_TRICK_UNDERFLIP_HEEL', name: 'Heelflip Underflip', points: 420, flipX: Math.PI * 2, spinY: 0, popForce: 1.0 },
 
   // --- FOOTPLANTS & NO COMPLY ---
   BONELESS: { id: 'BONELESS', name: 'Boneless', points: 275, flipX: 0, spinY: 0, popForce: 1.24 },
@@ -252,6 +255,9 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
     isGrab: true,
     grabPose: { armLift: 1.15, legTuck: 0.32, pitch: -0.38, roll: -0.42, yaw: -0.38 }
   },
+  GRAB_SEATBELT: { id: 'ID_TRICK_GRAB_SEATBELT', name: 'Seatbelt Grab', points: 360, flipX: 0, spinY: 0, popForce: 1.0, isGrab: true, grabPose: { armLift: 0.92, legTuck: 0.30, pitch: 0.28, roll: -0.36, yaw: -0.42 } },
+  GRAB_CRAIL: { id: 'ID_TRICK_GRAB_CRAIL', name: 'Crail Grab', points: 340, flipX: 0, spinY: 0, popForce: 1.0, isGrab: true, grabPose: { armLift: 0.88, legTuck: 0.28, pitch: 0.34, roll: 0.26, yaw: 0.28 } },
+  GRAB_AIRWALK: { id: 'GRAB_AIRWALK', name: 'Airwalk', points: 440, flipX: 0, spinY: 0, popForce: 1.0, isGrab: true, grabPose: { armLift: 1.10, legTuck: 0.20, pitch: -0.30, roll: 0.24, yaw: 0.30 } },
   GRAB_ROCKET: {
     id: 'ID_TRICK_GRAB_ROCKET_AIR',
     name: 'Rocket Air',

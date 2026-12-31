@@ -189,11 +189,14 @@ export class SetTrickAnalyzer {
     if (lt && rt) {
       if (ny > 0.42) return TRICK_CATALOG.GRAB_ROCKET;
       if (ny < -0.42) return TRICK_CATALOG.GRAB_STIFFY;
+      if (nx < -0.35) return TRICK_CATALOG.GRAB_AIRWALK;
+      if (nx > 0.35) return TRICK_CATALOG.GRAB_NO_FOOT_AIR;
       return TRICK_CATALOG.GRAB_CHRIST_AIR;
     }
     // RT (Back-hand grabs: INDY, MUTE, STALEFISH, BENIHANA, NOSEGRAB, TAILGRAB, TUCK_KNEE)
     if (rt) {
       if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_MUTE;
+      if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_SEATBELT;
       if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEGRAB;
       if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILGRAB;
       if (nx < -0.38) return TRICK_CATALOG.GRAB_BENIHANA;
@@ -203,6 +206,7 @@ export class SetTrickAnalyzer {
     }
     // LT (Front-hand grabs: MELON, METHOD, JAPAN, NOSEBONE, TAILBONE)
     if (ny > 0.48 && nx > 0.25) return TRICK_CATALOG.GRAB_JAPAN;
+    if (ny > 0.48 && nx < -0.25) return TRICK_CATALOG.GRAB_CRAIL;
     if (ny > 0.45) return TRICK_CATALOG.GRAB_NOSEBONE;
     if (ny < -0.45) return TRICK_CATALOG.GRAB_TAILBONE;
     if (nx > 0.35) return TRICK_CATALOG.GRAB_METHOD;
@@ -280,7 +284,9 @@ export class SetTrickAnalyzer {
 
       let trick = TRICK_CATALOG.OLLIE;
 
-      if (leftScoopDepth > 0.74 && endX > 0.22) {
+      if (leftScoopDepth > 0.88 && endX > 0.35) {
+        trick = TRICK_CATALOG.FLIP_540;
+      } else if (leftScoopDepth > 0.74 && endX > 0.22) {
         trick = TRICK_CATALOG.TRE_FLIP;
       } else if (rightScoopDepth > 0.74 && endX < -0.22) {
         trick = TRICK_CATALOG.LASER_FLIP;
