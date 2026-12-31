@@ -243,10 +243,9 @@ export class SkaterCharacter {
     if (snap.isOffBoard) {
       this.root.rotation.set(0, snap.yaw, 0);
     } else if (snap.state === 'HANDPLANT') {
-      this.root.rotation.set(Math.PI - 0.16, snap.yaw, 0);
+      this.root.rotation.set(Math.PI, snap.yaw, 0);
     } else if (snap.state === 'COFFIN') {
-      const sideSign = snap.isGoofy ? -1 : 1;
-      this.root.rotation.set(-Math.PI / 2.08, snap.yaw + sideSign * (Math.PI * 0.45), 0);
+      this.root.rotation.set(snap.boardPitch, snap.yaw, snap.boardRoll * 0.5);
     } else {
       this.root.rotation.set(snap.airPitchSpin, snap.yaw, snap.boardRoll * 0.65);
     }

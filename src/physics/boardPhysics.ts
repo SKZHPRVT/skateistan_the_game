@@ -420,7 +420,7 @@ export class BoardPhysicsEngine {
 
       this.pos.x = THREE.MathUtils.lerp(this.pos.x, THREE.MathUtils.clamp(this.pos.x, r.xStart! + 0.3, r.xEnd! - 0.3), dt * 14);
       this.pos.z = THREE.MathUtils.lerp(this.pos.z, r.zStart, dt * 18);
-      this.pos.y = r.yStart + 0.88 + Math.sin(prog * Math.PI) * 0.14;
+      this.pos.y = r.yStart + 0.04;
       this.vel.set(0, 0, 0);
 
       const targetTurn = this.activeHandplant.id === 'ID_TRICK_LIP_MILLER_FLIP' ? Math.PI * 2 : Math.PI;
@@ -840,6 +840,35 @@ export class BoardPhysicsEngine {
       const launchedTransfer = (hasOppositeDownslope || this.pos.y <= 1.25) && ground.slopePitch < -0.12 && Math.abs(forwardSpeed) > 3.2 && this.pos.y > 0.55 && nextGround.slopePitch > -0.12;
 
       if (reachedVertCoping) {
+        if (input.rbPressed && now > this.handplantCooldownUntil) {
+          let bestRail: RailSegment | null = null;
+          let bestDist = 3.2;
+          for (const r of rails) {
+            const isXRail = r.xStart !== undefined && r.xEnd !== undefined && Math.abs(r.xEnd - r.xStart) > Math.abs(r.zEnd - r.zStart);
+            if (!isXRail) continue;
+            const xMin = Math.min(r.xStart!, r.xEnd!) - 0.5;
+            const xMax = Math.max(r.xStart!, r.xEnd!) + 0.5;
+            if (this.pos.x >= xMin && this.pos.x <= xMax) {
+              const d = Math.hypot(this.pos.z - r.zStart, this.pos.y - r.yStart);
+              if (d < bestDist) { bestDist = d; bestRail = r; }
+            }
+          }
+          if (bestRail) {
+            const plant = this.resolveHandplant(input);
+            this.activeHandplant = plant;
+            this.handplantRail = bestRail;
+            this.handplantTimer = 0;
+            this.handplantDuration = plant.id === 'ID_TRICK_LIP_MILLER_FLIP' ? 0.85 : 1.45;
+            this.handplantEntryYaw = this.yaw;
+            this.activeGrab = null;
+            this.isDarkCatch = false;
+            this.isGrounded = false;
+            this.flipX = 0;
+            this.spinY = 0;
+            events.onHandplantStart(plant.name, plant.points);
+            return;
+          }
+        }
         this.pos.x -= newForward.x * 0.35;
         this.pos.z -= newForward.z * 0.35;
         this.isGrounded = false;

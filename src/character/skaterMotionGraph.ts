@@ -26,8 +26,8 @@ export function computeDeckTransform(snap: SkaterSnapshot) {
 
   if (snap.state === 'HANDPLANT') {
     return {
-      pos: new THREE.Vector3(0, 0.32, 0),
-      euler: new THREE.Euler(0.18, 0.25, 0.12, 'YXZ')
+      pos: new THREE.Vector3(0, 1.42, 0),
+      euler: new THREE.Euler(Math.PI + 0.16, 0.28, 0.14, 'YXZ')
     };
   }
 

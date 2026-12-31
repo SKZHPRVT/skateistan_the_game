@@ -11,37 +11,42 @@ export function evaluateGrabOrOffboardPose(
   const sw = snap.isGoofy === snap.isSwitch;
   const sideSign = sw ? -1 : 1;
 
-  // 1. Стойка на одной руке на коупинге квотерпайпа (RB: Handplant / Invert / Sad Plant / Eggplant / Miller Flip)
+  // 1. Эталонный Handplant / Invert / Sad Plant / Eggplant / Miller Flip (RB на коупинге квотера)
+  // Корпус перевернут вверх ногами (root.rotation.x = Math.PI):
+  // в локальных координатах root ось +Y смотрит вниз к трубе коупинга, а -Y — вверх в небо!
   if (snap.state === 'HANDPLANT') {
     const isSadPlant = snap.handplantName === 'Sad Plant';
     const isInvert = snap.handplantName === 'Invert';
     const isEggplant = snap.handplantName === 'Eggplant';
-    const frontBolt = new THREE.Vector3(0, 0.052, -0.215).applyEuler(standEuler).add(deckPos);
-    const backBolt = new THREE.Vector3(0, 0.052, 0.215).applyEuler(standEuler).add(deckPos);
 
-    let footLWorld = sw ? frontBolt.clone() : backBolt.clone();
-    let footRWorld = sw ? backBolt.clone() : frontBolt.clone();
+    // Доска находится вверху над скейтером (deckPos.y = -1.45 в локальных координатах перевернутого root)
+    const frontBolt = new THREE.Vector3(0, -0.05, -0.215).applyEuler(standEuler).add(deckPos);
+    const backBolt = new THREE.Vector3(0, -0.05, 0.215).applyEuler(standEuler).add(deckPos);
+
+    const footLWorld = sw ? frontBolt.clone() : backBolt.clone();
+    const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
 
     if (isSadPlant) {
-      // Фирменная вытянутая в сторону передняя нога на Sad Plant
-      if (sw) footLWorld.set(-0.36, 0.58, -0.14);
-      else footRWorld.set(0.36, 0.58, -0.14);
+      // Одна нога вытянута вбок от доски
+      if (sw) footLWorld.set(-0.38, deckPos.y + 0.18, -0.10);
+      else footRWorld.set(0.38, deckPos.y + 0.18, -0.10);
     }
 
     return {
-      pelvisPos: new THREE.Vector3(0.06 * sideSign, 0.92, 0.04),
-      pelvisRot: new THREE.Vector3(isInvert ? 0.26 : 0.14, 0.85 * sideSign, -0.18 * sideSign),
-      spineRot: new THREE.Vector3(-0.22, -0.18 * sideSign, 0.14 * sideSign),
-      headRot: new THREE.Vector3(-0.38, -0.45 * sideSign, 0),
+      // Таз на высоте ~0.82м над коупингом (в перевернутом root это y = -0.82)
+      pelvisPos: new THREE.Vector3(0.05 * sideSign, -0.82, 0.04),
+      pelvisRot: new THREE.Vector3(isInvert ? -0.28 : -0.14, 0.85 * sideSign, 0.16 * sideSign),
+      spineRot: new THREE.Vector3(0.18, -0.18 * sideSign, -0.12 * sideSign),
+      headRot: new THREE.Vector3(0.42, -0.35 * sideSign, 0),
       footLWorld,
       footRWorld,
       footLYaw: -0.35 * sideSign,
       footRYaw: 0.15 * sideSign,
-      // Одна рука держит край деки, вторая вытянута в упор на коупинг квотера
-      armLRot: isEggplant ? new THREE.Vector3(-2.65, 0, -0.12) : new THREE.Vector3(-1.05, 0, -0.25),
-      elbowLX: isEggplant ? -0.12 : -0.68,
-      armRRot: isEggplant ? new THREE.Vector3(-1.05, 0, 0.25) : new THREE.Vector3(-2.65, 0, 0.12),
-      elbowRX: isEggplant ? -0.68 : -0.12
+      // Опорная рука вытянута строго вниз (в локальном +Y) к трубе коупинга, вторая держит край деки вверху!
+      armLRot: isEggplant ? new THREE.Vector3(0.08, 0, -0.14) : new THREE.Vector3(-2.75, 0, -0.32),
+      elbowLX: isEggplant ? -0.12 : -0.62,
+      armRRot: isEggplant ? new THREE.Vector3(-2.75, 0, 0.32) : new THREE.Vector3(0.08, 0, 0.14),
+      elbowRX: isEggplant ? -0.62 : -0.12
     };
   }
 
@@ -85,21 +90,21 @@ export function evaluateGrabOrOffboardPose(
     };
   }
 
-  // 3. Coffin (езда лёжа на деке)
+  // 3. Эталонный Coffin (LT + RT): скейтер лежит спиной на деке, ноги вытянуты над ноузом, руки скрещены на груди
   if (snap.state === 'COFFIN') {
     return {
-      pelvisPos: new THREE.Vector3(0, 0.24, 0.04),
-      pelvisRot: new THREE.Vector3(0, 0, 0),
-      spineRot: new THREE.Vector3(0, 0, 0),
-      headRot: new THREE.Vector3(0.35, 0, 0),
-      footLWorld: new THREE.Vector3(-0.085, -0.52, -0.15),
-      footRWorld: new THREE.Vector3(0.085, -0.52, -0.15),
+      pelvisPos: new THREE.Vector3(0, 0.16, 0.06),
+      pelvisRot: new THREE.Vector3(-Math.PI / 2 + 0.12, 0, 0),
+      spineRot: new THREE.Vector3(0.14, 0, 0),
+      headRot: new THREE.Vector3(0.55, 0, 0),
+      footLWorld: new THREE.Vector3(-0.085, 0.18, -0.44),
+      footRWorld: new THREE.Vector3(0.085, 0.18, -0.44),
       footLYaw: 0,
       footRYaw: 0,
-      armLRot: new THREE.Vector3(0, 0, -0.14),
-      elbowLX: -0.15,
-      armRRot: new THREE.Vector3(0, 0, 0.14),
-      elbowRX: -0.15
+      armLRot: new THREE.Vector3(-0.85, 0.45, 0.42),
+      elbowLX: -1.35,
+      armRRot: new THREE.Vector3(-0.85, -0.45, -0.42),
+      elbowRX: -1.35
     };
   }
 
@@ -116,16 +121,14 @@ export function evaluateGrabOrOffboardPose(
   const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
 
   if (grabId === 'GRAB_NO_FOOT_AIR') {
-    footLWorld.set(-0.32, frontBolt.y - 0.12, -0.10);
-    footRWorld.set(0.32, backBolt.y - 0.12, 0.12);
+    footLWorld.set(-0.34, frontBolt.y - 0.10, -0.10);
+    footRWorld.set(0.34, backBolt.y - 0.10, 0.12);
   } else if (grabId === 'GRAB_BENIHANA') {
-    // Задняя нога снимается с доски и уходит назад-вниз
     if (sw) footRWorld.set(0.28, frontBolt.y - 0.18, 0.38);
     else footLWorld.set(-0.28, frontBolt.y - 0.18, 0.38);
   } else if (grabId === 'GRAB_CHRIST_AIR') {
     footLWorld.set(-0.24, footRWorld.y - 0.14, 0.32);
   } else if (grabId === 'GRAB_AIRWALK') {
-    // Ножницы ногами в воздухе
     if (sw) {
       footLWorld.set(-0.14, frontBolt.y + 0.10, -0.38);
       footRWorld.set(0.14, backBolt.y - 0.14, 0.38);
@@ -134,17 +137,14 @@ export function evaluateGrabOrOffboardPose(
       footLWorld.set(-0.14, backBolt.y - 0.14, 0.38);
     }
   } else if (grabId === 'ID_TRICK_GRAB_STIFFY') {
-    // Обе ноги вытянуты в сторону от доски
-    footLWorld.x -= 0.22 * sideSign;
-    footRWorld.x -= 0.22 * sideSign;
+    footLWorld.x -= 0.24 * sideSign;
+    footRWorld.x -= 0.24 * sideSign;
   } else if (grabId === 'ID_TRICK_GRAB_NOSEBONE') {
-    // Передняя нога выпрямлена вперед, задняя сильно согнута
-    if (sw) footLWorld.z -= 0.09;
-    else footRWorld.z -= 0.09;
+    if (sw) footLWorld.z -= 0.10;
+    else footRWorld.z -= 0.10;
   } else if (grabId === 'ID_TRICK_GRAB_TAILBONE') {
-    // Задняя нога выпрямлена назад
-    if (sw) footRWorld.z += 0.09;
-    else footLWorld.z += 0.09;
+    if (sw) footRWorld.z += 0.10;
+    else footLWorld.z += 0.10;
   }
 
   const legTuck = (grabPose ? grabPose.legTuck : 0.25) * tweakMult;
@@ -180,8 +180,7 @@ export function evaluateGrabOrOffboardPose(
     armRRot.set(0, 0, 1.48);
     elbowLX = 0;
     elbowRX = 0;
-  } else if (grabId === 'ID_TRICK_GRAB_ROCKET_AIR' || grabId === 'GROUND_DOUBLE_GRAB') {
-    // Обе руки тянутся к ноузу / краям деки
+  } else if (grabId === 'ID_TRICK_GRAB_ROCKET_AIR') {
     armLRot.set(-0.92, 0, -0.18);
     armRRot.set(-0.92, 0, 0.18);
     elbowLX = -0.68;
