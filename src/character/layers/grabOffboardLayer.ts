@@ -120,7 +120,10 @@ export function evaluateGrabOrOffboardPose(
   const footLWorld = sw ? frontBolt.clone() : backBolt.clone();
   const footRWorld = sw ? backBolt.clone() : frontBolt.clone();
 
-  if (grabId === 'GRAB_NO_FOOT_AIR') {
+  if (grabId === 'T_1FtAir') {
+    if (sw) footRWorld.set(0.36, backBolt.y - 0.08, 0.16);
+    else footLWorld.set(-0.36, backBolt.y - 0.08, 0.16);
+  } else if (grabId === 'GRAB_NO_FOOT_AIR') {
     footLWorld.set(-0.34, frontBolt.y - 0.10, -0.10);
     footRWorld.set(0.34, backBolt.y - 0.10, 0.12);
   } else if (grabId === 'GRAB_BENIHANA') {

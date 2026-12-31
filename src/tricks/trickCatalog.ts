@@ -142,6 +142,7 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
   FASTPLANT: { id: 'FASTPLANT', name: 'Fastplant', points: 275, flipX: 0, spinY: 0, popForce: 1.20 },
   FOOTPLANT: { id: 'FOOTPLANT', name: 'Footplant', points: 300, flipX: 0, spinY: 0, popForce: 1.22 },
   HIPPIE_JUMP: { id: 'HIPPIE_JUMP', name: 'Hippie Jump', points: 200, flipX: 0, spinY: 0, popForce: 1.12 },
+  ONE_FOOT_OLLIE: { id: 'T_1FtAirOllie', name: 'One-Foot Ollie', points: 290, flipX: 0, spinY: 0, popForce: 1.16 },
 
   // --- AIR GRABS (FULL SKATE 1/3 SET) ---
   GRAB_INDY: {
@@ -313,6 +314,26 @@ export const TRICK_CATALOG: Record<string, TrickDefinition> = {
     popForce: 1.0,
     isGrab: true,
     grabPose: { armLift: 1.10, legTuck: 0.20, pitch: -0.30, roll: 0.24, yaw: 0.30 }
+  },
+  GRAB_ONE_FOOT_AIR: {
+    id: 'T_1FtAir',
+    name: 'One-Foot Air',
+    points: 340,
+    flipX: 0,
+    spinY: 0,
+    popForce: 1.0,
+    isGrab: true,
+    grabPose: { pitch: -0.10, roll: 0.14, yaw: 0.12, armLift: 0.85, legTuck: 0.28 }
+  },
+  GRAB_CANNONBALL: {
+    id: 'T_BoardDoubleGrabs',
+    name: 'Cannonball',
+    points: 380,
+    flipX: 0,
+    spinY: 0,
+    popForce: 1.0,
+    isGrab: true,
+    grabPose: { pitch: 0.22, roll: 0, yaw: 0, armLift: 0.65, legTuck: 0.42 }
   },
   GRAB_NO_FOOT_AIR: {
     id: 'GRAB_NO_FOOT_AIR',

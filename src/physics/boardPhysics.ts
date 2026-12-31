@@ -345,6 +345,11 @@ export class BoardPhysicsEngine {
           return;
         }
       }
+      if (!this.activeGrab) {
+        this.activeGrab = TRICK_CATALOG.GRAB_ONE_FOOT_AIR;
+        this.registerAirGrab(TRICK_CATALOG.GRAB_ONE_FOOT_AIR);
+        onAction(TRICK_CATALOG.GRAB_ONE_FOOT_AIR);
+      }
       return;
     }
 
