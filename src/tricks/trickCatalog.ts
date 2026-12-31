@@ -1,6 +1,10 @@
 import { GrindPreset, TrickDefinition } from '../core/types';
 
 export const TRICK_CATALOG: Record<string, TrickDefinition> = {
+  NOLLIE_LASER: { id: 'ID_TRICK_NOLLIE_LASER', name: 'Nollie Laser Flip', points: 420, flipX: -Math.PI * 2, spinY: Math.PI * 2, popForce: 1.04, isNollie: true },
+  NOLLIE_TRE: { id: 'ID_TRICK_NOLLIE_TRE', name: 'Nollie 360 Flip', points: 400, flipX: Math.PI * 2, spinY: -Math.PI * 2, popForce: 1.04, isNollie: true },
+  NOLLIE_SHUV: { id: 'ID_TRICK_NOLLIE_SHUV', name: 'Nollie Pop Shuvit', points: 170, flipX: 0, spinY: -Math.PI, popForce: 0.98, isNollie: true },
+  NOLLIE_FS_SHUV: { id: 'ID_TRICK_NOLLIE_FS_SHUV', name: 'Nollie FS Pop Shuvit', points: 180, flipX: 0, spinY: Math.PI, popForce: 0.98, isNollie: true },
   // --- GROUND GRABS ---
   GROUND_FS_GRAB: {
     id: 'GROUND_FS_GRAB',
