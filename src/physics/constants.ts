@@ -24,7 +24,7 @@ export const SK8_CONSTANTS = {
   // Эталонные тайминги SetTrickAnalyzer из skater.vlt (@ 0x6b2e8: 0.04s, @ 0x58248: 0.47s, @ 0x3ec40: 21.0)
   anticipationMinMs: 40,        // 0.04 сек минимальный присед ollie_antici
   anticipationMaxMs: 470,       // 0.47 сек максимальный заряд щелчка
-  flipAngularSpeed: 19.5,       // 19.5–21.0 рад/с линейная крутка флипа до пика прыжка (0.32s)
+  flipAngularSpeed: 21.0,       // 19.5–21.0 рад/с линейная крутка флипа до пика прыжка (0.32s)
   catchThresholdRad: 0.22,      // Порог ловли доски ногами в воздухе (Catch)
   autoRecoverDelaySec: 2.0      // Авто-восстановление после Bail
 };
